@@ -187,6 +187,7 @@ extension _EventChoreography on _EventPainter {
     }
     if (action == CampusSceneActivity.catMeet) {
       x = 180;
+      fx = 238;
     }
     if (action == CampusSceneActivity.sleep) {
       _drawDailyAction(c, action.name, t, x, fx);
@@ -216,6 +217,12 @@ extension _EventChoreography on _EventPainter {
             };
       if (offset != 0) c.translate(offset, 0);
       _drawEventTable(c, style: stage.foregroundTableStyle);
+    } else if (needsTable && _foregroundOnly &&
+        previewLayers?.backdropSetting != setting) {
+      final top = stage.builtInForegroundSurface;
+      if (top != null) {
+        _drawSceneDesk(c, top, campusFloorFor(setting).edge, const Color(0xff9a745e));
+      }
     }
     if (backstage) _drawSocialAction(c, action, t, x, fx, tabletop: null);
     if (seated &&

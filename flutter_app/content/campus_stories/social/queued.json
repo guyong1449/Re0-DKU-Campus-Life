@@ -12,9 +12,15 @@
       "模拟联合国辩论眼看就要进入投票，群里突然空降一份谁都没预料到的临时修正案。满场代表一下齐刷刷举起名牌要求发言。"
     ],
     "cast": {
-      "kind": "dialogue"
+      "kind": "role",
+      "styleKey": "role:model_un_debate:delegate",
+      "name": [
+        "Delegate",
+        "模联代表"
+      ]
     },
     "actionId": "club",
+    "activityTab": "clubs",
     "sceneSource": "guestLecture",
     "pool": "opportunity",
     "majorIds": [
@@ -23,9 +29,6 @@
     ],
     "dialogue": {
       "sceneId": "model_un_debate",
-      "contactId": "role:model_un_debate:delegate",
-      "speakerNameZh": "模联代表",
-      "speakerNameEn": "Delegate",
       "expressionTag": "competitive",
       "linesZh": [
         "模拟联合国辩论眼看就要进入投票，群里突然空降一份谁都没预料到的临时修正案。满场代表一下齐刷刷举起名牌要求发言。"
@@ -106,12 +109,11 @@
       ]
     },
     "actionId": "club",
+    "activityTab": "clubs",
     "sceneSource": "badmintonHall",
     "pool": "opportunity",
     "dialogue": {
       "sceneId": "badminton_court_opening",
-      "speakerNameZh": "羽毛球搭档",
-      "speakerNameEn": "Badminton partner",
       "expressionTag": "competitive",
       "linesZh": [
         "运动群里刚有人临时退了一块晚间的室内羽毛球场。对面问有没有人现在就能拎拍过去补位。"
@@ -187,15 +189,18 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:track_night_run:running_partner"
+      "styleKey": "role:track_night_run:running_partner",
+      "name": [
+        "Running partner",
+        "夜跑搭档"
+      ]
     },
     "actionId": "life",
+    "activityTab": "social",
     "sceneSource": "trackLaps",
     "pool": "turnaround",
     "dialogue": {
       "sceneId": "track_night_run",
-      "speakerNameZh": "夜跑搭档",
-      "speakerNameEn": "Running partner",
       "expressionTag": "warm",
       "linesZh": [
         "本来只想戴着耳机在操场慢跑散散心。刚跑出没多远，旁边就有个熟面孔自然跟上了你的步子。"
@@ -271,15 +276,18 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:pool_lane_checkin:friend"
+      "styleKey": "role:pool_lane_checkin:friend",
+      "name": [
+        "Lane partner",
+        "同泳道同学"
+      ]
     },
     "actionId": "life",
+    "activityTab": "social",
     "sceneSource": "swim",
     "pool": "pressure",
     "dialogue": {
       "sceneId": "pool_lane_checkin",
-      "speakerNameZh": "同泳道同学",
-      "speakerNameEn": "Lane partner",
       "expressionTag": "warm",
       "linesZh": [
         "换好泳衣刚走到泳池边准备下水，正好撞见好久没约上的朋友也在旁边热身。俩人一眼认出对方，笑着打了个招呼。"
@@ -362,6 +370,7 @@
       ]
     },
     "actionId": "life",
+    "activityTab": "outings",
     "sceneSource": "bayRide",
     "pool": "turnaround",
     "tags": [
@@ -369,8 +378,6 @@
     ],
     "dialogue": {
       "sceneId": "dayuwan_evening_ride",
-      "speakerNameZh": "骑行搭档",
-      "speakerNameEn": "Ride partner",
       "expressionTag": "warm",
       "linesZh": [
         "太阳刚落下去，大渔湾的湖风吹在脸上挺舒服。骑到湾边时大伙意犹未尽，一致提议再多绕一小圈。"
@@ -430,7 +437,8 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "friends",
+    "actionId": "social",
+    "activityTab": "social",
     "sceneSource": "guestLecture",
     "pool": "turnaround",
     "dialogue": {
@@ -515,6 +523,7 @@
       "kind": "solo"
     },
     "actionId": "research",
+    "activityTab": "study",
     "sceneSource": "demoProjection",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -624,6 +633,7 @@
       ]
     },
     "actionId": "life",
+    "activityTab": "food",
     "sceneSource": "dinner",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -636,8 +646,6 @@
     "oneShot": true,
     "dialogue": {
       "sceneId": "ev_dayuwan_new_spot",
-      "speakerNameZh": "同学",
-      "speakerNameEn": "Friends",
       "expressionTag": "warm",
       "linesZh": [
         "周末大家在大渔湾新开的餐厅订了大桌，主菜刚上齐，桌上聊得正起劲。有人提议吃完去湖边新开的糖水铺再坐会儿，可你宿舍电脑上还开着今晚要收尾的作业。"
@@ -712,6 +720,7 @@
       "kind": "solo"
     },
     "actionId": "club",
+    "activityTab": "clubs",
     "sceneSource": "music",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -809,7 +818,8 @@
         "熟悉的同伴"
       ]
     },
-    "actionId": "friends",
+    "actionId": "social",
+    "activityTab": "social",
     "sceneSource": "dinner",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -908,6 +918,7 @@
       "kind": "solo"
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "dormCoop",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -1008,7 +1019,8 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "friends",
+    "actionId": "social",
+    "activityTab": "social",
     "sceneSource": "rain",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -1096,6 +1108,7 @@
       "kind": "solo"
     },
     "actionId": "life",
+    "activityTab": "outings",
     "sceneSource": "music",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -1186,6 +1199,7 @@
       "kind": "dialogue"
     },
     "actionId": "life",
+    "activityTab": "social",
     "sceneSource": "baySunset",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1281,6 +1295,7 @@
       "kind": "dialogue"
     },
     "actionId": "club",
+    "activityTab": "clubs",
     "sceneSource": "gym",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1364,6 +1379,7 @@
       "kind": "dialogue"
     },
     "actionId": "club",
+    "activityTab": "clubs",
     "sceneSource": "music",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1446,7 +1462,8 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "friends",
+    "actionId": "social",
+    "activityTab": "social",
     "sceneSource": "dormCoop",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -1535,6 +1552,7 @@
       "kind": "solo"
     },
     "actionId": "life",
+    "activityTab": "outings",
     "sceneSource": "shanghaiDay",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1626,6 +1644,7 @@
       "kind": "solo"
     },
     "actionId": "social",
+    "activityTab": "social",
     "sceneSource": "podcast_comment_dm",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -1730,6 +1749,7 @@
       ]
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "copy_mentor_schedule",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1739,8 +1759,6 @@
     "usesFixedStorySettlement": true,
     "dialogue": {
       "sceneId": "copy_mentor_schedule",
-      "speakerNameZh": "主讲人",
-      "speakerNameEn": "Guest speaker",
       "expressionTag": "warm",
       "linesZh": [
         "听完一场经验分享讲座，散场后你顺路和台上的主讲人聊了几句，聊着聊着提到之前认识的那位学长。主讲人眼睛一亮，说起他当年做项目时那套干脆利落的路数，顺口也夸了你几句：“能跟他聊得来，你的眼光和功底肯定也不差。”"
@@ -1815,6 +1833,7 @@
       "kind": "dialogue"
     },
     "actionId": "class",
+    "activityTab": "social",
     "sceneSource": "library_opposite_seat",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1906,7 +1925,8 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "friends",
+    "actionId": "social",
+    "activityTab": "social",
     "sceneSource": "extra_iced_coffee",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -2007,6 +2027,7 @@
       "kind": "solo"
     },
     "actionId": "life",
+    "activityTab": "outings",
     "sceneSource": "friday_suzhou_impulse",
     "pool": "opportunity",
     "anchorRouteIds": [

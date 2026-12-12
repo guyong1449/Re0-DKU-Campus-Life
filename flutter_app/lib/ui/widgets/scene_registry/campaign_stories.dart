@@ -297,7 +297,8 @@ const campaignStories = <String, CampusSceneSpec>{
       isSolo: true, ambientLoop: CampusAmbientLoop.working, playback: CampusScenePlayback.pingPong),
   'esports_scrim_invite': CampusSceneSpec(
       CampusSetting.dormGaming, CampusSceneActivity.arcadePlay, EventAct.game,
-      isSolo: false, ambientLoop: CampusAmbientLoop.breathing,
+      isSolo: false, visualContactId: 'roommate',
+      ambientLoop: CampusAmbientLoop.breathing,
       speaker: ('Xiao Zhao', '小赵'), playback: CampusScenePlayback.pingPong),
   'dayuwan_sunset_bike': CampusSceneSpec(
       CampusSetting.bayBikePath, CampusSceneActivity.ride, EventAct.walk,
@@ -330,7 +331,7 @@ const campaignStories = <String, CampusSceneSpec>{
       speaker: ('Roommate', '室友'), playback: CampusScenePlayback.pingPong),
   'library_closing_security': CampusSceneSpec(
       CampusSetting.library, CampusSceneActivity.write, EventAct.homework,
-      isSolo: false,
+      isSolo: false, visualContactId: 'npc:guard',
       ambientLoop: CampusAmbientLoop.working, lighting: CampusSceneLighting.midnight,
       speaker: ("Security guard", "保安"), playback: CampusScenePlayback.pingPong),
   'sem_grid_drop': CampusSceneSpec(

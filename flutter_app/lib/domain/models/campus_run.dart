@@ -99,12 +99,8 @@ class CampusRun {
   bool get courseSelectionOpen =>
       !demo &&
       phase != CampusPhase.finale &&
-      counters.actionSlot == 1 &&
-      (counters.courseSelectionRequired ||
-          (weekInSession == 1 &&
-              sessionIndex == 1 &&
-              totalWeekPlayed == 1 &&
-              enrolledCourseIds.isEmpty));
+      (enrolledCourseIds.isEmpty ||
+          (counters.actionSlot == 1 && counters.courseSelectionRequired));
   Set<String> completedCourseIds = {};
   int _sessionIndex = 1;
   int get sessionIndex => _sessionIndex;
@@ -513,7 +509,10 @@ class CampusRun {
 
     void addProfessor(String key, RelationshipCopy name, [String? course]) {
       final trimmedKey = key.trim();
-      if (trimmedKey.isEmpty) return;
+      if (trimmedKey.isEmpty ||
+          isCampusSceneOnlyActorKey('professor:$trimmedKey')) {
+        return;
+      }
       final entry = result.putIfAbsent(
         trimmedKey,
         () => (name: name, courses: <String>{}),
@@ -595,16 +594,21 @@ class CampusRun {
   String? get researchMentorKey {
     if (!hasProfessorResearch) return null;
     if (mentorName case final String raw when raw.trim().isNotEmpty) {
-      return CampusFacultyRoster.bilingualName(raw.trim()).$2;
+      final candidate = CampusFacultyRoster.bilingualName(raw.trim()).$2;
+      if (!isCampusSceneOnlyActorKey('professor:$candidate')) return candidate;
     }
     if (mentorCourse case final String course when course.isNotEmpty) {
       return instructor(course).$2;
     }
     if (hasResearchMentor) {
-      return contact(CampusBond.mentor).$2;
+      final candidate = contact(CampusBond.mentor).$2;
+      if (!isCampusSceneOnlyActorKey('professor:$candidate')) return candidate;
     }
     final profEntries = studentHistory.entries
-        .where((e) => e.key.startsWith('professor:') && e.value.isNotEmpty)
+        .where((e) =>
+            e.key.startsWith('professor:') &&
+            !isCampusSceneOnlyActorKey(e.key) &&
+            e.value.isNotEmpty)
         .toList();
     for (final entry in profEntries.reversed) {
       final hasResearchRecord = entry.value.any((ep) =>
@@ -618,8 +622,8 @@ class CampusRun {
     if (profEntries.isNotEmpty) {
       return profEntries.last.key.substring('professor:'.length);
     }
-    if (professorEncounters.isNotEmpty) {
-      return professorEncounters.values.last.$2;
+    for (final name in professorEncounters.values.toList().reversed) {
+      if (!isCampusSceneOnlyActorKey('professor:${name.$2}')) return name.$2;
     }
     return knownProfessors().keys.firstOrNull;
   }
@@ -629,7 +633,7 @@ class CampusRun {
 
   bool isResearchMentor(String profKey) {
     final key = _normalizeProfessorKey(profKey).trim();
-    if (key.isEmpty) return false;
+    if (key.isEmpty || isCampusSceneOnlyActorKey('professor:$key')) return false;
     final normalized = CampusFacultyRoster.bilingualName(key).$2;
     if (researchMentorKeys.contains(key) ||
         researchMentorKeys.contains(normalized)) {
@@ -641,7 +645,7 @@ class CampusRun {
 
   void addResearchMentor(String profKey, {bool setActive = true}) {
     final key = _normalizeProfessorKey(profKey).trim();
-    if (key.isEmpty) return;
+    if (key.isEmpty || isCampusSceneOnlyActorKey('professor:$key')) return;
     final normalized = CampusFacultyRoster.bilingualName(key).$2;
     if (!researchMentorKeys.contains(normalized)) {
       researchMentorKeys.add(normalized);
@@ -720,6 +724,7 @@ class CampusRun {
       );
 
   bool markCrush(String id) {
+    if (!CampusClassmateRoster.isRegisteredSlot(id)) return false;
     if (!crushIds.contains(id) &&
         crushIds.length >= CampusNetworkBalance.maxCrushTargets) {
       return false;
@@ -827,6 +832,7 @@ class CampusRun {
           name: resolvedName,
           gender: isWoman == null ? null : (isWoman ? 'woman' : 'man'),
           sprite: sprite,
+          portrait: packPortrait,
         ),
       );
       return;
@@ -1039,7 +1045,9 @@ class CampusRun {
       false;
 
   List<String> get romancePartnerIds {
-    final partners = studentHistory.keys.where(isDating).toList();
+    final partners = studentHistory.keys
+        .where((id) => CampusClassmateRoster.isRegisteredSlot(id) && isDating(id))
+        .toList();
     partners.sort((a, b) {
       final byAffinity = (socialNetwork[b]?.familiarityPoints ?? 0)
           .compareTo(socialNetwork[a]?.familiarityPoints ?? 0);
@@ -1056,10 +1064,15 @@ class CampusRun {
   bool get inRomanceRoute => romancePartnerIds.isNotEmpty;
 
   int get lv2ContactCount =>
-      socialNetwork.values.where((node) => node.level >= 2).length;
+      _countContactsAtLevel(2);
 
   int get lv3ContactCount =>
-      socialNetwork.values.where((node) => node.level >= 3).length;
+      _countContactsAtLevel(3);
+
+  int _countContactsAtLevel(int level) => socialNetwork.entries
+      .where((entry) => !isCampusSceneOnlyActorKey(entry.key) &&
+          entry.value.level >= level)
+      .length;
 
   RelationshipCopy get _storyCompanionPair {
     if (romanceRouteContactId case final id?) return classmateName(id);

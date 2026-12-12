@@ -56,9 +56,10 @@ int _choiceRequirementValue(
 
 Map<String, int> _effectiveRequiredStats(
   CampusRun run,
-  DialogueChoice choice,
-) {
-  final moneyCost = dialogueChoiceRequiredCash(run, choice);
+  DialogueChoice choice, {
+  int? requiredMoney,
+}) {
+  final moneyCost = requiredMoney ?? dialogueChoiceRequiredCash(run, choice);
   if (moneyCost <= 0) return choice.requiredStats;
   final existing = choice.requiredStats['money'] ?? 0;
   if (existing >= moneyCost) return choice.requiredStats;
@@ -72,9 +73,11 @@ List<({String stat, int current, int required, bool met})> choiceStatChecks(
   CampusRun run,
   DialogueChoice choice, {
   String? sceneActorContactId,
+  int? requiredMoney,
 }) =>
     [
-      for (final entry in _effectiveRequiredStats(run, choice).entries)
+      for (final entry
+          in _effectiveRequiredStats(run, choice, requiredMoney: requiredMoney).entries)
         (
           stat: entry.key,
           current: _choiceRequirementValue(run, choice, entry.key, sceneActorContactId: sceneActorContactId),

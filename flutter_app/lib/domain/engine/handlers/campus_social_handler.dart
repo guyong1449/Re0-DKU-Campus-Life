@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import '../../models/campus_action_error.dart';
 import '../../models/campus_appearance.dart';
-import '../campus_character_rosters.dart';
 
 import '../../models/campus_relationship.dart';
 import '../../models/campus_run.dart';
@@ -28,22 +27,53 @@ sealed class CampusSocialCommand {
         return ResetCampusContact(id is String ? id : null);
       case 'clearAllCampusContactCustomizations':
         return const ClearAllCampusContactCustomizations();
+      case 'clearSelectedCampusContactCustomizations':
+        final rawIds = args['contactIds'];
+        if (rawIds is! List) {
+          throw const CampusActionError(
+            'Choose at least one contact to clear',
+            '请至少选择一位联系人',
+          );
+        }
+        final ids = <String>[];
+        for (final item in rawIds) {
+          if (item is! String || item.trim().isEmpty) {
+            throw const CampusActionError(
+              'Invalid contact selection',
+              '联系人选择无效',
+            );
+          }
+          ids.add(item.trim());
+        }
+        return ClearSelectedCampusContactCustomizations(ids);
       case 'batchMapProfessors':
         final rawMappings = args['mappings'];
+        if (rawMappings is! List) {
+          throw const CampusActionError(
+            'Invalid professor mappings',
+            '教授映射参数无效',
+          );
+        }
         final mappings = <({String id, CampusContactPatch patch})>[];
-        if (rawMappings is List) {
-          for (final item in rawMappings) {
-            if (item is Map) {
-              final map = Map<String, dynamic>.from(item);
-              final rawId = map['contactId'] ?? map['id'];
-              if (rawId is String && rawId.trim().isNotEmpty) {
-                mappings.add((
-                  id: rawId.trim(),
-                  patch: CampusContactPatch.fromJson(map),
-                ));
-              }
-            }
+        for (final item in rawMappings) {
+          if (item is! Map) {
+            throw const CampusActionError(
+              'Invalid professor mapping entry',
+              '教授映射项格式无效',
+            );
           }
+          final map = Map<String, dynamic>.from(item);
+          final rawId = map['contactId'] ?? map['id'];
+          if (rawId is! String || rawId.trim().isEmpty) {
+            throw const CampusActionError(
+              'Invalid professor contact ID',
+              '教授联系人 ID 无效',
+            );
+          }
+          mappings.add((
+            id: rawId.trim(),
+            patch: CampusContactPatch.fromJson(map),
+          ));
         }
         return BatchMapProfessors(mappings);
       case 'setRomancePartnerLimit':
@@ -51,16 +81,28 @@ sealed class CampusSocialCommand {
         if (limit is int) return SetRomancePartnerLimit(limit);
         throw const CampusActionError('Choose a valid dating limit', '请选择有效的恋爱人数上限');
       case 'peerRelationship':
-        return AdvanceCampusRelationship(
-          args['person'] as String, args['choice'] as String,
-        );
+        final person = args['person'];
+        final choice = args['choice'];
+        if (person is! String || choice is! String) {
+          throw const CampusActionError(
+            'Choose your relationship with this classmate',
+            '请选择你和这位同学的关系',
+          );
+        }
+        return AdvanceCampusRelationship(person, choice);
       case 'relationships':
         if (demo) {
           throw const CampusActionError(
             'Set campus relationships in a regular run', '请在正式生涯设置校园关系',
           );
         }
-        final raw = args['settings'] as Map;
+        final raw = args['settings'];
+        if (raw is! Map) {
+          throw const CampusActionError(
+            'Enter valid relationship settings',
+            '请提供有效的人际关系设置',
+          );
+        }
         return SetCampusRelationships(
           CampusRelationships.fromJson(raw),
           hasCustom: raw['custom'] != null,
@@ -86,6 +128,12 @@ final class ResetCampusContact extends CampusSocialCommand {
 
 final class ClearAllCampusContactCustomizations extends CampusSocialCommand {
   const ClearAllCampusContactCustomizations();
+}
+
+final class ClearSelectedCampusContactCustomizations
+    extends CampusSocialCommand {
+  const ClearSelectedCampusContactCustomizations(this.ids);
+  final List<String> ids;
 }
 
 final class BatchMapProfessors extends CampusSocialCommand {
@@ -129,20 +177,14 @@ class CampusSocialHandler {
             "请输入 1–24 个字符的人物名字",
           );
         }
-        final canonical =
-            id == null ? null : CampusRun.canonicalContactId(id);
-        final isKnownProfessor = canonical != null &&
-            canonical.startsWith('professor:') &&
-            canonical.length > 10;
-        if (id == null || (!isKnownProfessor && !(campusPeers.containsKey(id) || campusRecurringContacts.containsKey(id) || (canonical != null && CampusClassmateRoster.isDynamicRoommateSlot(canonical)) || id == 'crush' || run.crushIds.contains(id) || run.socialNetwork.containsKey(id) || run.contactNames.containsKey(id) || run.studentHistory.containsKey(id) || { for (final course in {...run.enrolledCourseIds, ...run.courses}) 'professor:${run.instructor(course).$2}', for (final profKey in run.knownProfessors().keys) 'professor:$profKey', for (final name in run.professorEncounters.values) 'professor:${name.$2}', 'professor:${run.contact(CampusBond.mentor).$2}', }.contains(id)))) {
+        final person = id == null ? null : run.people.byId(id);
+        if (person == null) {
           throw const CampusActionError(
             'Choose a valid character to customize',
             '请选择有效的人物进行设置',
           );
         }
-        if (canonical != null &&
-            run.playerIsWoman != null &&
-            run.isCurrentRoommate(canonical)) {
+        if (run.playerIsWoman != null && run.isCurrentRoommate(person.id)) {
           final requestedGender = patch.gender?.trim();
           if (requestedGender == 'man' || requestedGender == 'woman') {
             final requestedWoman = requestedGender == 'woman';
@@ -166,7 +208,7 @@ class CampusSocialHandler {
             }
           }
         }
-        run.applyContactPatch(id, patch);
+        run.applyContactPatch(person.id, patch);
       case ResetCampusContact(:final id):
         if (id == null || id.trim().isEmpty) {
           throw const CampusActionError(
@@ -177,6 +219,22 @@ class CampusSocialHandler {
         CampusPersonRegistry(run).clearContactCustomizations(id);
       case ClearAllCampusContactCustomizations():
         CampusPersonRegistry(run).clearAllContactCustomizations();
+      case ClearSelectedCampusContactCustomizations(:final ids):
+        if (ids.isEmpty) {
+          throw const CampusActionError(
+            'Choose at least one contact to clear',
+            '请至少选择一位联系人',
+          );
+        }
+        for (final id in ids) {
+          if (run.people.byId(id) == null) {
+            throw const CampusActionError(
+              'Choose valid contacts to clear',
+              '请选择有效的联系人',
+            );
+          }
+        }
+        CampusPersonRegistry(run).clearSelectedContactCustomizations(ids);
       case BatchMapProfessors(:final mappings):
         if (mappings.isEmpty) {
           throw const CampusActionError(
@@ -184,17 +242,26 @@ class CampusSocialHandler {
             '未选择任何教授映射',
           );
         }
+        final resolved = <({String id, CampusContactPatch patch})>[];
         for (final entry in mappings) {
-          final canonical = CampusRun.canonicalContactId(entry.id);
-          if (!canonical.startsWith('professor:') || canonical.length <= 10) {
-            continue;
+          final professor = run.people.byId(entry.id);
+          if (professor == null || !professor.isProfessor) {
+            throw const CampusActionError(
+              'One or more selected professor mappings are invalid',
+              '包含无效的教授映射对象',
+            );
           }
-          final safePatch = CampusContactPatch(
-            name: preferredProfessorPackName(entry.patch.name),
-            gender: entry.patch.gender,
-            sprite: entry.patch.sprite,
-          );
-          run.applyContactPatch(canonical, safePatch);
+          resolved.add((
+            id: professor.id,
+            patch: CampusContactPatch(
+              name: preferredProfessorPackName(entry.patch.name),
+              gender: entry.patch.gender,
+              sprite: entry.patch.sprite,
+            ),
+          ));
+        }
+        for (final entry in resolved) {
+          run.applyContactPatch(entry.id, entry.patch);
         }
       case SetRomancePartnerLimit(:final limit):
         setCampusRomancePartnerLimit(run, limit);

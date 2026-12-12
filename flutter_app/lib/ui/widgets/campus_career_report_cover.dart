@@ -136,7 +136,7 @@ extension CampusCareerReportCover on CampusCareerReportData {
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 12),
                               if (statusNote != null) ...[
                                 Text(
                                   statusNote,
@@ -296,8 +296,8 @@ extension CampusCareerReportCover on CampusCareerReportData {
                     ),
                   ),
                   PositionedDirectional(
-                    end: portraitSize + 6,
-                    top: 10,
+                    end: portraitSize - 2,
+                    top: 4,
                     child: IgnorePointer(
                       child: CampusMiniWalk(
                         key: const ValueKey('career-report-cover-sprite'),
@@ -377,84 +377,87 @@ extension CampusCareerReportCover on CampusCareerReportData {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 34,
-                    height: 3.5,
-                    decoration: BoxDecoration(
-                      color: borderDefault,
-                      borderRadius: BorderRadius.circular(999),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 34,
+                      height: 3.5,
+                      decoration: BoxDecoration(
+                        color: borderDefault,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Text(
-                      tr('Ending Expression', '切换结局表情'),
-                      style: careerReportTitleStyle.copyWith(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: careerReportInk,
-                      ),
-                    ),
-                    const Spacer(),
-                    if (selected != null)
-                      TextButton(
-                        key: const ValueKey('career-report-expression-reset'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: charDeepPrimary,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        onPressed: () {
-                          CampusAudio.playSoftTap();
-                          onSelect(null);
-                          Navigator.of(sheetContext).pop();
-                        },
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
                         child: Text(
-                          tr('Default', '恢复默认'),
-                          style: careerReportLabelStyle.copyWith(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: charDeepPrimary,
+                          tr('Ending Expression', '切换结局表情'),
+                          style: careerReportTitleStyle.copyWith(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: careerReportInk,
                           ),
                         ),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final (frame, en, zh) in choices)
-                      _EndingExpressionTile(
-                        key: ValueKey('career-report-expression:${frame.name}'),
-                        appearance: appearance,
-                        frame: frame,
-                        label: tr(en, zh),
-                        selected: (selected ?? appearance.preferredIdleFace) ==
-                            frame,
-                        accent: charPrimary,
-                        deepAccent: charDeepPrimary,
-                        onTap: () {
-                          CampusAudio.playSoftTap();
-                          onSelect(frame);
-                          Navigator.of(sheetContext).pop();
-                        },
-                      ),
-                  ],
-                ),
-              ],
+                      if (selected != null)
+                        TextButton(
+                          key: const ValueKey('career-report-expression-reset'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: charDeepPrimary,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: () {
+                            CampusAudio.playSoftTap();
+                            onSelect(null);
+                            Navigator.of(sheetContext).pop();
+                          },
+                          child: Text(
+                            tr('Default', '恢复默认'),
+                            style: careerReportLabelStyle.copyWith(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: charDeepPrimary,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (frame, en, zh) in choices)
+                        _EndingExpressionTile(
+                          key: ValueKey('career-report-expression:${frame.name}'),
+                          appearance: appearance,
+                          frame: frame,
+                          label: tr(en, zh),
+                          selected: (selected ?? appearance.preferredIdleFace) ==
+                              frame,
+                          accent: charPrimary,
+                          deepAccent: charDeepPrimary,
+                          onTap: () {
+                            CampusAudio.playSoftTap();
+                            onSelect(frame);
+                            Navigator.of(sheetContext).pop();
+                          },
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         );

@@ -20,12 +20,11 @@
       ]
     },
     "actionId": "work",
+    "activityTab": "work",
     "sceneSource": "teachBack",
     "pool": "opportunity",
     "dialogue": {
       "sceneId": "peer_tutoring",
-      "speakerNameZh": "同学",
-      "speakerNameEn": "Classmate",
       "expressionTag": "pressure",
       "linesZh": [
         "周末做兼职家教，原本说好只讲数学。刚坐下，家长就把语数英三大本错题本全推了过来。"
@@ -105,6 +104,7 @@
       "kind": "solo"
     },
     "actionId": "club",
+    "activityTab": "clubs",
     "sceneSource": "music",
     "pool": "opportunity",
     "dialogue": {
@@ -168,6 +168,7 @@
       "kind": "solo"
     },
     "actionId": "work",
+    "activityTab": "work",
     "sceneSource": "data",
     "pool": "opportunity",
     "dialogue": {
@@ -249,6 +250,7 @@
       "kind": "solo"
     },
     "actionId": "work",
+    "activityTab": "work",
     "sceneSource": "diceThesis",
     "pool": "opportunity",
     "dialogue": {
@@ -342,6 +344,7 @@
       "kind": "solo"
     },
     "actionId": "work",
+    "activityTab": "work",
     "sceneSource": "speakerQuestion",
     "pool": "opportunity",
     "dialogue": {
@@ -404,6 +407,7 @@
       "kind": "solo"
     },
     "actionId": "work",
+    "activityTab": "work",
     "sceneSource": "demoRehearsal",
     "pool": "pressure",
     "dialogue": {
@@ -467,6 +471,7 @@
       "kind": "solo"
     },
     "actionId": "club",
+    "activityTab": "clubs",
     "sceneSource": "music",
     "pool": "turnaround",
     "dialogue": {
@@ -566,6 +571,7 @@
       "kind": "solo"
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "demoRehearsal",
     "pool": "pressure",
     "dialogue": {
@@ -652,7 +658,8 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "friends",
+    "actionId": "social",
+    "activityTab": "social",
     "sceneSource": "rainyHallwayDoor",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -751,7 +758,8 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "friends",
+    "actionId": "social",
+    "activityTab": "social",
     "sceneSource": "midnightCallScreen",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -849,7 +857,8 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "friends",
+    "actionId": "social",
+    "activityTab": "social",
     "sceneSource": "autumnCrossroad",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -946,7 +955,8 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "friends",
+    "actionId": "social",
+    "activityTab": "social",
     "sceneSource": "canteenNight",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -1037,6 +1047,7 @@
       "kind": "solo"
     },
     "actionId": "social",
+    "activityTab": "social",
     "sceneSource": "canteenNight",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -1130,7 +1141,8 @@
       "kind": "role",
       "styleKey": "roommate"
     },
-    "actionId": "friends",
+    "actionId": "social",
+    "activityTab": "social",
     "sceneSource": "dormCoop",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1222,9 +1234,15 @@
       "小徐把你推荐给了一位昆山本地的高中家长。对方很快私聊过来，想约周末两小时一对一试讲，时薪开得不低，但要求现场拆解一道竞赛压轴题。"
     ],
     "cast": {
-      "kind": "dialogue"
+      "kind": "role",
+      "styleKey": "role:kunshan_parent_tutoring:parent",
+      "name": [
+        "Parent",
+        "学生家长"
+      ]
     },
     "actionId": "work",
+    "activityTab": "work",
     "sceneSource": "projectInterview",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1233,9 +1251,6 @@
     "oneShot": true,
     "dialogue": {
       "sceneId": "kunshan_parent_tutoring",
-      "contactId": "role:kunshan_parent_tutoring:parent",
-      "speakerNameZh": "学生家长",
-      "speakerNameEn": "Parent",
       "expressionTag": "pressure",
       "linesZh": [
         "小徐把你推荐给了一位昆山本地的高中家长。对方很快私聊过来，想约周末两小时一对一试讲，时薪开得不低，但要求现场拆解一道竞赛压轴题。"
@@ -1309,9 +1324,14 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:offcampus_shoot_referral:cafe_owner"
+      "styleKey": "role:offcampus_shoot_referral:cafe_owner",
+      "name": [
+        "Café owner",
+        "咖啡馆店主"
+      ]
     },
     "actionId": "work",
+    "activityTab": "work",
     "sceneSource": "baySunset",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1322,8 +1342,6 @@
     "delayStrategy": "coolingInterest",
     "dialogue": {
       "sceneId": "offcampus_shoot_referral",
-      "speakerNameZh": "咖啡馆店主",
-      "speakerNameEn": "Café owner",
       "expressionTag": "pressure",
       "linesZh": [
         "你在校内拍活动攒了不错的口碑，小陈突然推来一单商拍急单。大渔湾边新开的独立咖啡馆周六开业，原定摄影师临时发烧，店里愿出不错的费用，只要求两天内交精修。"
@@ -1392,13 +1410,14 @@
       "第一次开深夜伴学直播"
     ],
     "opening": [
-      "You keep losing focus on your homework at night, so you prop your phone beside the lamp and start a faceless study stream. Before long, a few people drop in and keep you company through the evening.",
-      "晚上写作业实在容易走神，你把手机架在台灯旁边，开了场不露脸的伴学直播。没想到没过多久，直播间陆续来了些人，大家有一搭没一搭陪着你写了一晚上。"
+      "You keep losing focus on your homework, so you start a study stream without showing your face. A few viewers drop in and keep you company for the evening.",
+      "晚上写作业老走神，你就开了场不露脸的伴学直播。没过多久，陆续有几个人进来陪你写了一晚上。"
     ],
     "cast": {
       "kind": "solo"
     },
     "actionId": "social",
+    "activityTab": "social",
     "sceneSource": "late_study_stream_first",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1412,10 +1431,10 @@
       "speakerNameEn": "",
       "expressionTag": "warm",
       "linesZh": [
-        "晚上写作业实在容易走神，你把手机架在台灯旁边，开了场不露脸的伴学直播。没想到没过多久，直播间陆续来了些人，大家有一搭没一搭陪着你写了一晚上。"
+        "晚上写作业老走神，你就开了场不露脸的伴学直播。没过多久，陆续有几个人进来陪你写了一晚上。"
       ],
       "linesEn": [
-        "You keep losing focus on your homework at night, so you prop your phone beside the lamp and start a faceless study stream. Before long, a few people drop in and keep you company through the evening."
+        "You keep losing focus on your homework, so you start a study stream without showing your face. A few viewers drop in and keep you company for the evening."
       ],
       "choices": [
         {
@@ -1498,6 +1517,7 @@
       "kind": "solo"
     },
     "actionId": "club",
+    "activityTab": "clubs",
     "sceneSource": "campus_scrim_sub",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1589,6 +1609,7 @@
       "kind": "solo"
     },
     "actionId": "club",
+    "activityTab": "clubs",
     "sceneSource": "esports_replay_review",
     "pool": "pressure",
     "anchorRouteIds": [

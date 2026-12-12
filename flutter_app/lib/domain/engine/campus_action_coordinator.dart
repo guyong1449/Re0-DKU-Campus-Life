@@ -9,12 +9,12 @@ import '../models/campus_spark_context.dart';
 import '../events/event_registry.dart';
 import 'campus_balance_config.dart';
 import 'campus_dialogue_engine.dart';
-import 'campus_engine.dart';
+import 'campus_spark_engine.dart';
 import 'campus_fallback_policy.dart';
 import 'campus_if_catalog.dart';
 import 'campus_item_sources.dart';
 import 'campus_social.dart'
-    show campusFriendSlotForEncounterContact, campusRelationshipContactId;
+    show campusRelationshipContactId;
 import 'campus_gameplay_action_rules.dart';
 import 'campus_gameplay_models.dart';
 import 'campus_task_board.dart';
@@ -22,11 +22,13 @@ import 'campus_task_board.dart';
 class CampusEncounterContact {
   const CampusEncounterContact({
     required this.id,
+    required this.rosterId,
     required this.bond,
     required this.name,
   });
 
   final String id;
+  final String? rosterId;
   final CampusBond bond;
   final RelationshipCopy name;
 }
@@ -157,6 +159,180 @@ class CampusActionReceipt {
 class CampusActionCoordinator {
   const CampusActionCoordinator._();
 
+  static int _mealCharge(CampusRun run, String? actionId, String? sceneSource,
+      ScheduledCampusStory? approved, {bool choiceOnlyRewards = false}) =>
+      actionId == 'meal' && approved == null && !choiceOnlyRewards
+          ? CampusActionRules.recoveryMealPrice(
+              run, CampusRecoveryMeal.forSource(sceneSource))
+          : 0;
+
+  static int _actionCharge(CampusRun run, String actionId,
+          CampusRecoveryMeal meal, ScheduledCampusStory? approved) =>
+      actionId == 'rest'
+          ? 0
+          : approved != null
+              ? CampusActionRules.weeklyFatigueSurcharge(run)
+              : CampusActionRules.actionEnergyCost(run, actionId, meal: meal);
+
+  static int requiredMoneyForChoice(
+    CampusRun run,
+    DialogueScene scene,
+    DialogueChoice choice, {
+    String? actionId,
+    String? sceneSource,
+  }) {
+    final mealPrice = _mealCharge(
+      run,
+      actionId,
+      sceneSource,
+      approvedCampusEventsById[scene.sceneId],
+      choiceOnlyRewards: campusChoiceUsesChoiceOnlyRewards(
+        actionId: actionId,
+        scene: scene,
+        choice: choice,
+      ),
+    );
+    return max(choice.requiredStats['money'] ?? 0,
+        mealPrice + dialogueChoiceRequiredCash(run, choice));
+  }
+
+  static int minimumMoneyForScene(
+    CampusRun run,
+    DialogueScene scene, {
+    required String actionId,
+    required String sceneSource,
+    String? actorContactId,
+  }) {
+    if (scene.choices.isEmpty) {
+      return _mealCharge(
+          run, actionId, sceneSource, approvedCampusEventsById[scene.sceneId]);
+    }
+    final availableWithoutCashCheck = scene.choices.where((choice) =>
+        dialogueChoiceCanReceivePaidItem(run, choice) &&
+        choiceStatChecks(run, choice,
+                sceneActorContactId: actorContactId ?? scene.contactId)
+            .every((check) => check.stat == 'money' || check.met));
+    final pricedChoices = availableWithoutCashCheck.isEmpty
+        ? scene.choices
+        : availableWithoutCashCheck;
+    return pricedChoices
+        .map((choice) => requiredMoneyForChoice(run, scene, choice,
+            actionId: actionId, sceneSource: sceneSource))
+        .reduce(min);
+  }
+
+  static bool canChoose(CampusRun run, DialogueScene scene, DialogueChoice choice,
+      {String? actionId, String? sceneSource, String? actorContactId}) {
+    if (sceneSource != null &&
+        sceneSource.startsWith('if_route:') &&
+        !campusIsAvailableIfScene(run, sceneSource)) {
+      return false;
+    }
+    final approved = approvedCampusEventsById[scene.sceneId];
+    final isZeroEnergyStory = scene.isMilestoneScene ||
+        (sceneSource != null && sceneSource.startsWith('network_milestone:'));
+    final isStory = !isZeroEnergyStory &&
+        (scene.isSpecialStoryScene ||
+            campusEventRegistry.byId.containsKey(scene.sceneId));
+    return run.money >=
+            requiredMoneyForChoice(run, scene, choice,
+                actionId: actionId, sceneSource: sceneSource) &&
+        (!isStory || actionId == null ||
+            run.energy >= _actionCharge(run, actionId,
+                CampusRecoveryMeal.forSource(sceneSource), approved)) &&
+        dialogueChoiceCanReceivePaidItem(run, choice) &&
+        choiceMeetsStatRequirements(run, choice,
+            sceneActorContactId: actorContactId ?? scene.contactId);
+  }
+
+  static void _recordWeeklyEventDone(
+    CampusRun run,
+    String actionId,
+    String source, {
+    required bool approved,
+    String? targetContactId,
+  }) {
+    final week = run.totalWeekPlayed;
+    run.roguelikeCounters[CampusActionRules.weeklyEventDoneKey(actionId, source)] =
+        week;
+    if (source == 'peerInvite' && targetContactId != null) {
+      run.roguelikeCounters[CampusActionRules.weeklyEventDoneKey(
+          'social', 'peerInvite:$targetContactId')] = week;
+    }
+    if (!approved) return;
+    final coreSource = switch (actionId) {
+      'class' => 'gcc',
+      'life' => 'baySunset',
+      'club' => 'expo',
+      'social' || 'meal' => 'peerMeal',
+      _ => null,
+    };
+    if (coreSource != null) {
+      run.roguelikeCounters[CampusActionRules.weeklyEventDoneKey(
+          actionId, coreSource)] = week;
+    }
+  }
+
+  static CampusRun? prepareBlockedEvent(
+    CampusRun run,
+    DialogueScene scene, {
+    required String actionId,
+    required String sceneSource,
+    String? actorContactId,
+    String? pendingEventId,
+    String? pendingTargetContactId,
+    CampusStoryEffect? storyEffect,
+  }) {
+    if (sceneSource.startsWith('if_route:') &&
+        !campusIsAvailableIfScene(run, sceneSource)) {
+      return null;
+    }
+    if (scene.choices.any((choice) => canChoose(run, scene, choice,
+        actionId: actionId,
+        sceneSource: sceneSource,
+        actorContactId: actorContactId))) {
+      return null;
+    }
+    final draft = CampusRun.fromJson(run.toJson());
+    final resolvedActorContactId = actorContactId ?? scene.contactId;
+    final blockedOnlyByResources = scene.choices.any((choice) =>
+        dialogueChoiceCanReceivePaidItem(run, choice) &&
+        choiceMeetsStatRequirements(run, choice,
+            sceneActorContactId: resolvedActorContactId));
+    if (run.money < minimumMoneyForScene(run, scene,
+            actionId: actionId,
+            sceneSource: sceneSource,
+            actorContactId: resolvedActorContactId) ||
+        (blockedOnlyByResources &&
+            (scene.isMilestoneScene ||
+                sceneSource.startsWith('network_milestone:')))) {
+      return draft;
+    }
+    final approved = approvedCampusEventsById[scene.sceneId];
+    if (approved != null) {
+      completeApprovedCampusEvent(draft, approved, actionId, sceneSource);
+    } else {
+      draft.markSceneSeen(sceneSource);
+    }
+    final week = draft.totalWeekPlayed;
+    if (pendingEventId != null) {
+      skipCampusExtraEvent(draft, pendingEventId);
+    } else {
+      _recordWeeklyEventDone(draft, actionId, sceneSource,
+          approved: approved != null, targetContactId: pendingTargetContactId);
+    }
+    if (sceneSource.startsWith('if_route:')) {
+      final (routeId: route, :stage) = parseIfRouteSceneSource(sceneSource);
+      final prefix = switch (stage) {
+        1 => 'ifSkipped',
+        2 => 'ifSkippedStage2',
+        _ => 'ifSkippedStage3',
+      };
+      draft.addMemory('$prefix:$route:$week');
+    }
+    return draft;
+  }
+
   static CampusPreparedAction? prepareChoice(CampusActionRequest request) {
     final CampusActionRequest(
       :previousRun,
@@ -173,11 +349,13 @@ class CampusActionCoordinator {
     ) = request;
     final sceneActorContactId =
         contact?.id ?? pendingTargetContactId ?? scene.contactId;
-    if (!dialogueChoiceCanReceivePaidItem(previousRun, choice)) return null;
-    if (!choiceMeetsStatRequirements(
+    if (!canChoose(
       previousRun,
+      scene,
       choice,
-      sceneActorContactId: sceneActorContactId,
+      actionId: actionId,
+      sceneSource: source,
+      actorContactId: sceneActorContactId,
     )) {
       return null;
     }
@@ -196,75 +374,17 @@ class CampusActionCoordinator {
       choice: choice,
     );
     final meal = CampusRecoveryMeal.forSource(source);
-    final mealCost = actionId == 'meal' && approved == null
-        ? CampusActionRules.recoveryMealPrice(previousRun, meal)
-        : 0;
-    if (previousRun.money <
-        mealCost + dialogueChoiceRequiredCash(previousRun, choice)) {
-      return null;
-    }
-    final actionCost = actionId == 'rest'
-        ? 0
-        : (approved != null
-            ? CampusActionRules.weeklyFatigueSurcharge(draft)
-            : CampusActionRules.actionEnergyCost(draft, actionId, meal: meal));
-
-    if (actionId != 'rest' && draft.energy < actionCost) {
-      return CampusPreparedAction._(
-        draft: draft,
-        settlement: CampusActionSettlement(
-          taskCardId: pendingTaskCardId,
-          meal: meal,
-          approvedChoiceApplied: approved != null,
-          choiceOnlyRewards: choiceOnlyRewards,
-          skipTaskBoard: scene.isIfScene,
-          energyBeforeChoice: draft.energy,
-          actionEnergyCost: actionCost,
-        ),
-        risk: null,
-        episode: null,
-        addedEpisode: false,
-        firstMeeting: false,
-        exhaustedBeforeAction: true,
-        previousWeek: previousWeek,
-        previousPhase: previousPhase,
-        before: before,
-        beforeChoice: before,
-        afterChoice: before,
-        ownedBefore: ownedBefore,
-        stacksBefore: stacksBefore,
-        sparksBefore: sparksBefore,
-        actionId: actionId,
-        choice: choice,
-        hasContact: false,
-      );
-    }
-    const exhaustedBeforeAction = false;
+    final mealCost = _mealCharge(previousRun, actionId, source, approved,
+        choiceOnlyRewards: choiceOnlyRewards);
+    final actionCost = _actionCharge(draft, actionId, meal, approved);
+    final exhaustedBeforeAction = actionId != 'rest' && draft.energy < actionCost;
     if (approved == null) draft.markSceneSeen(source);
     if (pendingEventId case final eventId? when eventId != source) {
       draft.markSceneSeen(eventId);
     }
     if (pendingEventId == null) {
-      draft.roguelikeCounters['weeklyEventDone:$actionId:$source'] =
-          draft.totalWeekPlayed;
-      if (source == 'peerInvite' && pendingTargetContactId != null) {
-        draft.roguelikeCounters[
-                'weeklyEventDone:social:peerInvite:$pendingTargetContactId'] =
-            draft.totalWeekPlayed;
-      }
-      if (approved != null) {
-        final coreSource = switch (actionId) {
-          'class' => 'gcc',
-          'life' => 'baySunset',
-          'club' => 'expo',
-          'social' || 'meal' => 'peerMeal',
-          _ => null,
-        };
-        if (coreSource != null) {
-          draft.roguelikeCounters['weeklyEventDone:$actionId:$coreSource'] =
-              draft.totalWeekPlayed;
-        }
-      }
+      _recordWeeklyEventDone(draft, actionId, source,
+          approved: approved != null, targetContactId: pendingTargetContactId);
     }
     if ((pendingTargetContactId != null &&
             pendingTargetContactId.startsWith('professor:')) ||
@@ -296,23 +416,13 @@ class CampusActionCoordinator {
     storyEffect?.call(draft, sparkMultiplier, sparkContext);
     final actionContactId = contact?.id ?? pendingTargetContactId;
     if (actionId == 'research') {
-      String? resolvedMentorName;
-      if (contact?.bond == CampusBond.mentor) {
-        if (contact!.id.startsWith('professor:') &&
-            contact.id != 'professor:@active') {
-          final raw = contact.id.substring('professor:'.length).trim();
-          if (raw.isNotEmpty) resolvedMentorName = raw;
-        }
-        resolvedMentorName ??= contact.name.$2.trim().isNotEmpty
-            ? contact.name.$2.trim()
-            : contact.name.$1.trim();
-      } else if (actionContactId != null &&
-          actionContactId.startsWith('professor:') &&
-          actionContactId != 'professor:@active') {
-        final raw = actionContactId.substring('professor:'.length).trim();
-        if (raw.isNotEmpty) resolvedMentorName = raw;
-      }
-      if (resolvedMentorName != null && resolvedMentorName.isNotEmpty) {
+      final mentorId = contact == null
+          ? campusRelationshipContactId(draft, pendingTargetContactId)
+          : contact.rosterId;
+      if (mentorId != null &&
+          mentorId.startsWith('professor:') &&
+          mentorId != 'professor:@active') {
+        final resolvedMentorName = mentorId.substring('professor:'.length);
         draft.addResearchMentor(resolvedMentorName, setActive: true);
         draft.roguelikeCounters.update(
           'researchWithProf:$resolvedMentorName',
@@ -375,37 +485,19 @@ class CampusActionCoordinator {
     final afterChoice = _stats(draft);
     final extra = campusExtraEventsById[pendingEventId];
     final romanticDate = choice.tags.contains(CampusContentTag.romanticDate);
-    final resolvedFriendSlot = contact == null
-        ? null
-        : campusFriendSlotForEncounterContact(
-            draft,
-            contact.id,
-            bond: contact.bond,
-            actionId: actionId,
-            sceneSource: source,
-          );
-    final contactLedgerId = contact == null
-        ? null
-        : (resolvedFriendSlot ??
-            campusRelationshipContactId(draft, contact.id) ??
-            contact.id);
-    final episodeContactName = contact == null
-        ? null
-        : (resolvedFriendSlot != null && resolvedFriendSlot != contact.id
-            ? draft.classmateName(resolvedFriendSlot)
-            : contact.name);
+    final contactLedgerId = contact?.rosterId;
     final episodeAffinity = contactLedgerId == null
         ? 0
         : affinityByContact[contactLedgerId] ?? 0;
     final resolvedGiftContactId = affinityTarget.choiceContactId ??
         affinityTarget.regularNetworkContactId ??
         contactLedgerId;
-    final episode = contact == null
+    final episode = contact == null || contactLedgerId == null
         ? null
         : CampusRelationshipEpisode(
             id: 'encounter:${draft.totalWeekPlayed}:${previousRun.counters.actionSlot}:${scene.sceneId}',
             bond: contact.bond,
-            contact: episodeContactName ?? contact.name,
+            contact: contact.name,
             title: approved?.title ??
                 (extra == null
                     ? _encounterActionTitle(actionId)
@@ -430,8 +522,8 @@ class CampusActionCoordinator {
         ? null
         : draft.studentHistory.putIfAbsent(contactLedgerId, () => []);
     final firstMeeting = contact?.bond != CampusBond.mentor &&
-        resolvedFriendSlot != null &&
-        !previousRun.hasMetClassmate(resolvedFriendSlot);
+        contactLedgerId != null &&
+        !previousRun.hasMetClassmate(contactLedgerId);
     final added = episode != null &&
         history != null &&
         !history.any((entry) => entry.id == episode.id);
@@ -454,11 +546,13 @@ class CampusActionCoordinator {
       draft,
       actionId: actionId,
       source: source,
+      sceneId: scene.sceneId,
       choice: choice,
       approved: approved,
       extra: extra,
       pendingEventId: pendingEventId,
       romanticDate: romanticDate,
+      ifScene: scene.isIfScene,
     );
     if (approved == null && tags.contains(CampusContentTag.crossMajor)) {
       draft.roguelikeCounters.update(
@@ -475,7 +569,7 @@ class CampusActionCoordinator {
         meal: meal,
         approvedChoiceApplied: approved != null,
         choiceOnlyRewards: choiceOnlyRewards,
-        skipTaskBoard: scene.isIfScene,
+        ifScene: scene.isIfScene,
         energyBeforeChoice: energyBeforeChoice,
         actionEnergyCost: actionCost,
         statsBeforeChoice: statsBeforeChoice,
@@ -634,7 +728,9 @@ class CampusActionCoordinator {
             entry.key: (sparkContext.base[entry.key] ?? 0, entry.value),
       },
       wellRestedBuff:
-          actionId == 'rest' && settled.counters.wellRestedActions > 0,
+          actionId == 'rest' &&
+          !prepared.settlement.ifScene &&
+          settled.counters.wellRestedActions > 0,
       showSparkTip:
           inspired && (sparkCounters['performanceexceptional'] ?? 0) <= 2,
       surprise: surprise,
@@ -663,7 +759,7 @@ RelationshipCopy _encounterActionTitle(String action) => switch (action) {
       'work' => ('Campus shift', '校园兼职'),
       'meal' => ('Meal together', '一起吃饭'),
       'rest' => ('Back at the dorm', '回宿舍休息'),
-      'social' || 'friends' || 'club' || 'life' =>
+      'social' || 'club' || 'life' =>
         ('Campus encounter', '校园偶遇'),
       _ => CampusFallbackPolicy.failMissingConfig(
           'coordinator.encounterAction',
@@ -675,24 +771,26 @@ void _recordRoguelikeCareerWeek(
   CampusRun draft, {
   required String actionId,
   required String source,
+  required String sceneId,
   required DialogueChoice choice,
   required ScheduledCampusStory? approved,
   required QueuedCampusStory? extra,
   required String? pendingEventId,
   required bool romanticDate,
+  required bool ifScene,
 }) {
   final round = draft.totalWeekPlayed;
   if (round <= 0) return;
   final existing = draft.careerWeeks[round];
   final actions = List<CampusWeekAction>.of(existing?.actions ?? const []);
-  final isRest = actionId == 'rest';
+  final isRest = actionId == 'rest' && !ifScene;
   final metric = romanticDate
       ? 'romance'
       : switch (actionId) {
           'class' => 'academic',
           'research' => 'research',
-          'rest' => 'rest',
-          'social' || 'friends' || 'club' || 'meal' || 'work' || 'life' =>
+          'rest' => ifScene ? 'life' : 'rest',
+          'social' || 'club' || 'meal' || 'work' || 'life' =>
             'life',
           _ => CampusFallbackPolicy.failMissingConfig(
               'coordinator.careerWeekMetric',
@@ -709,7 +807,8 @@ void _recordRoguelikeCareerWeek(
   final actionZh = eventTitle != null
       ? (choiceZh.isEmpty ? baseTitle.$2 : '${baseTitle.$2} · $choiceZh')
       : (choiceZh.isEmpty ? baseTitle.$2 : choiceZh);
-  final recordedId = pendingEventId ?? (approved?.id ?? source);
+  final recordedId =
+      pendingEventId ?? approved?.id ?? (ifScene ? sceneId : source);
   if (!isRest) {
     actions.add((
       id: recordedId,

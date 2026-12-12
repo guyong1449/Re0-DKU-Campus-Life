@@ -1,4 +1,5 @@
 import '../../domain/events/campus_story_event.dart';
+import '../../domain/events/event_registry.dart' show campusEventRegistry;
 import '../../domain/engine/campus_catalog.dart';
 import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/engine/campus_fallback_policy.dart';
@@ -6,12 +7,34 @@ import '../../domain/models/campus_dialogue.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../../domain/models/campus_run.dart';
 
-typedef CampusEventContact = ({
-  String id,
-  String styleKey,
-  RelationshipCopy name,
-  CampusBond bond,
-});
+class CampusEventContact {
+  const CampusEventContact.sceneOnly({
+    required this.id,
+    required this.styleKey,
+    required this.name,
+    this.bond = CampusBond.friendship,
+  }) : person = null;
+
+  CampusEventContact._fromRoster(
+    CampusPerson profile, {
+    required this.name,
+    required this.bond,
+  })  : person = profile,
+        id = profile.id,
+        styleKey = profile.styleKey;
+
+  final String id;
+  final String styleKey;
+  final RelationshipCopy name;
+  final CampusBond bond;
+  final CampusPerson? person;
+
+  String displayName(bool chinese) => campusContactDisplayName(
+        name,
+        chinese,
+        isCustom: person == null || person!.isCustomName,
+      );
+}
 
 /// An authored performance takes priority over all other casting paths.
 CampusEventContact? campusResolveStoryCast(
@@ -32,27 +55,13 @@ CampusEventContact? campusResolveStoryCast(
         : scene.contactId,
   };
   if (id == null) return null;
-  final resolvedId = id == 'roommate' ? run.activeRoommateId : id;
-  final name = cast is CampusRoleStoryCast ? cast.name : null;
-  return campusContactById(run, resolvedId,
-      fallbackName: name ?? (scene.speakerNameEn, scene.speakerNameZh));
-}
-
-/// IF portraits belong to the scene cast, independent of action encounters.
-CampusEventContact? campusIfVisualContact(
-    CampusRun run, String sceneId, RelationshipCopy? role) {
-  if (role == null) return null;
-  final key = switch (sceneId) {
-    'if_esports_stage3' => run.activeRoommateId,
-    'if_pride_stage3' => 'role:if_pride:project-teammate',
-    'if_wrath_stage1' ||
-    'if_wrath_stage2' ||
-    'if_wrath_stage3' =>
-      'role:if_wrath:teammate',
-    'if_envy_stage1' || 'if_envy_stage3' => 'role:if_envy:classmate',
-    _ => throw StateError('No in-person cast for IF scene $sceneId'),
-  };
-  return campusContactById(run, key, fallbackName: role);
+  final speaker = (scene.speakerNameEn, scene.speakerNameZh);
+  final name = speaker.$1.isNotEmpty || speaker.$2.isNotEmpty
+      ? speaker
+      : cast is CampusRoleStoryCast
+          ? cast.name
+          : null;
+  return campusContactById(run, id, fallbackName: name);
 }
 
 /// Resolve the story identity from its node, not from a similarly named NPC.
@@ -77,182 +86,61 @@ CampusEventContact campusContactById(
   String contactId, {
   RelationshipCopy? fallbackName,
 }) {
-  if (CampusMilestoneCopyCatalog.roleForNode(contactId) == 'crush') {
-    final canonical = contactId == 'crush' ? run.activeCrushId : contactId;
-    if (!CampusClassmateRoster.crushSlots.contains(canonical)) {
-      final real = campusContactById(run, canonical);
-      return (
-        id: real.id,
-        styleKey: real.styleKey,
-        name: real.name,
-        bond: CampusBond.romance
-      );
-    }
-    return (
-      id: canonical,
-      styleKey: 'contact-$canonical',
-      name: _customContactName(run, canonical) ?? run.classmateName(canonical),
-      bond: CampusBond.romance,
+  final reference = contactId.trim();
+  final isRomance =
+      CampusMilestoneCopyCatalog.roleForNode(reference) == 'crush';
+  final activeProfessor =
+      reference == 'professor:@active' ? run.activeProfessor() : null;
+  final id = switch (reference) {
+    'crush' => run.activeCrushId,
+    'roommate' => run.activeRoommateId,
+    'professor:@active' => 'professor:${activeProfessor!.$1}',
+    _ => reference,
+  };
+  if (run.people.byId(id) case final person?) {
+    final name = _customContactName(run, person.id) ??
+        activeProfessor?.$2 ??
+        (person.isProfessor
+            ? _professorDisplayName(person.id, fallbackName)
+            : (person.nameEn, person.nameZh));
+    return CampusEventContact._fromRoster(
+      person,
+      name: name,
+      bond: isRomance
+          ? CampusBond.romance
+          : person.isProfessor
+              ? CampusBond.mentor
+              : CampusBond.friendship,
     );
   }
-  final normalizedPeer = CampusClassmateRoster.normalizeClassmateSlot(contactId);
-  if (campusRecurringContacts.containsKey(normalizedPeer) ||
-      CampusClassmateRoster.isDynamicRoommateSlot(normalizedPeer)) {
-    return (
-      id: normalizedPeer,
-      styleKey: 'contact-$normalizedPeer',
-      name: _customContactName(run, normalizedPeer) ??
-          run.classmateName(normalizedPeer),
-      bond: CampusBond.friendship,
-    );
-  }
-  final peerId =
-      contactId.startsWith('peer:') ? contactId.substring(5) : contactId;
-  if (contactId.startsWith('peer:') || campusPeers.containsKey(peerId)) {
-    return (
-      id: peerId,
-      styleKey: 'peer:$peerId',
-      name: _customContactName(run, peerId) ?? campusPeerName(run, peerId),
-      bond: CampusBond.friendship,
-    );
-  }
-  if (contactId == 'professor:@active') {
-    final (profKey, displayName) = run.activeProfessor();
-    final key = 'professor:$profKey';
-    return (
-      id: key,
-      styleKey: key,
-      name: _customContactName(run, key) ?? displayName,
-      bond: CampusBond.mentor,
-    );
-  }
-  if (contactId.startsWith('professor:')) {
-    final raw = contactId.substring(10);
-    final resolved = CampusFacultyRoster.bilingualName(raw);
-    final display = fallbackName != null &&
-            resolved.$1 == raw &&
-            resolved.$2 == raw &&
-            fallbackName.$1.isNotEmpty
-        ? fallbackName
-        : resolved;
-    return (
-      id: contactId,
-      styleKey: contactId,
-      name: _customContactName(run, contactId) ??
-          run.contactDisplayName(contactId, display),
-      bond: CampusBond.mentor,
-    );
-  }
-  final isSyntheticPrefix = contactId.startsWith('role:') ||
-      contactId.startsWith('npc:') ||
-      contactId.startsWith('story-person:');
-  if (!isSyntheticPrefix && fallbackName == null) {
+  final sceneOnly = isCampusSceneOnlyActorKey(id);
+  if (!sceneOnly && (id.startsWith('peer:') || fallbackName == null)) {
     CampusFallbackPolicy.failMissingConfig(
       'event_contact',
-      'Unknown contactId "$contactId" is not a registered contact and has no fallbackName.',
+      'Unknown contactId "$contactId".',
     );
   }
-  final display = fallbackName ?? (contactId, contactId);
-  if (_isGenericClassmateLabel(display.$1, display.$2)) {
-    final named = campusNamedFallbackClassmate(run, contactId);
-    return (
-      id: contactId,
-      styleKey: contactId,
-      name: _customContactName(run, contactId) ?? named.name,
-      bond: CampusBond.friendship,
-    );
-  }
-  return (
-    id: contactId,
-    styleKey: contactId,
-    name: _customContactName(run, contactId) ??
-        run.contactDisplayName(contactId, display),
-    bond: CampusBond.friendship,
+  return CampusEventContact.sceneOnly(
+    id: id,
+    styleKey: id,
+    name: fallbackName ?? (id, id),
+    bond: id.startsWith('role:faculty:') || id.startsWith('professor:')
+        ? CampusBond.mentor
+        : CampusBond.friendship,
   );
 }
 
-bool _isGenericClassmateLabel(String en, String zh) {
-  final e = en.trim().toLowerCase();
-  final z = zh.trim();
-  const excludedZh = {'受试同学', '策展同学', '武大同学'};
-  if (excludedZh.contains(z)) return false;
-  if (z == '同学' ||
-      z == '朋友' ||
-      z == '熟悉的同伴' ||
-      z == '同班同学' ||
-      z == '同行同学' ||
-      z == '展位同学' ||
-      z == '同泳道同学' ||
-      z == '看展的同学' ||
-      z == '猜灯谜的同学' ||
-      z == '摄影社同学' ||
-      z == '读书会同学' ||
-      z == '环保社同学' ||
-      z == '戏曲社同学' ||
-      z == '剧社同学' ||
-      z == '交流同学' ||
-      z == '隔壁同学' ||
-      z == '同桌同学' ||
-      z == '路过的同学' ||
-      z == '旁边的同学' ||
-      z == '前排同学' ||
-      z == '后排同学' ||
-      z == '一位同学' ||
-      z == '那位同学' ||
-      z == '这位同学' ||
-      z.endsWith('的同学') ||
-      (z.endsWith('同学') && z.length <= 5 && !z.contains('们'))) {
-    return true;
+RelationshipCopy _professorDisplayName(
+    String id, RelationshipCopy? fallbackName) {
+  final raw = id.substring(10);
+  final name = CampusFacultyRoster.bilingualName(raw);
+  if (fallbackName != null &&
+      name.$1 == raw &&
+      name.$2 == raw &&
+      fallbackName.$1.isNotEmpty) {
+    return fallbackName;
   }
-  if (e == 'classmate' ||
-      e == 'friend' ||
-      e == 'friends' ||
-      e == 'close companion' ||
-      e == 'fellow student' ||
-      e == 'student' ||
-      e == 'a classmate' ||
-      e == 'nearby classmate' ||
-      e == 'booth classmate' ||
-      e == 'lane classmate' ||
-      e == 'exchange student' ||
-      e.endsWith(' classmate')) {
-    return true;
-  }
-  return false;
-}
-
-CampusEventContact campusNamedFallbackClassmate(
-  CampusRun run,
-  String seedKey,
-) {
-  return campusContactById(run, campusPickMetClassmateId(run, seedKey));
-}
-
-DialogueScene campusPersonalizeGenericClassmateScene(
-  CampusRun run,
-  DialogueScene scene,
-) {
-  if (scene.isIfScene) return scene;
-  final genericSpeaker =
-      _isGenericClassmateLabel(scene.speakerNameEn, scene.speakerNameZh);
-  if (!genericSpeaker) return scene;
-  final named = campusNamedFallbackClassmate(run, scene.sceneId);
-  final en = run.displayNameFor(named.id, chinese: false);
-  final zh = run.displayNameFor(named.id, chinese: true);
-  final rawContactId = scene.contactId?.trim();
-  final hasCanonicalContact = rawContactId != null &&
-      rawContactId.isNotEmpty &&
-      !rawContactId.startsWith('role:');
-  final contactId = hasCanonicalContact ? rawContactId : named.id;
-  return scene.withContact(
-    contactId,
-    en,
-    zh,
-    replaceDefaultEn: scene.speakerNameEn,
-    replaceDefaultZh: scene.speakerNameZh,
-    prependIntroIfMissing: false,
-    isWoman: run.contactIsWoman(named.id),
-  );
+  return name;
 }
 
 /// Resolves an explicit target contact ID only when it maps to a canonical
@@ -274,6 +162,10 @@ CampusEventContact? campusTrackedTargetContact(
 }
 
 CampusEventContact? campusEventContact(CampusRun run, DialogueScene scene) {
+  if (campusEventRegistry.byId[scene.sceneId] case final story?) {
+    return campusResolveStoryCast(run, scene, story.cast,
+        isSolo: story.cast is CampusSoloStoryCast);
+  }
   final explicit = scene.contactId;
   if (explicit != null && explicit.trim().isNotEmpty) {
     return campusContactById(
@@ -292,59 +184,6 @@ CampusEventContact? campusEventContact(CampusRun run, DialogueScene scene) {
     );
   }
 
-  final en = scene.speakerNameEn.toLowerCase().trim();
-  final zh = scene.speakerNameZh.trim();
-  bool exactMatch(RelationshipCopy name) =>
-      (name.$1.trim().isNotEmpty && en == name.$1.toLowerCase().trim()) ||
-      (name.$2.trim().isNotEmpty && zh == name.$2.trim());
-
-  for (final id in campusPeers.keys) {
-    if (exactMatch(campusPeerName(run, id))) {
-      return campusContactById(run, 'peer:$id');
-    }
-  }
-  for (final id in campusRecurringContacts.keys) {
-    if (exactMatch(run.classmateName(id))) {
-      return campusContactById(run, id);
-    }
-  }
-  for (final id in CampusClassmateRoster.crushSlots) {
-    if (exactMatch(run.classmateName(id))) {
-      return campusContactById(run, id);
-    }
-  }
-  for (final course in {...run.enrolledCourseIds, ...run.courses}) {
-    final name = run.instructor(course);
-    if (exactMatch(name)) {
-      return campusContactById(run, 'professor:${name.$2}', fallbackName: name);
-    }
-  }
-  for (final name in run.knownProfessors().values.map((entry) => entry.name)) {
-    if (exactMatch(name)) {
-      return campusContactById(run, 'professor:${name.$2}', fallbackName: name);
-    }
-  }
-
-  // Named one-off story participant not in the reusable roster.
-  if ((RegExp(r'^xiao [a-z]+$').hasMatch(en) && zh.startsWith('小')) ||
-      CampusClassmateRoster.isBuiltIn(en) ||
-      CampusClassmateRoster.isBuiltIn(zh)) {
-    final key = 'story-person:${zh.isNotEmpty ? zh : en}';
-    return (
-      id: key,
-      styleKey: key,
-      name: (scene.speakerNameEn, scene.speakerNameZh),
-      bond: CampusBond.friendship,
-    );
-  }
-
-  final ordinary = _ordinaryEventContact(
-      run, scene, (scene.speakerNameEn, scene.speakerNameZh));
-  if (ordinary != null) return ordinary;
-
-  if (en == 'roommate' || zh == '室友') {
-    return campusContactById(run, run.activeRoommateId);
-  }
   return null;
 }
 
@@ -378,21 +217,7 @@ String campusContactDisplayName(
   return raw;
 }
 
-/// Resolves a [CampusEventContact] display name, preserving custom user renames
-/// verbatim without re-mapping through built-in faculty or classmate rosters.
-String campusResolvedContactDisplayName(
-  CampusRun run,
-  CampusEventContact contact,
-  bool chinese,
-) {
-  final custom = _customContactName(run, contact.id);
-  if (custom != null) {
-    return campusContactDisplayName(custom, chinese, isCustom: true);
-  }
-  return campusContactDisplayName(contact.name, chinese);
-}
-
-/// Visual cast only. Gameplay may still assign encounters for relationship bookkeeping.
+/// Resolves a routine's authored speaker as a scene-only actor when it has no contact ID.
 CampusEventContact? campusAuthoredEventContact(
   CampusRun run,
   DialogueScene scene,
@@ -402,7 +227,7 @@ CampusEventContact? campusAuthoredEventContact(
   if (direct != null) return direct;
 
   if (role != null) {
-    final ordinary = _ordinaryEventContact(run, scene, role);
+    final ordinary = _ordinaryEventContact(scene, role);
     if (ordinary != null) return ordinary;
   }
 
@@ -411,68 +236,19 @@ CampusEventContact? campusAuthoredEventContact(
   final namedRole = role ??
       (hasSceneSpeaker ? (scene.speakerNameEn, scene.speakerNameZh) : null);
   if (namedRole == null) return null;
-  final roleEn = namedRole.$1.trim().toLowerCase();
-  final roleZh = namedRole.$2.trim();
-  final recurringId = switch ((roleEn, roleZh)) {
-    ('roommate', _) || (_, '室友') => run.activeRoommateId,
-    ('club member' || 'club teammate', _) ||
-    (_, '社团同学' || '社团队友') =>
-      'mentor_club',
-    ('study partner' || 'study buddy' || 'lab partner' || 'groupmate', _) ||
-    (_, '学习搭档' || '实验搭档' || '组员' || '同组同学') =>
-      'study_partner',
-    ('research partner', _) || (_, '科研搭档') => 'rival',
-    ('senior' || 'senior student', _) ||
-    (_, '学长' || '学姐' || '学长 / 学姐') =>
-      'senior',
-    _ => null,
-  };
-  if (recurringId != null) {
-    return campusContactById(run, recurringId);
+  if (role == null) {
+    final ordinary = _ordinaryEventContact(scene, namedRole);
+    if (ordinary != null) return ordinary;
   }
   final roleKey = namedRole.$1.trim().isNotEmpty
       ? namedRole.$1.trim()
       : namedRole.$2.trim();
   if (roleKey.isEmpty) return null;
   final id = 'role:${scene.sceneId}:$roleKey';
-  if (_isGenericClassmateLabel(roleEn, roleZh)) {
-    final named = campusNamedFallbackClassmate(run, id);
-    return (
-      id: id,
-      styleKey: id,
-      name: named.name,
-      bond: CampusBond.friendship,
-    );
-  }
-  return (
-    id: id,
-    styleKey: id,
-    name: run.contactDisplayName(id, namedRole),
-    bond: CampusBond.friendship,
-  );
-}
-
-/// Ensures social peerMeal scenes without a concrete non-role contact are
-/// bound to a named met classmate once, instead of guessing across UI layers.
-DialogueScene campusResolveSocialPeerFallback(
-  CampusRun run,
-  DialogueScene scene, {
-  required bool isPeerMealSocial,
-}) {
-  if (!isPeerMealSocial) return scene;
-  final id = scene.contactId;
-  if (id != null && id.isNotEmpty && !id.startsWith('role:')) return scene;
-  final fallback = campusNamedFallbackClassmate(run, scene.sceneId);
-  return scene.withContact(
-    fallback.id,
-    campusContactDisplayName(fallback.name, false),
-    campusContactDisplayName(fallback.name, true),
-    isWoman: run.contactIsWoman(fallback.id),
-  );
+  return campusContactById(run, id, fallbackName: namedRole);
 }
 
 CampusEventContact? _ordinaryEventContact(
-  CampusRun run,
   DialogueScene scene,
   RelationshipCopy name,
 ) {
@@ -505,7 +281,7 @@ CampusEventContact? _ordinaryEventContact(
       _
     ) ||
     (_, '教授' || '老师' || '任课老师' || '科研导师' || '主持老师' || '主讲人' || '导师') =>
-      'professor:${zh.isNotEmpty ? zh : en}',
+      'role:faculty:${scene.sceneId}',
     _
         when RegExp(r'^(teaching assistant|ta\b)').hasMatch(en) ||
             zh.contains('助教') =>
@@ -514,11 +290,11 @@ CampusEventContact? _ordinaryEventContact(
   };
   if (key == null) return null;
   final id = 'role:${scene.sceneId}:${name.$1}';
-  return (
+  return CampusEventContact.sceneOnly(
     id: id,
     styleKey: key,
-    name: run.contactDisplayName(id, name),
-    bond: key.startsWith('professor:')
+    name: name,
+    bond: key.startsWith('professor:') || key.startsWith('role:faculty:')
         ? CampusBond.mentor
         : CampusBond.friendship,
   );

@@ -96,7 +96,7 @@ final class CampusDashboardActiveScene {
   final CampusDashboardSceneScope? scope;
 
   bool _settling = false;
-  bool resultMotionFinished = false;
+  bool _continuing = false;
   CampusDialogueSettlement? _settlement;
   CampusRun? _displayRun;
   Future<void> Function()? _afterEvent;
@@ -105,6 +105,7 @@ final class CampusDashboardActiveScene {
   bool get canSettle => !_settling && !isSettled;
   bool get canLeavePurchase =>
       canSettle &&
+      !isWeeklyOpeningScene &&
       dialogue.choices.isNotEmpty &&
       dialogue.choices.every((choice) =>
           choice.moneyDelta < 0 &&
@@ -113,11 +114,13 @@ final class CampusDashboardActiveScene {
             scene: dialogue,
             choice: choice,
           ));
-  bool get canClose => !_settling && isSettled;
+  bool get canClose => !_settling && !_continuing && isSettled;
   bool get isSettling => _settling;
   CampusDialogueSettlement? get settlement => _settlement;
   CampusRun? get displayRun => _displayRun;
   Future<void> Function()? get afterEvent => _afterEvent;
+
+  void beginContinuation() => _continuing = true;
 
   void beginSettlement({CampusRun? displayRun}) {
     _settling = true;

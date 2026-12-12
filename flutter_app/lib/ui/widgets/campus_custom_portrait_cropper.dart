@@ -1638,6 +1638,13 @@ class _EditorialThemePreviewCard extends StatelessWidget {
                       spriteOverride:
                           useGeneratedSprite ? generatedSprite : null,
                       size: 60,
+                      showBackdropFx: true,
+                      backdropColors: [
+                        primary,
+                        secondary,
+                        Color.lerp(primary, highlight, 0.45)!,
+                        highlight,
+                      ],
                     ),
                   ),
                   const SizedBox(height: 4),

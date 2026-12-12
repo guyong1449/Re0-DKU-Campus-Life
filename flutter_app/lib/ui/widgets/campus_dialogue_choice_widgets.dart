@@ -119,7 +119,8 @@ class CampusDialogueChoiceButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final river = choice.choiceId.startsWith('if_stage3_enter:');
-    final statChecks = choiceStatChecks(run, choice);
+    final statChecks = choiceStatChecks(run, choice,
+        sceneActorContactId: actorContactId, requiredMoney: preview.requiredMoney);
     final unmetChecks = statChecks.where((check) => !check.met).toList();
     final statLocked = unmetChecks.isNotEmpty;
     final isLocked = statLocked || locked;

@@ -35,6 +35,7 @@ class _EventPainter extends CustomPainter
     this.previewInteraction,
     this.friendlyOpening = false,
     this.settingOnly = false,
+    this.previewLayers,
   ]) : super(repaint: previewInteraction?.changes);
   @override
   final _SpriteEyeTracks? eyeTracks;
@@ -48,6 +49,8 @@ class _EventPainter extends CustomPainter
   final CampusScenePreviewInteraction? previewInteraction;
   final bool friendlyOpening;
   final bool settingOnly;
+  final CampusScenePreviewLayers? previewLayers;
+  bool get _foregroundOnly => previewLayers?.foregroundOnly ?? false;
 
   @override
   double? get eyeTime =>
@@ -125,6 +128,9 @@ class _EventPainter extends CustomPainter
     if (companion case final resolved?) return resolved;
     final style = npcStyle;
     if (style == null) {
+      // Shared choreography passes this through runner even for a solo spec.
+      // A vacant partner slot is rejected by runner before painting.
+      if (spec.isSolo) return character;
       CampusFallbackPolicy.failMissingConfig(
         'scene.cast',
         'Scene "$id" attempted to paint a partner without resolved npcStyle or companion.',
@@ -495,9 +501,13 @@ class _EventPainter extends CustomPainter
                 fontSize: size,
                 color: color,
                 height: 1)),
-        textDirection: TextDirection.ltr)
-      ..layout();
-    text.paint(c, Offset(x - text.width / 2, y - text.height / 2));
+        textDirection: TextDirection.ltr);
+    try {
+      text.layout();
+      text.paint(c, Offset(x - text.width / 2, y - text.height / 2));
+    } finally {
+      text.dispose();
+    }
   }
 
   void _drawSwimmers(Canvas c, double t) {
@@ -682,10 +692,9 @@ class _EventPainter extends CustomPainter
             ? const Color(0xfff3dfbd)
             : const Color(0xffeee3d0),
     };
-    box(c, 0, 0, size.width, size.height, 0,
-        setting == CampusSetting.bayBalcony
-            ? margin
-            : margin);
+    if (!_foregroundOnly) {
+      box(c, 0, 0, size.width, size.height, 0, margin);
+    }
     c.translate(
         (size.width - 300 * scale) / 2, (size.height - 128 * scale) / 2);
     c.scale(scale);
@@ -702,6 +711,16 @@ class _EventPainter extends CustomPainter
       }
       return;
     }
+    if (_foregroundOnly && previewLayers?.backdropSetting != setting) {
+      switch (spec.activity) {
+        case CampusSceneActivity.piano:
+          _drawPianoInstrument(c);
+        case CampusSceneActivity.swim:
+          _drawPoolLanes(c, setting);
+        default:
+          break;
+      }
+    }
     final sceneDrawer = _resolveSceneDrawer(id, spec);
     if (sceneDrawer != null) {
       final (backdrop, draw) = sceneDrawer;
@@ -710,7 +729,7 @@ class _EventPainter extends CustomPainter
           draw(this, c, t, t);
           return;
         }
-        drawSetting(c, setting, t);
+        if (!_foregroundOnly) drawSetting(c, setting, t);
         if (backdrop != _AuthoredBackdrop.setting) _drawTimedEnvironment(c);
         final phase = switch (backdrop) {
           _AuthoredBackdrop.afterStage => t,
@@ -727,7 +746,7 @@ class _EventPainter extends CustomPainter
       return;
     }
     try {
-      drawSetting(c, setting, t);
+      if (!_foregroundOnly) drawSetting(c, setting, t);
       _drawTimedEnvironment(c);
       _paintSceneProps(() => _paintSharedActivity(c, t), sharedActivity: true);
       _drawScenePostEffects(c);
@@ -741,6 +760,7 @@ class _EventPainter extends CustomPainter
       previewInteraction != old.previewInteraction ||
       friendlyOpening != old.friendlyOpening ||
       settingOnly != old.settingOnly ||
+      previewLayers != old.previewLayers ||
       progress != old.progress ||
       spec != old.spec ||
       sceneAmbientPhase != old.sceneAmbientPhase ||

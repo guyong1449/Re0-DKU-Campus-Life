@@ -4,10 +4,10 @@ import '../events/event_registry.dart';
 import '../models/campus_action_error.dart';
 import '../models/campus_run.dart';
 import 'campus_balance_config.dart';
-import 'campus_fallback_policy.dart';
 import 'campus_gameplay_action_rules.dart';
 import 'campus_gameplay_models.dart';
 import 'campus_gameplay_week_progression.dart';
+import 'campus_shop_engine.dart';
 import 'campus_task_board.dart';
 
 class CampusRoguelikeEngine {
@@ -44,6 +44,7 @@ class CampusRoguelikeEngine {
       ..actionSlot = 1
       ..courseSelectionRequired = true;
     CampusTaskBoardEngine.resetForNewWeek(run);
+    CampusShopEngine.refreshWeeklyOffers(run);
     ensureWeeklyExtraEventsScheduled(run);
   }
 
@@ -187,23 +188,6 @@ class CampusRoguelikeEngine {
               ? CampusIfRouteBalance.lowEnergyHookWeightMultiplier
               : 1.0,
       });
-
-  static double ifRouteTriggerChance({
-    required double baseChance,
-    required int routeStage,
-    String? currentSeasonPlan,
-  }) {
-    final boundedBase = baseChance.clamp(0.0, 1.0);
-    if (currentSeasonPlan == 'bored_of_routine' && routeStage == 2) {
-      return campusSeasonPlanConfigs['bored_of_routine']
-              ?.activeIfStage2Chance ??
-          CampusFallbackPolicy.failMissingConfig(
-            'ifRoute.stage2Chance',
-            'Missing activeIfStage2Chance for season plan "bored_of_routine"',
-          );
-    }
-    return boundedBase;
-  }
 
   static double gpaForAcademic(int academic) {
     final bounded = academic.clamp(0, CampusBalanceConfig.gpaAcademicScaleMax);

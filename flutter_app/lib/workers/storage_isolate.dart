@@ -24,13 +24,7 @@ class StorageWorker {
       Isolate.run(() => utf8.encode(_encode(save)), debugName: 'Export save');
 
   static Future<GameSave> readBackup(Uint8List bytes) => Isolate.run(() {
-        try {
-          return _decode(utf8.decode(bytes), importing: true);
-        } on TypeError {
-          throw const FormatException('Invalid save contents.');
-        } on ArgumentError {
-          throw const FormatException('Invalid save values.');
-        }
+        return _decode(utf8.decode(bytes), importing: true);
       }, debugName: 'Import save');
 
   static Future<GameSave> load(String path) => Isolate.run(() {
@@ -52,53 +46,98 @@ class StorageWorker {
         throw FormatException('Could not decode a local save: $error');
       }, debugName: 'Storage read');
 
-  static Future<void> write(String path, GameSave save) =>
+  static final Map<String, Future<void>> _writeQueues = {};
+  static int _writeNonce = 0;
+
+  static Future<void> write(String path, GameSave save) {
+    final previous = _writeQueues[path] ?? Future<void>.value();
+    final nonce = ++_writeNonce;
+    late final Future<void> current;
+    current = previous
+        .catchError((Object _) {})
+        .then((_) => _writeSnapshot(path, save, nonce))
+        .whenComplete(() {
+      if (identical(_writeQueues[path], current)) {
+        _writeQueues.remove(path);
+      }
+    });
+    _writeQueues[path] = current;
+    return current;
+  }
+
+  static Future<void> _writeSnapshot(String path, GameSave save, int nonce) =>
       Isolate.run(() async {
         final file = File(path);
         final backup = File('$path.bak');
-        final temporary = File('$path.tmp');
+        final temporary = File(
+          '$path.${DateTime.now().microsecondsSinceEpoch}.$nonce.tmp',
+        );
         final snapshot = _encode(save);
         await file.parent.create(recursive: true);
-        await temporary.writeAsString(snapshot, flush: true);
-        if (await file.exists()) {
-          try {
-            // Decode separately so invalid UTF-8 is treated as corrupt save data.
-            final raw = utf8.decode(await file.readAsBytes());
-            _decode(raw);
-            // The validated primary is already durable. Rotate it instead of
-            // rewriting it; if promotion is interrupted, load can use .bak.
-            await file.rename(backup.path);
-          } on FormatException {
-            // Keep the last readable backup when the primary snapshot is corrupt.
-          } on TypeError {
-            // An incomplete snapshot is not a usable backup.
-          } on ArgumentError {
-            // Invalid data identifiers can make the primary snapshot unreadable.
-          } on UnsupportedError {
-            // Do not block writing a fresh save when the existing file is from a newer schema.
+        try {
+          await temporary.writeAsString(snapshot, flush: true);
+          if (await file.exists()) {
+            try {
+              // Decode separately so invalid UTF-8 is treated as corrupt save data.
+              final raw = utf8.decode(await file.readAsBytes());
+              _decode(raw);
+              // The validated primary is already durable. Rotate it instead of
+              // rewriting it; if promotion is interrupted, load can use .bak.
+              await file.rename(backup.path);
+            } on FormatException {
+              // Keep the last readable backup when the primary snapshot is corrupt.
+            } on UnsupportedError {
+              // Do not block writing a fresh save when the existing file is from a newer schema.
+            }
           }
+          await temporary.rename(file.path);
+        } catch (_) {
+          if (await temporary.exists()) {
+            try {
+              await temporary.delete();
+            } catch (_) {}
+          }
+          rethrow;
         }
-        await temporary.rename(file.path);
       }, debugName: 'Storage write');
 
   static GameSave _decode(String raw, {bool importing = false}) {
-    final data = jsonDecode(raw) as Json;
-    final version = data['schemaVersion'];
-    if (version is int && version > schemaVersion) {
-      throw SaveFromNewerVersionError();
-    }
-    if (version != schemaVersion) {
-      throw const FormatException('Unsupported save schema.');
-    }
-    final payload = data['payload'] as Json;
-    _validateSlotStructure(payload);
-    if (importing) {
-      // Imported files may contain private paths from another installation.
-      if (payload['appearance'] case final Json appearance) {
-        appearance.remove('customPortrait');
+    try {
+      final data = jsonDecode(raw) as Json;
+      final version = data['schemaVersion'];
+      if (version is int && version > schemaVersion) {
+        throw SaveFromNewerVersionError();
       }
+      if (version != schemaVersion) {
+        throw const FormatException('Unsupported save schema.');
+      }
+      final payload = data['payload'] as Json;
+      _validateSlotStructure(payload);
+      if (importing) {
+        if (payload['appearance'] is Json) {
+          // Imported files may contain private paths from another installation.
+          (payload['appearance'] as Json).remove('customPortrait');
+        }
+        void stripRunPortraits(Object? run) {
+          if (run is Json) run.remove('contactPortraits');
+        }
+
+        stripRunPortraits(payload['campus']);
+        if (payload['campusSlots'] case final Json slots) {
+          for (final run in slots.values) {
+            stripRunPortraits(run);
+          }
+        }
+        stripRunPortraits(payload['campusDemo']);
+      }
+      return GameSave.fromJson(payload);
+    } on TypeError {
+      throw const FormatException('Invalid save contents.');
+    } on ArgumentError catch (error) {
+      throw FormatException('Invalid save value: ${error.message ?? error.name}');
+    } on StateError catch (error) {
+      throw FormatException('Invalid save state: ${error.message}');
     }
-    return GameSave.fromJson(payload);
   }
 
   static void _validateActiveSlot(Object? id) {
@@ -127,7 +166,9 @@ class StorageWorker {
     }
     final names = payload['campusSlotNames'];
     if (names != null &&
-        (names is! Json || !names.keys.every(GameSave.isValidCampusSlotId))) {
+        (names is! Json ||
+            !names.keys.every(GameSave.isValidCampusSlotId) ||
+            !names.values.every((value) => value is String))) {
       throw const FormatException('Invalid save slot names.');
     }
     final order = payload['campusSlotOrder'];

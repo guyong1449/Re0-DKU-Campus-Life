@@ -43,13 +43,9 @@ class GameEngine {
           save.loungeResidentIds =
               GameSave.validLoungeResidentIds(args['loungeResidentIds']);
         }
-        if (args.containsKey('loungeSceneId')) {
-          save.loungeSceneId =
-              GameSave.validLoungeKey(args['loungeSceneId']);
-        }
-        if (args.containsKey('loungeSettingOverride')) {
-          save.loungeSettingOverride =
-              GameSave.validLoungeKey(args['loungeSettingOverride']);
+        if (args.containsKey('loungeBackdropId')) {
+          save.loungeBackdropId =
+              GameSave.validLoungeKey(args['loungeBackdropId']);
         }
         if (args.containsKey('loungeActivityOverride')) {
           save.loungeActivityOverride =
@@ -64,7 +60,14 @@ class GameEngine {
               GameSave.validLoungeKey(args['loungeFxOverride']);
         }
       case GameAction.language:
-        save.language = args['language'] == 'zh' ? 'zh' : 'en';
+        final language = args['language'];
+        if (language != 'zh' && language != 'en') {
+          throw const CampusActionError(
+            'Choose a supported language',
+            '请选择受支持的语言',
+          );
+        }
+        save.language = language as String;
       case GameAction.appearance:
         save.appearance = CampusAppearance.fromJson(args['appearance']);
         if (save.campus != null && save.campus!.gender == 'unspecified') {

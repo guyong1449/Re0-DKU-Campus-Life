@@ -15,6 +15,8 @@ import 'widgets/campus_step_progress.dart';
 final Map<String, dynamic> _orientationData =
     jsonDecode(campusOrientationJson) as Map<String, dynamic>;
 
+const campusOrientationGuideStyleKey = 'peer:orientation-leader';
+
 final campusOrientationScenes = List<CampusTask>.unmodifiable([
   for (final raw in _orientationData['scenes'] as List)
     CampusTask(
@@ -184,7 +186,7 @@ class _CampusOrientationWeekState extends State<CampusOrientationWeek> {
                                       reward: '',
                                       appearance: widget.appearance,
                                       npc: campusPersonStyle(
-                                          null, 'peer:orientation-leader'),
+                                          null, campusOrientationGuideStyleKey),
                                       requirePairedCast: true,
                                       live: true,
                                       index: _clip,

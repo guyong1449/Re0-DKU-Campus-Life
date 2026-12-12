@@ -4,7 +4,6 @@ import '../domain/engine/campus_achievement_engine.dart';
 import '../domain/engine/campus_gameplay_models.dart';
 import '../domain/engine/handlers/campus_meta_handler.dart';
 import '../domain/models/campus_appearance.dart';
-import '../domain/models/campus_dialogue.dart';
 import '../domain/models/campus_run.dart';
 import '../domain/models/game.dart';
 import 'campus_dashboard_action_option.dart';
@@ -39,6 +38,7 @@ final class CampusDashboardModules {
     required ValueGetter<CampusAppearance> readAppearance,
     required ValueGetter<GameCatalog?> readCatalog,
     required ValueGetter<VoidCallback?> readEditProfile,
+    required VoidCallback returnHome,
     required ValueGetter<bool> readBusy,
     required ValueChanged<bool> setBusy,
     required ValueGetter<AchievementState> readAchievementState,
@@ -49,17 +49,9 @@ final class CampusDashboardModules {
     required ValueGetter<Future<bool> Function(String id, String name)?>
         readRenameDispatch,
     required ValueGetter<CampusContactCustomizeCallback?> readCustomizeDispatch,
-    required ValueGetter<
-            Future<bool> Function(
-              String actionId,
-              String source,
-              String eventId,
-              String sceneKey,
-              int week,
-            )?>
-        readDiscoverDispatch,
-    required ValueGetter<Future<bool> Function(CampusWeekRecapIdentity)?>
-        readWeekendAcknowledge,
+    required Future<bool> Function(String actionId, String source,
+        String eventId, String sceneKey, int week) discoverScene,
+    required Future<bool> Function(CampusWeekRecapIdentity) acknowledgeRecap,
     required Future<CampusActionMetrics?> Function(String, CampusRun, CampusRun,
             [CampusActionSettlement?])
         commitActionDraft,
@@ -78,7 +70,6 @@ final class CampusDashboardModules {
     required VoidCallback startCourseEditor,
     required int Function(String, String?) mealPrice,
     required ValueGetter<int> mealRecoveryPreview,
-    required bool Function(DialogueChoice) canAffordMealChoice,
     VoidCallback? onDismissSparkIntro,
   })  : _context = context,
         _sceneSession = sceneSession,
@@ -89,6 +80,7 @@ final class CampusDashboardModules {
         _readAppearance = readAppearance,
         _readCatalog = readCatalog,
         _readEditProfile = readEditProfile,
+        _returnHome = returnHome,
         _readBusy = readBusy,
         _setBusy = setBusy,
         _readAchievementState = readAchievementState,
@@ -97,8 +89,8 @@ final class CampusDashboardModules {
         _readShopDispatch = readShopDispatch,
         _readRenameDispatch = readRenameDispatch,
         _readCustomizeDispatch = readCustomizeDispatch,
-        _readDiscoverDispatch = readDiscoverDispatch,
-        _readWeekendAcknowledge = readWeekendAcknowledge,
+        _discoverScene = discoverScene,
+        _acknowledgeRecap = acknowledgeRecap,
         _commitActionDraft = commitActionDraft,
         _settledAchievementUnlocks = settledAchievementUnlocks,
         _takeJustMet = takeJustMet,
@@ -113,7 +105,6 @@ final class CampusDashboardModules {
         _startCourseEditor = startCourseEditor,
         _mealPrice = mealPrice,
         _mealRecoveryPreview = mealRecoveryPreview,
-        _canAffordMealChoice = canAffordMealChoice,
         _onDismissSparkIntro = onDismissSparkIntro;
 
   final BuildContext _context;
@@ -125,6 +116,7 @@ final class CampusDashboardModules {
   final ValueGetter<CampusAppearance> _readAppearance;
   final ValueGetter<GameCatalog?> _readCatalog;
   final ValueGetter<VoidCallback?> _readEditProfile;
+  final VoidCallback _returnHome;
   final ValueGetter<bool> _readBusy;
   final ValueChanged<bool> _setBusy;
   final ValueGetter<AchievementState> _readAchievementState;
@@ -135,16 +127,9 @@ final class CampusDashboardModules {
   final ValueGetter<Future<bool> Function(String id, String name)?>
       _readRenameDispatch;
   final ValueGetter<CampusContactCustomizeCallback?> _readCustomizeDispatch;
-  final ValueGetter<
-      Future<bool> Function(
-        String actionId,
-        String source,
-        String eventId,
-        String sceneKey,
-        int week,
-      )?> _readDiscoverDispatch;
-  final ValueGetter<Future<bool> Function(CampusWeekRecapIdentity)?>
-      _readWeekendAcknowledge;
+  final Future<bool> Function(String actionId, String source, String eventId,
+      String sceneKey, int week) _discoverScene;
+  final Future<bool> Function(CampusWeekRecapIdentity) _acknowledgeRecap;
   final Future<CampusActionMetrics?> Function(String, CampusRun, CampusRun,
       [CampusActionSettlement?]) _commitActionDraft;
   final List<AchievementUnlockToast> Function(AchievementState, CampusRun)
@@ -161,7 +146,6 @@ final class CampusDashboardModules {
   final VoidCallback _startCourseEditor;
   final int Function(String, String?) _mealPrice;
   final ValueGetter<int> _mealRecoveryPreview;
-  final bool Function(DialogueChoice) _canAffordMealChoice;
   final VoidCallback? _onDismissSparkIntro;
 
   late final CampusDashboardShopActions _shopActions =
@@ -186,6 +170,8 @@ final class CampusDashboardModules {
     busy: _readBusy,
     context: _context,
     customizeDispatch: _readCustomizeDispatch,
+    invitedActivityMoneyLock: (option) =>
+        _options.invitedActivityMoneyLock(option),
     chromeSession: _chromeSession,
     selectTab: _selectTab,
     run: _readRun,
@@ -243,7 +229,6 @@ final class CampusDashboardModules {
     isArmed: _isArmed,
     context: _context,
     mealPrice: _mealPrice,
-    invitePersonDirectly: _people.invitePersonDirectly,
     pickCrushInviteTarget: _people.pickCrushInviteTarget,
     pickFriendForActivity: _people.pickFriendForActivity,
     pickProfessorForResearch: _people.pickProfessorForResearch,
@@ -313,6 +298,7 @@ final class CampusDashboardModules {
     chromeSession: _chromeSession,
     context: _context,
     courseSelectionRequired: () => _readRun().courseSelectionOpen,
+    returnHome: _returnHome,
     run: _readRun,
     readSettledRun: _readSettledRunCallback,
     scheduleWeeklyOpening: () => weekly.scheduleWeeklyOpening(),
@@ -321,7 +307,7 @@ final class CampusDashboardModules {
     updateDashboard: _updateDashboard,
     weekNotices: _weekNotices,
     weekSession: _weekSession,
-    acknowledgeRecap: _readWeekendAcknowledge,
+    acknowledgeRecap: _acknowledgeRecap,
   );
 
   late final CampusDashboardWeeklyRoutine weekly = CampusDashboardWeeklyRoutine(
@@ -343,7 +329,7 @@ final class CampusDashboardModules {
     busy: _readBusy,
     chromeSession: _chromeSession,
     context: _context,
-    discoverDispatch: _readDiscoverDispatch,
+    discoverScene: _discoverScene,
     options: _options,
     openFriendMeal: (option, {taskCardId}) =>
         _people.openFriendMeal(option, taskCardId: taskCardId),
@@ -359,7 +345,6 @@ final class CampusDashboardModules {
   late final CampusDashboardSceneSettlement _settlement =
       CampusDashboardSceneSettlement(
     achievementState: _readAchievementState,
-    canAffordMealChoice: _canAffordMealChoice,
     chainNextWeeklyRoutine: weekly.openNextWeeklyScene,
     chromeSession: _chromeSession,
     commitActionDraft: _commitActionDraft,
@@ -390,15 +375,16 @@ final class CampusDashboardModules {
     appearance: _readAppearance,
     applyChoice: _settlement.applyChoice,
     campusTabActive: () => _chromeSession.selectedTab == CampusTab.campus,
-    canAffordMealChoice: _canAffordMealChoice,
+    canChoose: _settlement.canChoose,
+    canContinueBlockedEvent: _settlement.canContinueBlockedEvent,
     choicePreview: _settlement.choicePreview,
     closeEvent: _settlement.closeEvent,
+    continueBlockedEvent: _settlement.continueBlockedEvent,
     context: _context,
     eventPresentation: presentation.eventPresentation,
     quickSkipWeeklyClasses: weekly.quickSkipWeeklyClasses,
     rewindExitEvent: _settlement.rewindExitEvent,
     run: _readRun,
-    updateDashboard: _updateDashboard,
     shopAction: _shopActions.shopAction,
   );
 

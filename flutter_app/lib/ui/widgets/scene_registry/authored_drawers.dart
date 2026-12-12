@@ -83,7 +83,7 @@ final _sceneDrawers = <String, (_AuthoredBackdrop, _AuthoredSceneDrawer)>{
   'dryer': _afterStaging((a, c, _) => a._drawDampHoodie(c)),
   'ev_midnight_dm': _afterStaging((a, c, _) => a._drawLateNightDm(c)),
   'mock': _afterStaging((a, c, t) => a._drawSeatedMockInterview(c, t)),
-  'relationship:zhou:dating': _afterStaging((a, c, t) {
+  'relationship:rival:dating': _afterStaging((a, c, t) {
     a._drawAmbientDetail(c);
     a._drawCafeRelationshipDate(c, (t / _resultStart).clamp(0.0, 1.0));
     a._drawActivityAccent(c);

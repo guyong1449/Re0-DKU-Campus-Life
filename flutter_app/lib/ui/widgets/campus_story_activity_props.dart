@@ -294,26 +294,27 @@ extension _StoryActionFixes on _EventPainter {
         colonVisible: wave >= -0.2);
     const guard = Offset(212, 145);
     const guardScale = .85;
-    runner(c, guard, true, false, 0, false, _partner,
-        scale: guardScale,
-        actorStyle: hasScenePartner ? null : campusPersonStyle(null, 'npc:guard'),
-        blocking: CampusActorBlocking.fixedMark,
-        expression: CampusSpriteExpression.stern,
-        frontHand: CampusHandPose.hold,
-        handMotion: .35 + .35 * wave,
-        heldProp: (canvas, hand) {
-          box(canvas, hand.dx - 2, hand.dy - 7, 10, 13, 1, const Color(0xff5b4a42));
-          box(canvas, hand.dx - .5, hand.dy - 5.5, 7, 9.5, .5, const Color(0xfff4ebd6));
-          line(canvas, hand.dx + 1, hand.dy - 3, hand.dx + 5.5, hand.dy - 3,
-              const Color(0xffb56760), .75);
-          line(canvas, hand.dx + 1, hand.dy - .5, hand.dx + 5, hand.dy - .5,
-              const Color(0xff7f878f), .65);
-        });
-    // Peaked security cap with gold badge above the guard's head.
-    final capY = guard.dy - 46.5 * guardScale;
-    box(c, guard.dx - 7.5, capY - 3.6, 15, 4.4, 1.4, const Color(0xff263448));
-    box(c, guard.dx - 10.5, capY - .3, 14, 1.9, .8, const Color(0xff192333));
-    dot(c, guard.dx - 1.5, capY - 1.6, 1.15, const Color(0xffe5c174));
+    if (hasScenePartner) {
+      runner(c, guard, true, false, 0, false, _partner,
+          scale: guardScale,
+          blocking: CampusActorBlocking.fixedMark,
+          expression: CampusSpriteExpression.stern,
+          frontHand: CampusHandPose.hold,
+          handMotion: .35 + .35 * wave,
+          heldProp: (canvas, hand) {
+            box(canvas, hand.dx - 2, hand.dy - 7, 10, 13, 1, const Color(0xff5b4a42));
+            box(canvas, hand.dx - .5, hand.dy - 5.5, 7, 9.5, .5, const Color(0xfff4ebd6));
+            line(canvas, hand.dx + 1, hand.dy - 3, hand.dx + 5.5, hand.dy - 3,
+                const Color(0xffb56760), .75);
+            line(canvas, hand.dx + 1, hand.dy - .5, hand.dx + 5, hand.dy - .5,
+                const Color(0xff7f878f), .65);
+          });
+      // Peaked security cap with gold badge above the guard's head.
+      final capY = guard.dy - 46.5 * guardScale;
+      box(c, guard.dx - 7.5, capY - 3.6, 15, 4.4, 1.4, const Color(0xff263448));
+      box(c, guard.dx - 10.5, capY - .3, 14, 1.9, .8, const Color(0xff192333));
+      dot(c, guard.dx - 1.5, capY - 1.6, 1.15, const Color(0xffe5c174));
+    }
     runner(c, const Offset(122, 146), false, true, 0, false, character,
         seated: true, scale: .85, frontHand: CampusHandPose.desk, handMotion: .5 + .5 * wave);
     box(c, 137, 126, 48, 6, 1, const Color(0xff9d8175));

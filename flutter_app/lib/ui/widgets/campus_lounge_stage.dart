@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import '../../domain/engine/campus_catalog.dart' show CampusTask;
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../../domain/models/campus_run.dart';
@@ -15,13 +14,13 @@ import 'campus_event_scene.dart'
         CampusAmbientCatSprite,
         CampusContactAvatar,
         CampusHandPose,
-        CampusLiveEventViewport,
         CampusNpcStyle,
         CampusPlayerSpritePreview,
         CampusSceneBackdrop,
         CampusSpriteExpression,
         campusPersonStyle;
 import 'campus_lounge_catalog.dart';
+import 'campus_lounge_scene_viewport.dart';
 import 'campus_lounge_studio_page.dart';
 import 'scene/campus_scene_cue_art.dart';
 import 'scene/campus_scene_cue_timing.dart';
@@ -86,12 +85,12 @@ class _LoungeCatState {
   bool isDragging = false;
   double dragYOffset = 0;
   double pokeTimer = 0;
+  String? carriedByActorId;
 }
 
 typedef CampusLoungeChanged = void Function({
   required List<String>? residentIds,
   String? sceneId,
-  String? settingOverride,
   String? activityOverride,
   String? expressionOverride,
   String? fxOverride,
@@ -106,7 +105,6 @@ class CampusLoungeCard extends StatelessWidget {
     required this.appearance,
     this.savedResidentIds,
     this.savedSceneId,
-    this.savedSettingOverride,
     this.savedActivityOverride,
     this.savedExpressionOverride,
     this.savedFxOverride,
@@ -117,7 +115,6 @@ class CampusLoungeCard extends StatelessWidget {
   final CampusAppearance appearance;
   final List<String>? savedResidentIds;
   final String? savedSceneId;
-  final String? savedSettingOverride;
   final String? savedActivityOverride;
   final String? savedExpressionOverride;
   final String? savedFxOverride;
@@ -131,14 +128,12 @@ class CampusLoungeCard extends StatelessWidget {
           appearance: appearance,
           initialResidentIds: savedResidentIds,
           initialSceneId: savedSceneId,
-          initialSettingOverride: savedSettingOverride,
           initialActivityOverride: savedActivityOverride,
           initialExpressionOverride: savedExpressionOverride,
           initialFxOverride: savedFxOverride,
           onChanged: ({
             required List<String>? residentIds,
             String? sceneId,
-            String? settingOverride,
             String? activityOverride,
             String? expressionOverride,
             String? fxOverride,
@@ -146,7 +141,6 @@ class CampusLoungeCard extends StatelessWidget {
             onLoungeChanged?.call(
               residentIds: residentIds,
               sceneId: sceneId,
-              settingOverride: settingOverride,
               activityOverride: activityOverride,
               expressionOverride: expressionOverride,
               fxOverride: fxOverride,
@@ -159,12 +153,11 @@ class CampusLoungeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final setting = resolveCampusLoungeSceneSpec(
+    final setting = resolveCampusLoungeScenePlan(
       sceneId: savedSceneId,
-      settingOverride: savedSettingOverride,
       activityOverride: savedActivityOverride,
       hasPartner: false,
-    ).setting;
+    ).backdrop.setting;
 
     return Container(
       key: const ValueKey('campus-lounge-card'),
@@ -221,7 +214,6 @@ class CampusLoungeCard extends StatelessWidget {
             appearance: appearance,
             residentIds: savedResidentIds,
             sceneId: savedSceneId,
-            settingOverride: savedSettingOverride,
             activityOverride: savedActivityOverride,
             expressionOverride: savedExpressionOverride,
             fxOverride: savedFxOverride,
@@ -241,7 +233,6 @@ class CampusLoungeStagePreview extends StatefulWidget {
     required this.appearance,
     this.residentIds,
     this.sceneId,
-    this.settingOverride,
     this.activityOverride,
     this.expressionOverride,
     this.fxOverride,
@@ -255,7 +246,6 @@ class CampusLoungeStagePreview extends StatefulWidget {
   final CampusAppearance appearance;
   final List<String>? residentIds;
   final String? sceneId;
-  final String? settingOverride;
   final String? activityOverride;
   final String? expressionOverride;
   final String? fxOverride;
@@ -292,7 +282,7 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
       _actors.where((a) => !a.isPlayer).firstOrNull;
 
   bool get _usesAmbientActors =>
-      campusLoungeHasAmbientActors(widget.sceneId, widget.activityOverride);
+      campusLoungeHasAmbientActors(widget.activityOverride);
 
   static CampusSpriteExpression? _spriteExpressionFromName(String? raw) {
     if (raw == null || raw.isEmpty) return null;
@@ -371,8 +361,7 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
     }
     if (residentsChanged ||
         runSwitched ||
-        !campusLoungeHasAmbientActors(
-            oldWidget.sceneId, oldWidget.activityOverride)) {
+        !campusLoungeHasAmbientActors(oldWidget.activityOverride)) {
       _activeEncounter = null;
       _encounterCooldowns.clear();
       for (final actor in _actors) {
@@ -482,6 +471,10 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
     _actors
       ..clear()
       ..addAll(nextActors);
+    if (_cat?.carriedByActorId != null &&
+        !_actors.any((a) => a.id == _cat!.carriedByActorId)) {
+      _cat!.carriedByActorId = null;
+    }
   }
 
   void _onTick(Duration elapsed) {
@@ -542,11 +535,70 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
     _frameTick.value++;
   }
 
+  _LoungeActorState? _actorById(String? id) {
+    if (id == null) return null;
+    for (final actor in _actors) {
+      if (actor.id == id) return actor;
+    }
+    return null;
+  }
+
+  _LoungeActorState? _catchTargetForCat(_LoungeCatState cat) {
+    if (!cat.isDragging || cat.dragYOffset < 8.0) return null;
+    _LoungeActorState? closest;
+    var bestDist = 0.11;
+    for (final actor in _actors) {
+      final dist = (actor.x - cat.x).abs();
+      if (dist < bestDist) {
+        bestDist = dist;
+        closest = actor;
+      }
+    }
+    return closest;
+  }
+
+  void _releaseCatToFloor(_LoungeCatState cat) {
+    cat.carriedByActorId = null;
+    cat.isDragging = false;
+    cat.dragYOffset = 0;
+    cat.pokeTimer = CampusSceneCueTiming.duration;
+    cat.modeTimer = 2.0 + _rng.nextDouble() * 2.0;
+  }
+
+  void _finishCatDrag(_LoungeCatState cat) {
+    final target = _catchTargetForCat(cat);
+    if (target != null) {
+      cat.carriedByActorId = target.id;
+      cat.x = target.x;
+      cat.facingLeft = !target.facingRight;
+      cat.isDragging = false;
+      cat.isWalking = false;
+      cat.dragYOffset = 0;
+      cat.pokeTimer = CampusSceneCueTiming.duration;
+      target.pokeTimer = CampusSceneCueTiming.duration;
+      target.isComboPoke = true;
+    } else {
+      _releaseCatToFloor(cat);
+    }
+    _frameTick.value++;
+  }
+
   void _updateCat(double dt) {
     final cat = _cat;
     if (cat == null) return;
     if (cat.pokeTimer > 0) {
       cat.pokeTimer = math.max(0.0, cat.pokeTimer - dt);
+    }
+    if (cat.carriedByActorId != null) {
+      final carrier = _actorById(cat.carriedByActorId);
+      if (carrier == null) {
+        _releaseCatToFloor(cat);
+      } else {
+        cat.x = carrier.x;
+        cat.facingLeft = !carrier.facingRight;
+        cat.isWalking = false;
+      }
+      return;
     }
     if (cat.isDragging) return;
 
@@ -702,6 +754,9 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
           ? CampusSpriteExpression.bright
           : CampusSpriteExpression.surprise;
     }
+    if (_cat?.carriedByActorId == actor.id) {
+      return CampusSpriteExpression.smile;
+    }
     return switch (actor.mode) {
       _LoungeActorMode.greeting =>
         actor.greetingExpression ?? CampusSpriteExpression.grin,
@@ -710,15 +765,22 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
     };
   }
 
-  double _handMotionFor(_LoungeActorState actor) =>
-      (actor.mode == _LoungeActorMode.greeting ||
-              actor.pokeTimer > 0 ||
-              actor.isDragging)
-          ? 0.5 + 0.5 * math.sin(_elapsedSeconds * 11.5 + actor.phaseOffset)
-          : 0;
+  double _handMotionFor(_LoungeActorState actor) {
+    if (_cat?.carriedByActorId == actor.id) {
+      return 0.5 + 0.18 * math.sin(_elapsedSeconds * 3.0 + actor.phaseOffset);
+    }
+    return (actor.mode == _LoungeActorMode.greeting ||
+            actor.pokeTimer > 0 ||
+            actor.isDragging)
+        ? 0.5 + 0.5 * math.sin(_elapsedSeconds * 11.5 + actor.phaseOffset)
+        : 0;
+  }
 
   double _headTiltFor(_LoungeActorState actor, List<double> hotspots) {
     if (actor.isDragging) return 0.08;
+    if (_cat?.carriedByActorId == actor.id) {
+      return 0.06 + 0.03 * math.sin(_elapsedSeconds * 2.4 + actor.phaseOffset);
+    }
     if (actor.mode == _LoungeActorMode.greeting) {
       return math.sin(_elapsedSeconds * 6.0 + actor.phaseOffset) * 0.06;
     }
@@ -758,9 +820,8 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
   @override
   Widget build(BuildContext context) {
     final partner = _primaryPartner;
-    final spec = resolveCampusLoungeSceneSpec(
+    final plan = resolveCampusLoungeScenePlan(
       sceneId: widget.sceneId,
-      settingOverride: widget.settingOverride,
       activityOverride: widget.activityOverride,
       hasPartner: partner != null,
     );
@@ -779,8 +840,8 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
             behavior: HitTestBehavior.opaque,
             onTap: widget.onBackdropTap,
             child: _usesAmbientActors
-                ? _buildAmbientStage(spec)
-                : _buildCampusSceneStage(spec, partner),
+                ? _buildAmbientStage(plan.backdrop)
+                : _buildCampusSceneStage(plan, partner),
           ),
         ),
       ),
@@ -788,7 +849,7 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
   }
 
   Widget _buildCampusSceneStage(
-    CampusSceneSpec spec,
+    CampusLoungeScenePlan plan,
     _LoungeActorState? partner,
   ) {
     final expOverride = _overrideSpriteExpressionFor('player');
@@ -811,36 +872,14 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
         return Stack(
           fit: StackFit.expand,
           children: [
-            FittedBox(
-              fit: BoxFit.cover,
-              child: SizedBox(
-                width: 300,
-                height: 166,
-                child: CampusLiveEventViewport(
-                  key: ValueKey((
-                    spec,
-                    partner?.id,
-                    expOverride,
-                    widget.appearance.look,
-                  )),
-                  task: const CampusTask(
-                    'lounge_studio',
-                    ('Lounge Studio', '场景工坊'),
-                    ('', ''),
-                    'academic',
-                    0,
-                    0,
-                  ),
-                  appearance: widget.appearance,
-                  npc: partner?.npcStyle,
-                  solo: partner == null,
-                  spec: spec,
-                  run: widget.run,
-                  resultExpression: expOverride != null
-                      ? campusExpressionFromSprite(expOverride)
-                      : null,
-                ),
-              ),
+            CampusLoungeSceneViewport(
+              plan: plan,
+              run: widget.run,
+              appearance: widget.appearance,
+              npc: partner?.npcStyle,
+              playerFace: expOverride,
+              partnerFace:
+                  partner == null ? null : _overrideSpriteExpressionFor(partner.id),
             ),
             if (playerFx != null)
               Positioned(
@@ -910,7 +949,8 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
                       )
                           case final actorFx?)
                         Positioned(
-                          left: actor.x * width + 10,
+                          left: (actor.x * width + 10)
+                              .clamp(4.0, math.max(4.0, width - 46.0)),
                           bottom: (10.0 +
                                   (1.0 - actor.depth) * 24.0 +
                                   (actor.isDragging ? 6.0 : 0.0)) +
@@ -961,11 +1001,17 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
     final bottomOffset =
         10.0 + (1.0 - actor.depth) * 24.0 + (actor.isDragging ? 6.0 : 0.0);
     final isSelected = widget.selectedActorId == actor.id;
-    final handPose = (actor.mode == _LoungeActorMode.greeting ||
-            actor.pokeTimer > 0 ||
-            actor.isDragging)
-        ? CampusHandPose.raise
-        : null;
+    final cat = _cat;
+    final holdingCat = cat != null && cat.carriedByActorId == actor.id;
+    final canCatchCat =
+        cat != null && cat.isDragging && _catchTargetForCat(cat)?.id == actor.id;
+    final handPose = holdingCat
+        ? CampusHandPose.hold
+        : (actor.mode == _LoungeActorMode.greeting ||
+                actor.pokeTimer > 0 ||
+                actor.isDragging)
+            ? CampusHandPose.raise
+            : null;
     final jump = _pokeJumpFor(actor);
     final headTilt = _headTiltFor(actor, hotspots);
     final Widget sprite = actor.isPlayer
@@ -1031,6 +1077,12 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
           actor.modeTimer = 1.6 + _rng.nextDouble() * 1.4;
           _frameTick.value++;
         },
+        onHorizontalDragCancel: () {
+          actor.isDragging = false;
+          actor.mode = _LoungeActorMode.resting;
+          actor.modeTimer = 1.6 + _rng.nextDouble() * 1.4;
+          _frameTick.value++;
+        },
         child: SizedBox(
           width: _actorSpriteSize,
           height: _actorSpriteSize + 24,
@@ -1049,7 +1101,7 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
                   ),
                 ),
               ),
-              if (isSelected)
+              if (isSelected || canCatchCat)
                 Positioned(
                   bottom: 3.5,
                   child: Container(
@@ -1057,7 +1109,10 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
                     height: 9,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: seafoam, width: 1.2),
+                      border: Border.all(
+                        color: canCatchCat ? energyAccent : seafoam,
+                        width: 1.2,
+                      ),
                     ),
                   ),
                 ),
@@ -1083,9 +1138,23 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
   }
 
   Widget _buildCatWidget(_LoungeCatState cat, double stageWidth) {
-    final centerX = cat.x * stageWidth;
-    final bottomOffset = 10.0 + cat.dragYOffset;
-    final tailBeat = math.sin(_elapsedSeconds * 3.0);
+    final carrier = _actorById(cat.carriedByActorId);
+    final carried = carrier != null;
+    final rawCenterX = carried
+        ? carrier.x * stageWidth + (carrier.facingRight ? 8.0 : -8.0)
+        : cat.x * stageWidth;
+    final centerX = rawCenterX.clamp(
+      math.min(22.0, stageWidth / 2),
+      math.max(22.0, stageWidth - 22),
+    );
+    final bottomOffset = carried
+        ? 10.0 +
+            (1.0 - carrier.depth) * 24.0 +
+            (carrier.isDragging ? 6.0 : 0.0) +
+            18.0 +
+            _pokeJumpFor(carrier)
+        : 10.0 + cat.dragYOffset;
+    final tailBeat = math.sin(_elapsedSeconds * (carried ? 3.4 : 3.0));
     final isBlinking = (_elapsedSeconds % 4.6) > 4.45;
     final headTilt =
         cat.pokeTimer > 0 ? 0.14 : (cat.isDragging ? -0.10 : 0.0);
@@ -1098,9 +1167,19 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
         behavior: HitTestBehavior.translucent,
         onTap: () {
           cat.pokeTimer = CampusSceneCueTiming.duration;
+          if (carrier != null) {
+            carrier.pokeTimer = CampusSceneCueTiming.duration;
+            carrier.isComboPoke = true;
+          }
           _frameTick.value++;
         },
         onPanStart: (_) {
+          if (carrier != null) {
+            cat.x = carrier.x;
+            cat.dragYOffset =
+                (1.0 - carrier.depth) * 24.0 + 18.0;
+            cat.carriedByActorId = null;
+          }
           cat.isDragging = true;
           cat.isWalking = false;
           _frameTick.value++;
@@ -1109,19 +1188,14 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
           if (stageWidth <= 0) return;
           cat.x = (cat.x + details.delta.dx / stageWidth).clamp(0.10, 0.88);
           cat.dragYOffset =
-              (cat.dragYOffset - details.delta.dy).clamp(0.0, 44.0);
+              (cat.dragYOffset - details.delta.dy).clamp(0.0, 56.0);
           if (details.delta.dx.abs() > 0.2) {
             cat.facingLeft = details.delta.dx < 0;
           }
           _frameTick.value++;
         },
-        onPanEnd: (_) {
-          cat.isDragging = false;
-          cat.dragYOffset = 0;
-          cat.pokeTimer = CampusSceneCueTiming.duration;
-          cat.modeTimer = 2.0 + _rng.nextDouble() * 2.0;
-          _frameTick.value++;
-        },
+        onPanEnd: (_) => _finishCatDrag(cat),
+        onPanCancel: () => _finishCatDrag(cat),
         child: SizedBox(
           width: 44,
           height: 46,
@@ -1133,12 +1207,12 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
                 bottom: 0,
                 child: CampusAmbientCatSprite(
                   coat: cat.coat,
-                  size: 38,
-                  facingLeft: cat.facingLeft,
+                  size: carried ? 30 : 38,
+                  facingLeft: carried ? !carrier.facingRight : cat.facingLeft,
                   tailBeat: tailBeat,
                   headTilt: headTilt,
                   isBlinking: isBlinking,
-                  paintGroundShadow: !cat.isDragging,
+                  paintGroundShadow: !cat.isDragging && !carried,
                 ),
               ),
               if (cat.pokeTimer > 0)
@@ -1170,6 +1244,7 @@ class _LoungeCuePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
     final opacity = CampusSceneCueTiming.opacity(age);
     if (opacity <= 0) return;
     final rise = campusSceneCueRise(age);
@@ -1219,7 +1294,25 @@ class _CampusLoungeFxOverlayState extends State<CampusLoungeFxOverlay>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2200),
-    )..repeat();
+    );
+    _syncAnimation();
+  }
+
+  @override
+  void didUpdateWidget(CampusLoungeFxOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.fxOption.chibiFx != widget.fxOption.chibiFx) {
+      _syncAnimation();
+    }
+  }
+
+  void _syncAnimation() {
+    final active = widget.fxOption.chibiFx != CampusChibiFx.none;
+    if (active && !_controller.isAnimating) {
+      _controller.repeat();
+    } else if (!active && _controller.isAnimating) {
+      _controller.stop();
+    }
   }
 
   @override
@@ -1358,6 +1451,7 @@ class _ChibiFxPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
     if (fx == CampusChibiFx.none) return;
     final scale = math.min(size.width / 42.0, size.height / 36.0);
     canvas.save();

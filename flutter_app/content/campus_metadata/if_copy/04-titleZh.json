@@ -3,13 +3,18 @@
     "pride": "一人成军",
     "greed": "漫漫长夜",
     "sloth": "雨天被窝",
+    "sloth_game": "再来一把",
+    "sloth_stream": "电子榨菜",
     "vainglory": "一份账单",
+    "vainglory_data": "好看的结果",
     "gluttony": "前人遗惠",
     "wrath": "公开对峙",
     "envy": "微波炉旁",
     "advent": "异常输出",
     "galaxy_railway": "黄昏电台",
+    "galaxy_stream": "深夜开麦",
     "esports": "战队试训",
-    "wanderer": "远行车票"
+    "wanderer": "远行车票",
+    "wanderer_light": "轻装远行"
   }
 }

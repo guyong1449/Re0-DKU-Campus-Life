@@ -206,7 +206,7 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                                 _ => person.customRole ??
                                     (isCrush
                                         ? CampusRoleKind.crush.defaultLabel
-                                        : student.key == 'roommate'
+                                        : run.isCurrentRoommate(student.key)
                                             ? CampusRoleKind
                                                 .roommate.defaultLabel
                                             : CampusRoleKind
@@ -223,7 +223,7 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                                   CampusRoleKind.friend,
                                 _ => isCrush
                                     ? CampusRoleKind.crush
-                                    : student.key == 'roommate'
+                                    : run.isCurrentRoommate(student.key)
                                         ? CampusRoleKind.roommate
                                         : CampusRoleKind.classmate,
                               });

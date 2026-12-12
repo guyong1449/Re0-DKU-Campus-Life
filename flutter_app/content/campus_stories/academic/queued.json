@@ -15,6 +15,7 @@
       "kind": "solo"
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "print_corner_reverse",
     "pool": "opportunity",
     "dialogue": {
@@ -93,6 +94,7 @@
       "kind": "dialogue"
     },
     "actionId": "research",
+    "activityTab": "study",
     "sceneSource": "reaction_time_calibration",
     "pool": "opportunity",
     "dialogue": {
@@ -172,9 +174,14 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:bio_culture_crash:lab_teammate"
+      "styleKey": "role:bio_culture_crash:lab_teammate",
+      "name": [
+        "Lab group",
+        "实验组员"
+      ]
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "lab",
     "pool": "pressure",
     "majorIds": [
@@ -182,8 +189,6 @@
     ],
     "dialogue": {
       "sceneId": "bio_culture_crash",
-      "speakerNameZh": "实验组员",
-      "speakerNameEn": "Lab group",
       "expressionTag": "alarmed",
       "linesZh": [
         "打开培养箱那一秒，培养皿里泛出一片不该有的奇怪颜色，整组围在实验台前一下没了声。"
@@ -259,6 +264,7 @@
       "kind": "solo"
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "lab",
     "pool": "pressure",
     "majorIds": [
@@ -341,6 +347,7 @@
       "kind": "dialogue"
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "projectInterview",
     "pool": "opportunity",
     "dialogue": {
@@ -402,6 +409,7 @@
       "kind": "dialogue"
     },
     "actionId": "club",
+    "activityTab": "clubs",
     "sceneSource": "exhibit",
     "pool": "pressure",
     "dialogue": {
@@ -464,6 +472,7 @@
       "kind": "dialogue"
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "dorm_voiceover_noise",
     "pool": "pressure",
     "dialogue": {
@@ -524,9 +533,14 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:finance_margin_call:groupmate"
+      "styleKey": "role:finance_margin_call:groupmate",
+      "name": [
+        "Groupmate",
+        "组员"
+      ]
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "data",
     "pool": "pressure",
     "majorIds": [
@@ -534,8 +548,6 @@
     ],
     "dialogue": {
       "sceneId": "finance_margin_call",
-      "speakerNameZh": "组员",
-      "speakerNameEn": "Groupmate",
       "expressionTag": "alarmed",
       "linesZh": [
         "金融课模拟盘行情曲线突然垂直跳水，小组账户里的虚拟保证金一眨眼逼近强平线，全组盯着屏幕倒吸一口凉气。"
@@ -608,9 +620,15 @@
       "田野访谈聊到兴头上，受访阿姨笑着切回了地道昆山方言，你的录音速记直接变成一排问号，旁边搭档也憋着笑。"
     ],
     "cast": {
-      "kind": "dialogue"
+      "kind": "role",
+      "styleKey": "npc:resident",
+      "name": [
+        "Interviewee",
+        "受访者"
+      ]
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "projectInterview",
     "pool": "turnaround",
     "majorIds": [
@@ -618,9 +636,6 @@
     ],
     "dialogue": {
       "sceneId": "fieldwork_dialect",
-      "contactId": "npc:resident",
-      "speakerNameZh": "受访者",
-      "speakerNameEn": "Interviewee",
       "expressionTag": "awkward",
       "linesZh": [
         "田野访谈聊到兴头上，受访阿姨笑着切回了地道昆山方言，你的录音速记直接变成一排问号，旁边搭档也憋着笑。"
@@ -698,6 +713,7 @@
       "kind": "dialogue"
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "demoRehearsal",
     "pool": "opportunity",
     "dialogue": {
@@ -760,6 +776,7 @@
       "kind": "solo"
     },
     "actionId": "research",
+    "activityTab": "study",
     "sceneSource": "demoRehearsal",
     "pool": "opportunity",
     "majorIds": [
@@ -821,9 +838,15 @@
       "做社区健康调研时，递过去知情同意书后，好几位居民看着上面的隐私条款面露忧虑，摆摆手说“签字怪吓人的，这问卷还是算了吧”。"
     ],
     "cast": {
-      "kind": "dialogue"
+      "kind": "role",
+      "styleKey": "npc:resident",
+      "name": [
+        "Resident",
+        "社区居民"
+      ]
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "projectInterview",
     "pool": "opportunity",
     "majorIds": [
@@ -831,9 +854,6 @@
     ],
     "dialogue": {
       "sceneId": "health_community_survey",
-      "contactId": "npc:resident",
-      "speakerNameZh": "社区居民",
-      "speakerNameEn": "Resident",
       "expressionTag": "awkward",
       "linesZh": [
         "做社区健康调研时，递过去知情同意书后，好几位居民看着上面的隐私条款面露忧虑，摆摆手说“签字怪吓人的，这问卷还是算了吧”。"
@@ -911,6 +931,7 @@
       "kind": "solo"
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "friendPhoto",
     "pool": "opportunity",
     "majorIds": [
@@ -973,9 +994,15 @@
       "拿着老照片去做社区口述访谈，现在地图上早就换了新路名，受访老人却只认得几十年前的老叫法，聊着聊着全对不上号。"
     ],
     "cast": {
-      "kind": "dialogue"
+      "kind": "role",
+      "styleKey": "npc:resident",
+      "name": [
+        "Local resident",
+        "老街坊"
+      ]
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "projectInterview",
     "pool": "opportunity",
     "majorIds": [
@@ -983,9 +1010,6 @@
     ],
     "dialogue": {
       "sceneId": "china_oral_history",
-      "contactId": "npc:resident",
-      "speakerNameZh": "老街坊",
-      "speakerNameEn": "Local resident",
       "expressionTag": "quiet",
       "linesZh": [
         "拿着老照片去做社区口述访谈，现在地图上早就换了新路名，受访老人却只认得几十年前的老叫法，聊着聊着全对不上号。"
@@ -1061,9 +1085,14 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:behavior_replication_check:lab_partner"
+      "styleKey": "role:behavior_replication_check:lab_partner",
+      "name": [
+        "Lab partner",
+        "实验搭档"
+      ]
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "data",
     "pool": "turnaround",
     "majorIds": [
@@ -1071,8 +1100,6 @@
     ],
     "dialogue": {
       "sceneId": "behavior_replication_check",
-      "speakerNameZh": "实验搭档",
-      "speakerNameEn": "Lab partner",
       "expressionTag": "pressure",
       "linesZh": [
         "正式样本跑出来的趋势跟预实验完全反着来，同组同学拉着你在电脑前从头捋了一遍实验流程，气氛既紧张又刺激。"
@@ -1148,9 +1175,14 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:ppe_argument_map:groupmate"
+      "styleKey": "role:ppe_argument_map:groupmate",
+      "name": [
+        "Groupmate",
+        "组员"
+      ]
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "ppe_argument_map",
     "pool": "pressure",
     "majorIds": [
@@ -1158,8 +1190,6 @@
     ],
     "dialogue": {
       "sceneId": "ppe_argument_map",
-      "speakerNameZh": "组员",
-      "speakerNameEn": "Groupmate",
       "expressionTag": "pressure",
       "linesZh": [
         "小组讨论把同一条前提用三种颜色的箭头连向完全相反的结论，白板画成一团乱麻，大家彻底卡壳了。"
@@ -1234,9 +1264,15 @@
       "研讨课争论了半天谁也说服不了谁，把效率、公平和权利三大块写上白板拆开后，讨论才算有了落脚点。"
     ],
     "cast": {
-      "kind": "dialogue"
+      "kind": "role",
+      "styleKey": "role:faculty:ppe_policy_clinic",
+      "name": [
+        "Instructor",
+        "带队老师"
+      ]
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "ppe_policy_clinic",
     "pool": "opportunity",
     "majorIds": [
@@ -1244,9 +1280,6 @@
     ],
     "dialogue": {
       "sceneId": "ppe_policy_clinic",
-      "contactId": "professor:带队老师",
-      "speakerNameZh": "带队老师",
-      "speakerNameEn": "Instructor",
       "expressionTag": "competitive",
       "linesZh": [
         "研讨课争论了半天谁也说服不了谁，把效率、公平和权利三大块写上白板拆开后，讨论才算有了落脚点。"
@@ -1324,6 +1357,7 @@
       "kind": "solo"
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "speakerQuestion",
     "pool": "pressure",
     "majorIds": [
@@ -1406,9 +1440,15 @@
       "大家在白板上把政策执行流程画到一半，突然发现真正卡壳的环节根本不在一开始猜的位置，全组眼前一亮。"
     ],
     "cast": {
-      "kind": "dialogue"
+      "kind": "role",
+      "styleKey": "role:faculty:governance_implementation_map",
+      "name": [
+        "Instructor",
+        "带队老师"
+      ]
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "projectInterview",
     "pool": "turnaround",
     "majorIds": [
@@ -1416,9 +1456,6 @@
     ],
     "dialogue": {
       "sceneId": "governance_implementation_map",
-      "contactId": "professor:带队老师",
-      "speakerNameZh": "带队老师",
-      "speakerNameEn": "Instructor",
       "expressionTag": "quiet",
       "linesZh": [
         "大家在白板上把政策执行流程画到一半，突然发现真正卡壳的环节根本不在一开始猜的位置，全组眼前一亮。"
@@ -1494,9 +1531,14 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:bio_faint_band:senior_student"
+      "styleKey": "role:bio_faint_band:senior_student",
+      "name": [
+        "Senior student",
+        "学姐"
+      ]
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "lab",
     "pool": "turnaround",
     "majorIds": [
@@ -1504,8 +1546,6 @@
     ],
     "dialogue": {
       "sceneId": "bio_faint_band",
-      "speakerNameZh": "学姐",
-      "speakerNameEn": "Senior student",
       "expressionTag": "quiet",
       "linesZh": [
         "显影出来只剩一条若有若无的极淡条带，你正发愁，路过的学姐倒很淡定，拉着你从对照组开始一层层排查。"
@@ -1560,9 +1600,14 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:materials_sample_crack:lab_partner"
+      "styleKey": "role:materials_sample_crack:lab_partner",
+      "name": [
+        "Lab partner",
+        "实验搭档"
+      ]
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "lab",
     "pool": "pressure",
     "majorIds": [
@@ -1570,8 +1615,6 @@
     ],
     "dialogue": {
       "sceneId": "materials_sample_crack",
-      "speakerNameZh": "实验搭档",
-      "speakerNameEn": "Lab partner",
       "expressionTag": "alarmed",
       "linesZh": [
         "创客空间里打印了六个小时的模型眼看就要收尾，凑近一看底座边缘翘边裂开了一道大缝，全组心都凉了半截。"
@@ -1649,6 +1692,7 @@
       "kind": "solo"
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "projectInterview",
     "pool": "opportunity",
     "majorIds": [
@@ -1711,9 +1755,14 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:econometrics_sign_flip:groupmate"
+      "styleKey": "role:econometrics_sign_flip:groupmate",
+      "name": [
+        "Groupmate",
+        "组员"
+      ]
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "data",
     "pool": "turnaround",
     "majorIds": [
@@ -1721,8 +1770,6 @@
     ],
     "dialogue": {
       "sceneId": "econometrics_sign_flip",
-      "speakerNameZh": "组员",
-      "speakerNameEn": "Groupmate",
       "expressionTag": "quiet",
       "linesZh": [
         "刚往回归模型里多加了一个控制变量，核心系数直接正负倒转，组员立马凑过来围在电脑前，打算一起重跑核对看看怎么回事。"
@@ -1784,6 +1831,7 @@
       ]
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "projectInterview",
     "pool": "turnaround",
     "majorIds": [
@@ -1791,8 +1839,6 @@
     ],
     "dialogue": {
       "sceneId": "fieldwork_consent_rewrite",
-      "speakerNameZh": "受访者",
-      "speakerNameEn": "Interviewee",
       "expressionTag": "awkward",
       "linesZh": [
         "刚把知情同意书递过去，受访者盯着上面一整段像法律条文一样的官方措辞直皱眉，你和搭档对视一眼，决定当场改成大家都能看懂的大白话。"
@@ -1870,6 +1916,7 @@
       "kind": "solo"
     },
     "actionId": "research",
+    "activityTab": "study",
     "sceneSource": "data",
     "pool": "pressure",
     "majorIds": [
@@ -1940,6 +1987,7 @@
       ]
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "teachBack",
     "pool": "turnaround",
     "majorIds": [
@@ -1947,8 +1995,6 @@
     ],
     "dialogue": {
       "sceneId": "amcs_counterexample",
-      "speakerNameZh": "同班同学",
-      "speakerNameEn": "Classmate",
       "expressionTag": "competitive",
       "linesZh": [
         "推了半下午的猜想，在白板上写写画画时被临时想出来的一个反例直接推翻了。几个人对着算式愣了一会儿，顺着这个漏洞一改前提，新的思路一下就通了。"
@@ -2005,6 +2051,7 @@
       "kind": "solo"
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "data",
     "pool": "pressure",
     "majorIds": [
@@ -2070,6 +2117,7 @@
       "kind": "solo"
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "data",
     "pool": "turnaround",
     "majorIds": [
@@ -2133,9 +2181,14 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:design_user_misclick:participant"
+      "styleKey": "role:design_user_misclick:participant",
+      "name": [
+        "Test participant",
+        "受试同学"
+      ]
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "demoRehearsal",
     "pool": "turnaround",
     "majorIds": [
@@ -2143,8 +2196,6 @@
     ],
     "dialogue": {
       "sceneId": "design_user_misclick",
-      "speakerNameZh": "受试同学",
-      "speakerNameEn": "Test participant",
       "expressionTag": "awkward",
       "linesZh": [
         "可用性测试时，体验者对着一行静态说明文字猛点了三下，虽然闹了个乌龙，却直接点醒了你们真正的交互入口。"
@@ -2199,9 +2250,14 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:health_question_translation:groupmate"
+      "styleKey": "role:health_question_translation:groupmate",
+      "name": [
+        "Groupmate",
+        "组员"
+      ]
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "projectInterview",
     "pool": "opportunity",
     "majorIds": [
@@ -2209,8 +2265,6 @@
     ],
     "dialogue": {
       "sceneId": "health_question_translation",
-      "speakerNameZh": "组员",
-      "speakerNameEn": "Groupmate",
       "expressionTag": "quiet",
       "linesZh": [
         "同一道调研问题，中文版和英文版读起来微妙地差了一层语气，试测下来两边受访者给出的答案差得老远。"
@@ -2288,6 +2342,7 @@
       "kind": "solo"
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "friendPhoto",
     "pool": "turnaround",
     "majorIds": [
@@ -2352,6 +2407,7 @@
       "kind": "dialogue"
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "projectInterview",
     "pool": "opportunity",
     "majorIds": [
@@ -2439,6 +2495,7 @@
       "kind": "solo"
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "data",
     "pool": "pressure",
     "dialogue": {
@@ -2501,6 +2558,7 @@
       "kind": "solo"
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "lab",
     "pool": "pressure",
     "dialogue": {
@@ -2582,6 +2640,7 @@
       "kind": "solo"
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "data",
     "pool": "pressure",
     "dialogue": {
@@ -2647,6 +2706,7 @@
       "kind": "solo"
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "data",
     "pool": "turnaround",
     "dialogue": {
@@ -2733,6 +2793,7 @@
       "kind": "solo"
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "data",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -2850,6 +2911,7 @@
       "kind": "solo"
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "studyRoomCoop",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -2954,6 +3016,7 @@
       "kind": "solo"
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "dormCurtainMorning",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -3075,6 +3138,7 @@
       ]
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "courseShowcase",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -3085,9 +3149,6 @@
     "oneShot": true,
     "dialogue": {
       "sceneId": "showcase_topic_clash",
-      "contactId": "rival",
-      "speakerNameZh": "",
-      "speakerNameEn": "",
       "expressionTag": "alarmed",
       "linesZh": [
         "你和组员正在准备期中阶段展示。翻开教授刚发到群里的选题汇总表，突然发现隔壁组选了几乎一模一样的数据集，连切入角度都撞了一大半，而且汇报顺序还排在你们前面。"
@@ -3168,6 +3229,7 @@
       "kind": "solo"
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "adventGlowingScreen",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -3268,6 +3330,7 @@
       ]
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "lessonOffline",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -3344,9 +3407,15 @@
       "十二点多，Library 安静得只剩空调低鸣。保安路过桌边，礼貌地轻声提醒闭馆时间到了，让你早点收拾回去休息。偏偏你草稿纸上那道证明刚好卡在最后两步有了思路。"
     ],
     "cast": {
-      "kind": "dialogue"
+      "kind": "role",
+      "styleKey": "npc:guard",
+      "name": [
+        "Security guard",
+        "保安"
+      ]
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "libraryCheckNotes",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -3356,9 +3425,6 @@
     "oneShot": true,
     "dialogue": {
       "sceneId": "library_closing_security",
-      "contactId": "npc:guard",
-      "speakerNameZh": "保安",
-      "speakerNameEn": "Security guard",
       "expressionTag": "quiet",
       "linesZh": [
         "十二点多，Library 安静得只剩空调低鸣。保安路过桌边，礼貌地轻声提醒闭馆时间到了，让你早点收拾回去休息。偏偏你草稿纸上那道证明刚好卡在最后两步有了思路。"
@@ -3400,8 +3466,8 @@
           "fixedEffects": true,
           "riskStat": "academic",
           "riskBaseChance": 0.54,
-          "riskNearTextZh": "你在催促声里草草把最后几行写完，慌忙抓起书包冲出大门。走回宿舍楼下才反应过来，水杯还孤零零地忘在桌脚下面。",
-          "riskNearTextEn": "You scribble down the final lines in a rush and bolt for the exit. Only when you reach the dorm entrance do you realize your water bottle is still sitting under the desk.",
+          "riskNearTextZh": "管理员又催了一遍。你草草写完最后几行，来不及检查就得离开。",
+          "riskNearTextEn": "The staff call out again. You rush through the last few lines and have to leave before you can check them.",
           "riskMissTextZh": "太晚了眼皮直打架，偏偏又赶着闭馆手忙脚乱，结果最后一步把正负号算反了。第二天对着草稿纸重核，只好整段推倒重来。",
           "riskMissTextEn": "Half asleep and rushing against closing time, you flip a sign on the very last step. When you check the draft the next morning, you have to redo the whole ending from scratch.",
           "resultTextZh": "你屏着气把最后几行不等式飞快落完，收笔那一秒图书馆刚好熄了灯。收拾包往外走时，心里痛快得不行",
@@ -3439,6 +3505,7 @@
       "kind": "solo"
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "lab",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -3524,6 +3591,7 @@
       "kind": "dialogue"
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "guestLecture",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -3625,6 +3693,7 @@
       ]
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "top_student_notes_share",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -3634,8 +3703,6 @@
     "usesFixedStorySettlement": true,
     "dialogue": {
       "sceneId": "top_student_notes_share",
-      "speakerNameZh": "同学",
-      "speakerNameEn": "Classmate",
       "expressionTag": "quiet",
       "linesZh": [
         "期中前借到年级大佬整理的一整套核心课笔记，逻辑密不透风，连往年考题陷阱都标得清清楚楚，看得你直呼“原来还能这么学”。"
@@ -3715,6 +3782,7 @@
       "kind": "solo"
     },
     "actionId": "research",
+    "activityTab": "research",
     "sceneSource": "local_model_breakthrough",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -3804,6 +3872,7 @@
       "kind": "solo"
     },
     "actionId": "research",
+    "activityTab": "study",
     "sceneSource": "semester_notes_rag",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -3894,6 +3963,7 @@
       "kind": "solo"
     },
     "actionId": "life",
+    "activityTab": "study",
     "sceneSource": "station_waiting_homework",
     "pool": "turnaround",
     "anchorRouteIds": [

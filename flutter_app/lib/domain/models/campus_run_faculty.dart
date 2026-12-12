@@ -64,7 +64,8 @@ extension _CampusRunFaculty on CampusRun {
         ),
         action: event.action,
         success: event.success,
-        affinity: event.affinity);
+        affinity: event.affinity,
+        romanticOutcome: event.romanticOutcome);
   }
 
   void _restoreProfessors(Map<String, dynamic> json) {

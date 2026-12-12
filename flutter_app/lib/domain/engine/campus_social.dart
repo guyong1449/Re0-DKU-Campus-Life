@@ -63,8 +63,9 @@ String? campusNetworkContactForAction(CampusRun run, String actionId,
 
 /// Converts authored role references into the keys used by the contact ledger.
 String? campusRelationshipContactId(CampusRun run, String? id) {
+  if (id == null || isCampusSceneOnlyActorKey(id)) return null;
   if (id == 'crush') return run.activeCrushId;
-  if (id != null && id.startsWith('peer:')) {
+  if (id.startsWith('peer:')) {
     final peer = id.substring(5);
     if (campusPeers.containsKey(peer)) return peer;
     CampusFallbackPolicy.failMissingConfig(
@@ -77,61 +78,9 @@ String? campusRelationshipContactId(CampusRun run, String? id) {
 
 bool campusTracksContactAffinity(CampusRun run, String id) =>
     id != 'crush' &&
-    (CampusClassmateRoster.crushSlots.contains(id) ||
-    CampusClassmateRoster.isDynamicRoommateSlot(id) ||
-    run.socialNetwork.containsKey(id) ||
-    campusNetworkTaskIds.containsKey(id) ||
-    campusPeers.containsKey(id) ||
+    !isCampusSceneOnlyActorKey(id) &&
+    (CampusClassmateRoster.isRegisteredSlot(id) ||
         id.startsWith('professor:'));
-
-const _extraFriendSlots = <String>['che', 'maya', 'he', 'yan'];
-
-const _nonStudentRoleTokens = <String>{
-  'clerk',
-  'guard',
-  'resident',
-  'cafe owner',
-  'owner',
-  'seller',
-  'vendor',
-  'passerby',
-  'bystander',
-  'interviewer',
-  'instructor',
-  'professor',
-  'lecturer',
-  'moderator',
-  'speaker',
-  'guest speaker',
-  'advisor',
-  'research advisor',
-  'mentor',
-  'ta',
-  'teaching assistant',
-  'host',
-  'podcast host',
-  'curator',
-  'guide',
-  'one off guest',
-  'participant',
-  'test participant',
-  'interviewee',
-  'staff',
-  'librarian',
-  'driver',
-  'barista',
-  'waiter',
-  'cashier',
-  'doctor',
-  'nurse',
-  'coach',
-  'judge',
-  'recruiter',
-  'hr',
-  'alumni',
-  'alumnus',
-  'parent',
-};
 
 Set<String> campusCanonicalClassmateIds(CampusRun run) => <String>{
       ...campusRecurringContacts.keys,
@@ -140,82 +89,6 @@ Set<String> campusCanonicalClassmateIds(CampusRun run) => <String>{
       ...run.crushIds,
       ...run.roommateBySession.values,
     };
-
-bool _isCanonicalClassmateSlot(CampusRun run, String id) =>
-    id != 'crush' && campusCanonicalClassmateIds(run).contains(id);
-
-int _stableFriendHash(int seed, String key) {
-  var hash = seed ^ 0x5f3759df;
-  for (final unit in key.codeUnits) {
-    hash = ((hash * 31) + unit) & 0x7fffffff;
-  }
-  return hash;
-}
-
-/// Resolves an encounter contact into a canonical classmate slot that can be
-/// unlocked and displayed in the classmate directory, or null for mentors and
-/// non-student NPCs.
-String? campusFriendSlotForEncounterContact(
-  CampusRun run,
-  String? contactId, {
-  CampusBond? bond,
-  String? actionId,
-  String? sceneSource,
-}) {
-  if (bond == CampusBond.mentor) return null;
-  final trimmed = contactId?.trim();
-  if (trimmed == null || trimmed.isEmpty) return null;
-  if (trimmed.startsWith('professor:') ||
-      trimmed.startsWith('ta:') ||
-      trimmed.startsWith('npc:')) {
-    return null;
-  }
-  final canonical = campusRelationshipContactId(run, trimmed);
-  if (canonical != null && _isCanonicalClassmateSlot(run, canonical)) {
-    return canonical;
-  }
-  final isRole = trimmed.startsWith('role:');
-  final isStoryPerson = trimmed.startsWith('story-person:');
-  if (!isRole && !isStoryPerson) return null;
-  final rawToken = trimmed.split(':').last.trim().toLowerCase();
-  final normalizedToken =
-      rawToken.replaceAll(RegExp(r'[_-]+'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-  if (normalizedToken.isEmpty || _nonStudentRoleTokens.contains(normalizedToken)) {
-    return null;
-  }
-  if (normalizedToken.contains('roommate')) return run.activeRoommateId;
-  if (normalizedToken.contains('senior')) return 'senior';
-  if (normalizedToken.contains('rival')) return 'rival';
-  if (normalizedToken.contains('club') ||
-      normalizedToken.contains('drama') ||
-      normalizedToken.contains('kunqu') ||
-      normalizedToken.contains('music') ||
-      normalizedToken.contains('band') ||
-      normalizedToken.contains('photo') ||
-      normalizedToken.contains('run')) {
-    return 'mentor_club';
-  }
-  if (normalizedToken.contains('research') ||
-      normalizedToken.contains('lab') ||
-      normalizedToken.contains('contest') ||
-      normalizedToken.contains('algo')) {
-    return 'rival';
-  }
-  if (normalizedToken.contains('study') || normalizedToken.contains('library')) {
-    return 'study_partner';
-  }
-  if (sceneSource != null) {
-    final mapped = campusNetworkNodeForAction(sceneSource);
-    if (mapped != null && mapped != 'crush') {
-      return mapped;
-    }
-  }
-  final unmetExtra = _extraFriendSlots
-      .where((slot) => !run.hasMetClassmate(slot))
-      .toList(growable: false);
-  final pool = unmetExtra.isNotEmpty ? unmetExtra : _extraFriendSlots;
-  return pool[_stableFriendHash(run.seed, trimmed) % pool.length];
-}
 
 CampusNetworkNode? recordCampusNetworkInteraction(
   CampusRun run,
@@ -289,12 +162,30 @@ void scheduleCampusNetworkReferral(
 }
 
 String? campusNetworkReferralNodeForWeek(CampusRun run, int week) {
-  for (final nodeId in campusNetworkTaskIds.keys) {
-    final dueWeek = run.roguelikeCounters['networkReferralDueWeek:$nodeId'];
-    if (dueWeek != null &&
-        dueWeek <= week &&
-        !run.memories.contains('mem:network_referral:$nodeId')) {
-      return nodeId;
+  const prefix = 'networkReferralDueWeek:';
+  for (final role in campusNetworkTaskIds.keys) {
+    if (run.memories.contains('mem:network_referral:$role')) continue;
+    final directDue = run.roguelikeCounters['$prefix$role'];
+    if (directDue != null && directDue <= week) return role;
+    if (role == 'roommate') {
+      final activeDue =
+          run.roguelikeCounters['$prefix${run.activeRoommateId}'];
+      if (activeDue != null &&
+          activeDue <= week &&
+          !run.memories
+              .contains('mem:network_referral:${run.activeRoommateId}')) {
+        return role;
+      }
+      for (final entry in run.roguelikeCounters.entries) {
+        if (!entry.key.startsWith(prefix)) continue;
+        final scheduledNodeId = entry.key.substring(prefix.length);
+        if (CampusClassmateRoster.isDynamicRoommateSlot(scheduledNodeId) &&
+            entry.value <= week &&
+            !run.memories
+                .contains('mem:network_referral:$scheduledNodeId')) {
+          return role;
+        }
+      }
     }
   }
   return null;
@@ -531,12 +422,21 @@ List<String> campusMetClassmateIds(CampusRun run) {
   return List<String>.unmodifiable(met);
 }
 
+int _fnv1a32(String input) {
+  var hash = 0x811c9dc5;
+  for (final unit in input.codeUnits) {
+    hash ^= unit;
+    hash = (hash * 0x01000193) & 0xffffffff;
+  }
+  return hash;
+}
+
 /// Deterministically picks a classmate from the already-met pool, falling back
 /// only to the active roommate when no classmate records exist yet.
 String campusPickMetClassmateId(CampusRun run, String seedKey) {
   final met = campusMetClassmateIds(run);
   if (met.isEmpty) return run.activeRoommateId;
-  final idx = (run.seed ^ seedKey.hashCode).abs() % met.length;
+  final idx = ((run.seed ^ _fnv1a32(seedKey)) & 0x7fffffff) % met.length;
   return met[idx];
 }
 
@@ -573,6 +473,12 @@ String? campusActivityPeer(CampusRun run, String source) {
     return null;
   }
   final pool = familiar.isEmpty ? normalizedPeople : familiar;
+  if (pool.isEmpty) {
+    CampusFallbackPolicy.failMissingConfig(
+      'social.activityPeer',
+      'Empty classmate pool for meeting source "$source".',
+    );
+  }
   if (campusWorkshopEditions.containsKey(source)) {
     final editionSeed = source.codeUnits
         .fold<int>(run.seed, (hash, c) => (hash * 31 + c) & 0x7fffffff);
@@ -605,7 +511,7 @@ bool campusCanChooseRelationship(CampusRun run, String who) {
           run.crushIds.contains(normalized)) &&
       campusPeerRelationship(run, normalized) == PeerRelationship.undecided &&
       ((run.studentHistory[normalized]
-                  ?.any((e) => e.id.startsWith('peerInvite:')) ??
+                  ?.any((episode) => episode.isPeerInvitation) ??
               false) ||
           (run.crushIds.contains(normalized) &&
               (run.socialNetwork[normalized]?.level ?? 0) >= 3));

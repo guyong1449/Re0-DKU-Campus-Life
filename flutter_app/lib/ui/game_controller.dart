@@ -14,6 +14,7 @@ import '../workers/clock_irq_isolate.dart';
 import '../workers/scheduler_isolate.dart';
 import '../workers/save_repository.dart';
 import '../workers/storage_isolate.dart';
+import 'widgets/campus_lounge_catalog.dart';
 
 enum GameLoadFailure { newerSave, unreadableData }
 
@@ -60,14 +61,22 @@ class GameController extends ChangeNotifier {
       final timer = Stopwatch()..start();
       final loaded = await _repository.load();
       if (_disposed) return;
+      final loungeUpdated = _normalizeLoungeSelections(loaded);
       _scheduleMissingEvents(loaded);
       final previousAchievements = jsonEncode(loaded.campusAchievementState);
       reconcileSavedAchievements(loaded, catalog);
-      if (jsonEncode(loaded.campusAchievementState) != previousAchievements) {
+      if (loungeUpdated ||
+          jsonEncode(loaded.campusAchievementState) != previousAchievements) {
         try {
           await _repository.save(loaded);
           storageCalls++;
-        } catch (_) {}
+        } catch (e, st) {
+          debugPrint('Failed to persist migrated save during boot: $e\n$st');
+          actionError = (
+            'Your save loaded, but migrated settings could not be saved yet.',
+            '存档已加载，但迁移后的设置暂时未能写回磁盘。',
+          );
+        }
       }
       if (_disposed) return;
       save = loaded;
@@ -82,6 +91,28 @@ class GameController extends ChangeNotifier {
       busy = false;
       if (!_disposed) notifyListeners();
     }
+  }
+
+  static bool _normalizeLoungeSelections(GameSave save) {
+    final previous = (
+      save.loungeBackdropId,
+      save.loungeActivityOverride,
+      save.loungeExpressionOverride,
+      save.loungeFxOverride,
+    );
+    final next = (
+      normalizeCampusLoungeSceneId(previous.$1),
+      normalizeCampusLoungeActivityId(previous.$2),
+      normalizeCampusLoungeExpressionOverride(previous.$3),
+      normalizeCampusLoungeFxOverride(previous.$4),
+    );
+    if (next == previous) return false;
+    save
+      ..loungeBackdropId = next.$1
+      ..loungeActivityOverride = next.$2
+      ..loungeExpressionOverride = next.$3
+      ..loungeFxOverride = next.$4;
+    return true;
   }
 
   static void _scheduleMissingEvents(GameSave save) {
@@ -123,20 +154,20 @@ class GameController extends ChangeNotifier {
     try {
       final timer = Stopwatch()..start();
       final fresh = GameSave();
+      _normalizeLoungeSelections(fresh);
       reconcileSavedAchievements(fresh, catalog);
-      try {
-        await _repository.save(fresh);
-        storageCalls++;
-        storageMs = timer.elapsedMicroseconds / 1000;
-      } catch (_) {
-        // Allow entering with a fresh save even if replacing the old file fails.
-      }
+      await _repository.save(fresh);
+      storageCalls++;
+      storageMs = timer.elapsedMicroseconds / 1000;
       if (_disposed) return false;
       save = fresh;
       loadError = null;
       _pendingCampusPlaySeconds = 0;
       await _startClock();
       return true;
+    } catch (_) {
+      actionError = ('Could not write the new save. Try again.', '新存档写入失败，请重试。');
+      return false;
     } finally {
       _writingSave = false;
       busy = false;
@@ -158,6 +189,7 @@ class GameController extends ChangeNotifier {
     notifyListeners();
     try {
       final timer = Stopwatch()..start();
+      _normalizeLoungeSelections(incoming);
       _scheduleMissingEvents(incoming);
       reconcileSavedAchievements(incoming, catalog);
       await _repository.save(incoming);
@@ -170,6 +202,10 @@ class GameController extends ChangeNotifier {
       if (expected == null) await _startClock();
       return true;
     } catch (_) {
+      actionError = (
+        'Could not restore the backup save. Try again.',
+        '备份存档恢复失败，请重试。',
+      );
       return false;
     } finally {
       _writingSave = false;
@@ -227,7 +263,9 @@ class GameController extends ChangeNotifier {
         catalog, committed, action, args, DateTime.now().millisecondsSinceEpoch,
         campusDraft: draft,
       );
+      if (_disposed) return null;
       final next = result.save;
+      if (action == GameAction.lounge) _normalizeLoungeSelections(next);
       schedulerMs = timer.elapsedMicroseconds / 1000;
       schedulerCalls++;
       timer.reset();
@@ -243,6 +281,7 @@ class GameController extends ChangeNotifier {
       // scheduling in this write, then suspend counting until it completes.
       _writingSave = true;
       await _repository.save(next);
+      if (_disposed) return null;
       storageMs = timer.elapsedMicroseconds / 1000;
       storageCalls++;
       save = next;

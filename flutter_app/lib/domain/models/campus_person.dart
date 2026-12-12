@@ -9,6 +9,18 @@ import 'campus_run.dart';
 
 enum CampusPersonKind { classmate, crush, professor }
 
+final _sceneOnlyActorPrefix = RegExp(
+    r'^(?:role|npc|story-person|ta|speaker|crowd|extra):');
+
+bool isCampusSceneOnlyActorKey(String key) {
+  final id = key.trim();
+  return _sceneOnlyActorPrefix.hasMatch(id) ||
+      id == 'professor:mock-interviewer' ||
+      id == 'professor:带队老师' ||
+      id == 'peer:orientation-leader' ||
+      id.startsWith('peer:orientation-member-');
+}
+
 /// Single write DTO for updating a contact's customizable properties.
 class CampusContactPatch {
   const CampusContactPatch({
@@ -170,8 +182,12 @@ class CampusPersonRegistry {
 
   CampusPerson? byId(String id) {
     final canonical = CampusRun.canonicalContactId(id);
-    if (canonical.isEmpty) return null;
-    if (canonical.startsWith('professor:')) {
+    if (canonical.isEmpty ||
+        isCampusSceneOnlyActorKey(id) ||
+        isCampusSceneOnlyActorKey(canonical)) {
+      return null;
+    }
+    if (canonical.startsWith('professor:') && canonical.length > 10) {
       return _buildProfessor(canonical);
     }
     if (!CampusClassmateRoster.isRegisteredSlot(canonical)) {
@@ -183,7 +199,7 @@ class CampusPersonRegistry {
   CampusPerson require(String id) {
     final person = byId(id);
     if (person == null) {
-      throw ArgumentError.value(id, 'id', 'Cannot resolve empty contact ID');
+      throw ArgumentError.value(id, 'id', 'Unknown campus roster contact');
     }
     return person;
   }
@@ -199,6 +215,15 @@ class CampusPersonRegistry {
         if (!id.startsWith('professor:')) CampusRun.canonicalContactId(id),
       for (final id in run.studentHistory.keys)
         if (!id.startsWith('professor:')) CampusRun.canonicalContactId(id),
+      for (final id in <String>{
+        ...run.contactNames.keys,
+        ...run.contactRoles.keys,
+        ...run.contactLooks.keys,
+        ...run.contactGenders.keys,
+        ...run.contactSprites.keys,
+        ...run.contactPortraits.keys,
+      })
+        if (!id.startsWith('professor:')) CampusRun.canonicalContactId(id),
     }..removeWhere((id) =>
         id.isEmpty ||
         id.startsWith('professor:') ||
@@ -210,7 +235,8 @@ class CampusPersonRegistry {
     final known = run.knownProfessors();
     return [
       for (final profKey in known.keys)
-        _buildProfessor('professor:$profKey', knownEntry: known[profKey]),
+        if (!isCampusSceneOnlyActorKey('professor:$profKey'))
+          _buildProfessor('professor:$profKey', knownEntry: known[profKey]),
     ];
   }
 
@@ -226,7 +252,10 @@ class CampusPersonRegistry {
     final trimmed = id.trim();
     final canonical = CampusRun.canonicalContactId(trimmed);
     final targetKey = canonical.isEmpty ? trimmed : canonical;
-    if (targetKey.isEmpty) return;
+    if (targetKey.isEmpty || isCampusSceneOnlyActorKey(trimmed) ||
+        isCampusSceneOnlyActorKey(targetKey)) {
+      return;
+    }
 
     final aliases = <String>{
       if (trimmed != targetKey) trimmed,
@@ -331,13 +360,27 @@ class CampusPersonRegistry {
       if (targetKey == CampusClassmateRoster.primaryCrushSlot) 'crush',
     };
 
-    for (final key in keys) {
-      run.contactNames.remove(key);
-      run.contactRoles.remove(key);
-      run.contactLooks.remove(key);
-      run.contactGenders.remove(key);
-      run.contactSprites.remove(key);
-      run.contactPortraits.remove(key);
+    void clearMap(Map<String, dynamic> map) {
+      for (final key in keys) {
+        map.remove(key);
+      }
+      map.removeWhere(
+        (key, _) => CampusRun.canonicalContactId(key) == targetKey,
+      );
+    }
+
+    clearMap(run.contactNames);
+    clearMap(run.contactRoles);
+    clearMap(run.contactLooks);
+    clearMap(run.contactGenders);
+    clearMap(run.contactSprites);
+    clearMap(run.contactPortraits);
+  }
+
+  /// Clears user customizations only for the selected [ids] in [run].
+  void clearSelectedContactCustomizations(Iterable<String> ids) {
+    for (final id in ids) {
+      clearContactCustomizations(id);
     }
   }
 

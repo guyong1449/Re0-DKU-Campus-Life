@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/campus_activity_tab_map.dart';
 import '../../domain/engine/campus_copy_config.dart'
     show CampusMilestoneCopyCatalog, CampusSparkCopy, CampusTerms;
+import '../../domain/engine/campus_if_catalog.dart' show campusIfActivityTabFor;
 import '../../domain/engine/campus_requirements.dart';
 import '../../domain/events/event_registry.dart';
 import '../../domain/models/campus_appearance.dart';
@@ -161,20 +162,18 @@ class CampusDashboardActionsTab {
       String tab,
       CampusDashboardActionOption option,
     ) {
-      final resolvedTab =
-          tab == CampusActivityTab.research && !researchUnlocked
-              ? CampusActivityTab.study
-              : tab;
-      bucket[resolvedTab]!.add(option);
+      bucket[tab]!.add(option);
     }
 
-    // 1. Place all IF opportunities exclusively in the Special tab.
-    final stories = _readyStoryActions(context);
-    for (final story in stories) {
-      if (story.entryKind == CampusDashboardEntryKind.ifOpportunity) {
-        final tab = tabForIfOpportunity(story.sceneSource);
-        specialsByTab[tab]!.add(story);
-      }
+    // Both entries share the same scene and settlement state.
+    for (final story in _readyStoryActions(context)) {
+      if (story.entryKind != CampusDashboardEntryKind.ifOpportunity) continue;
+      specialsByTab[CampusActivityTab.special]!.add(story);
+      addToTab(
+        specialsByTab,
+        campusIfActivityTabFor(run, story.sceneSource),
+        story,
+      );
     }
     final currentWeek = run.totalWeekPlayed;
     final pendingById = {
@@ -200,15 +199,17 @@ class CampusDashboardActionsTab {
         return 0;
       });
     for (final event in weeklyExtraEvents) {
-      final tab = tabForQueuedEvent(event);
-      addToTab(specialsByTab, tab, _eventOption(event));
+      addToTab(specialsByTab, event.activityTab, _eventOption(event));
     }
 
-    // 2. Major projects routed via audited tab map.
+    // 2. Major projects use the same activity category as queued events.
     for (final projects in projectsByDirection.values) {
       for (final event in projects) {
-        final tab = tabForQueuedEvent(event);
-        addToTab(specialsByTab, tab, _eventOption(event, isMajor: true));
+        addToTab(
+          specialsByTab,
+          event.activityTab,
+          _eventOption(event, isMajor: true),
+        );
       }
     }
 
@@ -337,29 +338,18 @@ class CampusDashboardActionsTab {
       ),
     ];
     for (final enc in newFriendEncounters) {
-      final met = run.hasMetClassmate(enc.slotId);
-      final name = run.classmateName(enc.slotId);
-      final displayName = context.choose(name.$1, name.$2);
+      if (run.hasMetClassmate(enc.slotId)) continue;
       addToTab(
         regularsByTab,
         CampusActivityTab.social,
         (
           actionId: 'social',
-          title: met
-              ? context.choose('Invite · $displayName', '约 · $displayName')
-              : context.choose(
-                  'Meet someone new · ${enc.spotEn}',
-                  '认识新朋友 · ${enc.spotZh}',
-                ),
-          detail: met
-              ? context.choose(
-                  'Invite $displayName directly',
-                  '直接约出来一起活动',
-                )
-              : context.choose(enc.detailEn, enc.detailZh),
-          icon: met
-              ? Icons.how_to_reg_outlined
-              : Icons.person_add_alt_1_outlined,
+          title: context.choose(
+            'Meet someone new · ${enc.spotEn}',
+            '认识新朋友 · ${enc.spotZh}',
+          ),
+          detail: context.choose(enc.detailEn, enc.detailZh),
+          icon: Icons.person_add_alt_1_outlined,
           sceneSource: 'peerInvite:${enc.slotId}',
           color: alert,
           eventId: null,
@@ -556,7 +546,7 @@ class CampusDashboardActionsTab {
                     const SizedBox(width: 10),
                     Expanded(
                       child: SizedBox(
-                        height: 46,
+                        height: 54,
                         child: LayoutBuilder(
                           builder: (context, constraints) => Align(
                             alignment: AlignmentDirectional.centerStart,

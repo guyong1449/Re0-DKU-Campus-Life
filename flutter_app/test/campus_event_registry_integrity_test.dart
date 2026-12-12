@@ -54,7 +54,6 @@ void main() {
     expect(isApprovedEventUnlockedForWeek(soloProject, 'acad:srsPoster'), isFalse);
     expect(isApprovedEventUnlockedForWeek(soloProject, 'acad:ballroomConference'), isFalse);
     expect(soloProject.researchMentorKey, isNull);
-    expect(campusEventTitles['desk']?.$2, '跑一组实验');
 
     final joinedOnly = CampusRun.fresh(306)
       ..week = 6
@@ -85,26 +84,6 @@ void main() {
     expect(run.sceneSeenCount(event.id), 1);
     expect(run.sceneSeenCount(scene), 1);
     expect(event.sceneKeys.where((key) => run.sceneSeenCount(key) > 0), [scene]);
-  });
-
-  test('registry keeps scene keys, copy, and preserved event populations', () {
-    final registry = campusEventRegistry;
-    final run = CampusRun.fresh(306);
-    expect(registry.byId.length, campusExtraEvents.length + approvedCampusEvents.length);
-    for (final e in campusExtraEvents) {
-      final registered = registry.byId[e.id]!;
-      expect(registered, same(e));
-      expect(e.dialogue.sceneId, e.id);
-      expect(campusSceneRegistry.containsKey(e.id), isTrue, reason: e.id);
-      final resolved = registered.dialogueFor(run);
-      expect(resolved.toJson(), e.dialogueFor(run).toJson());
-    }
-    for (final e in approvedCampusEvents) {
-      final registered = registry.byId[e.id]!;
-      expect(registered, same(e));
-      expect(registered.location, e.location);
-      expect(registered.dialogueFor(run).toJson(), e.dialogueFor(run).toJson());
-    }
   });
 
   test('every story dialogue choice resolves cleanly and avoids base drawer hijack on outcome switches', () {

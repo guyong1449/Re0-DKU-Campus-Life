@@ -609,6 +609,7 @@ class _CampusPlayerSpriteEditorPageState
                                 size: 86,
                                 expression: previewPose.$1,
                                 walkPhase: previewPose.$2,
+                                showBackdropFx: true,
                               ),
                             ),
                           ),

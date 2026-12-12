@@ -1,220 +1,101 @@
 part of 'campus_dialogue_engine.dart';
 
-CampusIfRoute? _topEligibleIfRoute(
-  CampusRun run,
-  bool Function(CampusIfRoute route) isEligible,
-) {
-  final modifiers = ItemModifierPipeline.forRun(run);
-  final candidates = [
-    for (final (index, route) in campusIfRoutes.indexed)
-      if (isEligible(route))
-        (
-          route: route,
-          index: index,
-          planner: campusPlannerIfBoost(run, route.id) ? 1 : 0,
-          score: ifRouteProgressScore(run, route),
-          affinity: modifiers.ifAffinityMultiplier(route.id),
-        ),
-  ];
-  candidates.sort((a, b) {
-    final planner = b.planner.compareTo(a.planner);
-    if (planner != 0) return planner;
-    final score = b.score.compareTo(a.score);
-    if (score != 0) return score;
-    final affinity = b.affinity.compareTo(a.affinity);
-    return affinity != 0 ? affinity : a.index.compareTo(b.index);
-  });
-  return candidates.firstOrNull?.route;
-}
-
-bool _isStage3Eligible(
-  CampusRun run,
-  CampusIfRoute route,
-  String actionId, {
-  Set<String>? matchIds,
-}) {
-  if (run.totalWeekPlayed <
-      _campaignWeek(run, CampusIfRouteBalance.stage3MinWeekFull)) {
-    return false;
-  }
-  final progress = run.ifProgress[route.id];
-  return progress != null &&
-      progress.stage == 2 &&
-      !progress.declinedStage3 &&
-      !run.enteredIfRouteIds.contains(route.id) &&
-      !campusHasConflictingIfRoute(run, route.id) &&
-      (matchIds == null || route.taskIds.any(matchIds.contains)) &&
-      route.stage3Condition(run, actionId);
-}
-
-bool _isStage2Eligible(
-  CampusRun run,
-  CampusIfRoute route,
-  String actionId, {
-  Set<String>? matchIds,
-}) {
-  if (run.totalWeekPlayed <
-      _campaignWeek(run, CampusIfRouteBalance.stage2MinWeekFull)) {
-    return false;
-  }
-  return run.ifProgress[route.id]?.stage == 1 &&
-      !campusHasConflictingIfRoute(run, route.id) &&
-      !run.memories
-          .contains('ifSkippedStage2:${route.id}:${run.totalWeekPlayed}') &&
-      (matchIds == null || route.taskIds.any(matchIds.contains)) &&
-      route.stage2Condition(run, actionId);
-}
-
-bool _isStage1Eligible(
-  CampusRun run,
-  CampusIfRoute route,
-  String actionId, {
-  Set<String>? matchIds,
-}) {
-  final week = run.totalWeekPlayed;
-  if (week < _campaignWeek(run, CampusIfRouteBalance.stage1MinWeekFull) ||
-      week > _campaignWeek(run, CampusIfRouteBalance.stage1MaxWeekFull)) {
-    return false;
-  }
-  final progress = run.ifProgress[route.id];
-  return (progress?.stage ?? 0) == 0 &&
-      !campusHasConflictingIfRoute(run, route.id) &&
-      !run.memories.contains('ifSkipped:${route.id}:$week') &&
-      (matchIds == null || route.taskIds.any(matchIds.contains)) &&
-      route.stage1Condition(run, actionId);
-}
-
-CampusIfRoute? _eligibleStage3Route(
-  CampusRun run,
-  String actionId,
-  Set<String> matchIds,
-) {
-  if (run.totalWeekPlayed < _campaignWeek(run, CampusIfRouteBalance.stage3MinWeekFull)) return null;
-  return _topEligibleIfRoute(
-    run,
-    (route) => _isStage3Eligible(run, route, actionId, matchIds: matchIds),
-  );
-}
-
-CampusIfRoute? _eligibleStage2Route(
-  CampusRun run,
-  String actionId,
-  Set<String> matchIds,
-) {
-  if (run.totalWeekPlayed < _campaignWeek(run, CampusIfRouteBalance.stage2MinWeekFull)) return null;
-  return _topEligibleIfRoute(
-    run,
-    (route) => _isStage2Eligible(run, route, actionId, matchIds: matchIds),
-  );
-}
-
-CampusIfRoute? _eligibleStage1Route(
-  CampusRun run,
-  String actionId,
-  Set<String> matchIds,
-  Random random,
-) {
-  if (run.totalWeekPlayed < _campaignWeek(run, CampusIfRouteBalance.stage1MinWeekFull) ||
-      run.totalWeekPlayed > _campaignWeek(run, CampusIfRouteBalance.stage1MaxWeekFull)) {
+int? campusNextIfStage(CampusRun run, String routeId) {
+  final route = campusIfRoutesById[routeId];
+  if (route == null) return null;
+  final progress = run.ifProgress[routeId];
+  final completedStage = progress?.stage ?? 0;
+  if (run.phase == CampusPhase.finale ||
+      completedStage >= CampusIfRouteBalance.maxStage ||
+      progress?.declinedStage3 == true ||
+      run.enteredIfRouteIds.contains(routeId) ||
+      campusHasConflictingIfRoute(run, routeId)) {
     return null;
   }
-  final candidates = [
-    for (final route in _plannerWeightedRoutes(run))
-      if (_isStage1Eligible(run, route, actionId, matchIds: matchIds)) route,
-  ];
-  if (candidates.isEmpty) return null;
-  final boosted =
-      candidates.where((route) => campusPlannerIfBoost(run, route.id)).toList();
-  final pool = boosted.isNotEmpty ? boosted : candidates;
-  if (pool.length == 1) return pool.first;
-  final weights = [
-    for (final route in pool) max(1, 1 + ifRouteProgressScore(run, route) * 2),
-  ];
-  var roll = random.nextInt(weights.fold(0, (sum, value) => sum + value));
-  for (var i = 0; i < pool.length; i++) {
-    roll -= weights[i];
-    if (roll < 0) return pool[i];
+  if (completedStage == 0 && !route.stage1Condition(run)) {
+    return null;
   }
-  return pool.last;
+  if (_completedIfStageThisWeek(run, route) != null) return null;
+  final skipMarker = switch (completedStage) {
+    0 => 'ifSkipped',
+    1 => 'ifSkippedStage2',
+    _ => 'ifSkippedStage3',
+  };
+  return run.memories.contains('$skipMarker:$routeId:${run.totalWeekPlayed}')
+      ? null
+      : completedStage + 1;
 }
 
-Iterable<CampusIfRoute> _plannerWeightedRoutes(CampusRun run) sync* {
-  for (final route in campusIfRoutes) {
-    if (campusPlannerIfBoost(run, route.id)) yield route;
+int? _completedIfStageThisWeek(CampusRun run, CampusIfRoute route) {
+  for (var stage = CampusIfRouteBalance.maxStage; stage >= 1; stage--) {
+    if (CampusActionRules.weeklyEventDone(
+        run, route.actionId, 'if_route:${route.id}:$stage')) {
+      return stage;
+    }
   }
-  for (final route in campusIfRoutes) {
-    if (!campusPlannerIfBoost(run, route.id)) yield route;
-  }
+  return null;
 }
 
-int _campaignWeek(CampusRun run, int standardWeek) =>
-    run.campaignWeeks == CampusBalanceConfig.sprintCampaignWeeks
-        ? max(
-            1,
-            (standardWeek *
-                    CampusBalanceConfig.sprintCampaignWeeks /
-                    CampusBalanceConfig.fullCampaignWeeks)
-                .ceil(),
-          )
-        : standardWeek;
-
-String _primaryActionIdForIfRoute(CampusIfRoute route) {
-  const ordered = [
-    'class',
-    'research',
-    'social',
-    'work',
-    'rest',
-    'meal',
-    'club',
-    'life',
-  ];
-  for (final id in ordered) {
-    if (route.taskIds.contains(id)) return id;
-  }
-  return 'life';
+bool campusIsAvailableIfScene(CampusRun run, String source) {
+  final (:routeId, :stage) = parseIfRouteSceneSource(source);
+  return campusNextIfStage(run, routeId) == stage;
 }
 
-/// Returns all currently eligible IF route opportunities (Stage 3 > 2 > 1)
-/// deterministically without random trigger-chance filtering, so they can be
-/// surfaced directly in the dedicated Special ("特殊") activity tab.
+int _weeklyIfRouteRank(CampusRun run, int index) {
+  var hash = run.seed * 31 + run.totalWeekPlayed * 131 + index * 17;
+  hash ^= (hash >> 16);
+  hash = (hash * 0x45d9f3b) & 0x7fffffff;
+  return hash ^ (hash >> 16);
+}
+
+/// Lists up to [CampusIfRouteBalance.maxWeeklyVisibleRoutes] open IF routes for
+/// the current week, prioritizing already-started routes (Stage 3 > 2 > 1).
 List<({CampusIfRoute route, int stage, String actionId})>
-    eligibleIfOpportunitiesForRun(CampusRun run) {
+    eligibleIfOpportunitiesForRun(CampusRun run) =>
+        _ifOpportunitiesForRun(run, showCompleted: false);
+
+/// Keep this week's completed cards in the list alongside open opportunities.
+List<({CampusIfRoute route, int stage, String actionId})>
+    visibleIfOpportunitiesForRun(CampusRun run) =>
+        _ifOpportunitiesForRun(run, showCompleted: true);
+
+List<({CampusIfRoute route, int stage, String actionId})>
+    _ifOpportunitiesForRun(CampusRun run, {required bool showCompleted}) {
   final modifiers = ItemModifierPipeline.forRun(run);
 
   final candidates = <({
     CampusIfRoute route,
     int stage,
     String actionId,
+    bool completed,
     int planner,
     int score,
     double affinity,
+    int weeklyRank,
     int index,
   })>[];
 
   for (final (index, route) in campusIfRoutes.indexed) {
-    final actionId = _primaryActionIdForIfRoute(route);
-    int? stage;
-    if (_isStage3Eligible(run, route, actionId)) {
-      stage = 3;
-    } else if (_isStage2Eligible(run, route, actionId)) {
-      stage = 2;
-    } else if (_isStage1Eligible(run, route, actionId)) {
-      stage = 1;
-    }
+    final actionId = route.actionId;
+    final completedStage =
+        showCompleted ? _completedIfStageThisWeek(run, route) : null;
+    final stage = completedStage ?? campusNextIfStage(run, route.id);
     if (stage == null) continue;
     candidates.add((
       route: route,
       stage: stage,
       actionId: actionId,
+      completed: completedStage != null,
       planner: campusPlannerIfBoost(run, route.id) ? 1 : 0,
       score: ifRouteProgressScore(run, route),
       affinity: modifiers.ifAffinityMultiplier(route.id),
+      weeklyRank: _weeklyIfRouteRank(run, index),
       index: index,
     ));
   }
 
   candidates.sort((a, b) {
+    if (a.completed != b.completed) return a.completed ? -1 : 1;
     final byStage = b.stage.compareTo(a.stage);
     if (byStage != 0) return byStage;
     final byPlanner = b.planner.compareTo(a.planner);
@@ -222,11 +103,14 @@ List<({CampusIfRoute route, int stage, String actionId})>
     final byScore = b.score.compareTo(a.score);
     if (byScore != 0) return byScore;
     final byAffinity = b.affinity.compareTo(a.affinity);
-    return byAffinity != 0 ? byAffinity : a.index.compareTo(b.index);
+    if (byAffinity != 0) return byAffinity;
+    final byWeekly = a.weeklyRank.compareTo(b.weeklyRank);
+    return byWeekly != 0 ? byWeekly : a.index.compareTo(b.index);
   });
 
   return [
-    for (final c in candidates)
-      (route: c.route, stage: c.stage, actionId: c.actionId),
+    for (final (index, c) in candidates.indexed)
+      if (c.completed || index < CampusIfRouteBalance.maxWeeklyVisibleRoutes)
+        (route: c.route, stage: c.stage, actionId: c.actionId),
   ];
 }

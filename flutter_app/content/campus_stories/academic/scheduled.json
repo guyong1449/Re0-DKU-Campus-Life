@@ -13,12 +13,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:workshop:code:groupmate"
+      "styleKey": "role:workshop:code:groupmate",
+      "name": [
+        "Groupmate",
+        "同组同学"
+      ]
     },
-    "role": [
-      "Groupmate",
-      "同组同学"
-    ],
     "scene": null,
     "choices": [
       {
@@ -95,12 +95,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:workshop:film:editor"
+      "styleKey": "role:workshop:film:editor",
+      "name": [
+        "Editing partner",
+        "剪辑搭档"
+      ]
     },
-    "role": [
-      "Editing partner",
-      "剪辑搭档"
-    ],
     "scene": null,
     "choices": [
       {
@@ -176,12 +176,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:workshop:interview:interview-partner"
+      "styleKey": "role:workshop:interview:interview-partner",
+      "name": [
+        "Interview partner",
+        "访谈搭档"
+      ]
     },
-    "role": [
-      "Interview partner",
-      "访谈搭档"
-    ],
     "scene": null,
     "choices": [
       {
@@ -257,12 +257,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:workshop:photo:photographer"
+      "styleKey": "role:workshop:photo:photographer",
+      "name": [
+        "Photography club member",
+        "摄影社同学"
+      ]
     },
-    "role": [
-      "Photography club member",
-      "摄影社同学"
-    ],
     "scene": null,
     "choices": [
       {
@@ -338,12 +338,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:workshop:reading:reader"
+      "styleKey": "role:workshop:reading:reader",
+      "name": [
+        "Reading group member",
+        "读书会同学"
+      ]
     },
-    "role": [
-      "Reading group member",
-      "读书会同学"
-    ],
     "scene": null,
     "choices": [
       {
@@ -419,7 +419,7 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "peer:zhou"
+      "styleKey": "rival"
     },
     "role": [
       "Research partner",
@@ -591,12 +591,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:acad:ecoHumanities:instructor"
+      "styleKey": "role:acad:ecoHumanities:instructor",
+      "name": [
+        "Facilitating professor",
+        "主持老师"
+      ]
     },
-    "role": [
-      "Facilitating professor",
-      "主持老师"
-    ],
     "scene": "ecoHumanities",
     "choices": [
       {
@@ -679,7 +679,6 @@
         "主持人"
       ]
     },
-    "role": null,
     "scene": "guestLecture",
     "choices": [
       {
@@ -757,12 +756,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:acad:makerShow:project-partner"
+      "styleKey": "role:acad:makerShow:project-partner",
+      "name": [
+        "Project partner",
+        "项目搭档"
+      ]
     },
-    "role": [
-      "Project partner",
-      "项目搭档"
-    ],
     "scene": "makerShow",
     "choices": [
       {
@@ -1166,12 +1165,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:acad:ballroomConference:tablemate"
+      "styleKey": "role:acad:ballroomConference:tablemate",
+      "name": [
+        "Tablemate",
+        "同桌"
+      ]
     },
-    "role": [
-      "Tablemate",
-      "同桌"
-    ],
     "scene": "ballroomConference",
     "choices": [
       {
@@ -1226,12 +1225,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:acad:srsPoster:poster-visitor"
+      "styleKey": "role:acad:srsPoster:poster-visitor",
+      "name": [
+        "Poster visitor",
+        "看展的同学"
+      ]
     },
-    "role": [
-      "Poster visitor",
-      "看展的同学"
-    ],
     "scene": "srsPoster",
     "choices": [
       {
@@ -1286,12 +1285,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:acad:cctTheaterTalk:seatmate"
+      "styleKey": "role:acad:cctTheaterTalk:seatmate",
+      "name": [
+        "Classmate",
+        "同学"
+      ]
     },
-    "role": [
-      "Classmate",
-      "同学"
-    ],
     "scene": "cctTheaterTalk",
     "choices": [
       {

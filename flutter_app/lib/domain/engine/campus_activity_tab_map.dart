@@ -1,7 +1,3 @@
-import '../events/event_registry.dart';
-import 'campus_fallback_policy.dart';
-import 'campus_if_catalog.dart' show campusIfRoutesById;
-
 /// Canonical 9-tab IDs for the Campus activity area bar.
 abstract final class CampusActivityTab {
   static const String food = 'food';
@@ -26,16 +22,13 @@ abstract final class CampusActivityTab {
     special,
   ];
 
-  static String normalize(String raw) => normalizeActivityTabId(raw);
-}
-
-/// Validates that [raw] is a canonical [CampusActivityTab] ID, failing fast otherwise.
-String normalizeActivityTabId(String raw) {
-  if (CampusActivityTab.all.contains(raw)) return raw;
-  CampusFallbackPolicy.failMissingConfig(
-    'activity.tab',
-    'Unknown CampusActivityTab ID "$raw"',
-  );
+  static String requireQueuedTab(Object? value, String eventId) {
+    if (value is String && value != special && all.contains(value)) {
+      return value;
+    }
+    throw FormatException(
+        'Invalid activityTab "$value" in queued story "$eventId".');
+  }
 }
 
 /// Lightweight, low-penalty campus slice-of-life events eligible for the
@@ -57,61 +50,3 @@ const List<String> campusWeeklyOpeningSliceIds = <String>[
   'track_night_run',
   'dayuwan_evening_ride',
 ];
-
-String tabForActionId(String actionId, {String? sceneSource}) {
-  if (sceneSource == 'dateMeet' ||
-      sceneSource == 'dormCoop' ||
-      sceneSource == 'peerInvite' ||
-      sceneSource == 'alumniCoffee' ||
-      (sceneSource != null && sceneSource.startsWith('peerInvite:'))) {
-    return CampusActivityTab.social;
-  }
-  if (sceneSource == 'campusBreakfast' || sceneSource == 'noodlePickup') {
-    return CampusActivityTab.food;
-  }
-  return switch (actionId) {
-    'class' => CampusActivityTab.study,
-    'research' => CampusActivityTab.research,
-    'meal' => CampusActivityTab.food,
-    'rest' => CampusActivityTab.rest,
-    'social' || 'friends' => CampusActivityTab.social,
-    'club' => CampusActivityTab.clubs,
-    'work' => CampusActivityTab.work,
-    'life' => CampusActivityTab.outings,
-    _ => CampusFallbackPolicy.failMissingConfig(
-        'activity.tab',
-        'Unknown actionId "$actionId"',
-      ),
-  };
-}
-
-String tabForQueuedEvent(QueuedCampusStory event) {
-  return tabForActionId(event.actionId, sceneSource: event.sceneSource);
-}
-
-/// Parses and validates an explicit `if_route:<routeId>:<stage>` scene source.
-/// Throws [StateError] on any malformed source, unknown route, or invalid stage.
-({String routeId, int stage}) parseIfRouteSceneSource(String sceneSource) {
-  final parts = sceneSource.split(':');
-  if (parts.length != 3 || parts[0] != 'if_route') {
-    throw StateError('Invalid IF route scene source "$sceneSource".');
-  }
-  final routeId = parts[1];
-  final stage = int.tryParse(parts[2]);
-  if (!campusIfRoutesById.containsKey(routeId) ||
-      stage == null ||
-      stage < 1 ||
-      stage > 3) {
-    throw StateError('Unknown IF route scene source "$sceneSource".');
-  }
-  return (routeId: routeId, stage: stage);
-}
-
-/// Canonical tab for an IF route opportunity (single source of truth).
-/// All IF opportunities belong exclusively to [CampusActivityTab.special]
-/// so they never pollute unrelated daily tabs (e.g. food / rest) and every
-/// tab's badge count matches its rendered special/event cards 1-to-1.
-String tabForIfOpportunity(String sceneSource) {
-  parseIfRouteSceneSource(sceneSource);
-  return CampusActivityTab.special;
-}

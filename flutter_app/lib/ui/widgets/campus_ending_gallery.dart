@@ -7,9 +7,46 @@ import '../../domain/models/campus_run.dart';
 import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
+import 'campus_career_report_colors.dart' show careerReportPaper;
 import 'campus_career_report_style.dart';
 import 'campus_ending_scene.dart';
 import 'campus_stat_value.dart';
+
+Set<String> _galleryUnlockedEndingIds(
+  CampusRun run,
+  Set<String> unlockedEndingIds,
+) {
+  final composite = evaluateCompositeRoguelikeEnding(run);
+  final current = composite.primaryEnding;
+  final compositeUnlockedIds = composite.allUnlockedIds;
+  final finished = run.phase == CampusPhase.finale ||
+      run.roguelikeCounters['campaignComplete'] == 1;
+  final unlockedIfRouteIds = campusCompletedIfRouteIds(run);
+
+  bool hasHistorical(String endingId) =>
+      unlockedEndingIds.contains(endingId) ||
+      unlockedEndingIds.contains('sprint:$endingId');
+
+  final result = <String>{};
+  for (final ending in roguelikeEndingCatalog.values) {
+    if (ending.isHiddenIf) {
+      final routeId = campusIfRouteIdForEnding(ending.id);
+      if ((finished && current.id == ending.id) ||
+          unlockedIfRouteIds.contains(routeId) ||
+          (finished && compositeUnlockedIds.contains(ending.id)) ||
+          hasHistorical(ending.id)) {
+        result.add(ending.id);
+      }
+    } else if ((finished &&
+            current.id == ending.id &&
+            ending.id != sprintUnfinishedEnding.id) ||
+        (finished && compositeUnlockedIds.contains(ending.id)) ||
+        hasHistorical(ending.id)) {
+      result.add(ending.id);
+    }
+  }
+  return result;
+}
 
 const _galleryForest = careerReportForest;
 const _galleryIfViolet = ifRouteInk;
@@ -23,7 +60,7 @@ const _galleryLockedIcon = Color(0xff9b8f82);
 const _galleryLockedTitle = Color(0xff524a42);
 const _galleryLockedMeta = Color(0xff7d7267);
 
-enum _EndingCardState { locked, progressing, qualified, unlocked, primary }
+enum _EndingCardState { locked, progressing, qualified }
 
 class CampusEndingGallery extends StatefulWidget {
   const CampusEndingGallery({
@@ -49,16 +86,20 @@ class CampusEndingGallery extends StatefulWidget {
 
 class _CampusEndingGalleryState extends State<CampusEndingGallery> {
   String? _armedEndingId;
+  final Map<String, int> _lockedTapCounts = {};
+  bool _previewDialogOpen = false;
 
   CampusRun get run => widget.run;
   CampusAppearance get appearance => widget.appearance;
   bool get showFeaturedHeader => widget.showFeaturedHeader;
   Set<String> get unlockedEndingIds => widget.unlockedEndingIds;
-  String? get selectedEndingId => widget.selectedEndingId;
   ValueChanged<String>? get onSelectEnding => widget.onSelectEnding;
 
   void _handleStripTap(String endingId) {
     CampusAudio.playSoftTap();
+    if (_lockedTapCounts.isNotEmpty) {
+      setState(() => _lockedTapCounts.clear());
+    }
     if (onSelectEnding != null) {
       if (_armedEndingId != null) {
         setState(() => _armedEndingId = null);
@@ -69,9 +110,106 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
     setState(() => _armedEndingId = _armedEndingId == endingId ? null : endingId);
   }
 
-  bool _hasHistoricalUnlock(String endingId) =>
-      unlockedEndingIds.contains(endingId) ||
-      unlockedEndingIds.contains('sprint:$endingId');
+  Future<bool> _confirmLockedPreview(BuildContext context) async {
+    final tr = context.choose;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: careerReportPaper,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: borderDefault, width: 0.9),
+        ),
+        title: Text(
+          tr('Are you sure you want to view this?', '你确认要看吗？'),
+          style: campusHeading.copyWith(
+            color: careerReportInk,
+            fontSize: 18,
+          ),
+        ),
+        content: Text(
+          tr(
+            "You haven't unlocked this ending yet. Viewing it now will spoil its story and epilogue. Are you sure you want to view it?",
+            '你还没有在游戏中打出这个结局，提前查看会剧透结局剧情与画面。你确认要看吗？',
+          ),
+          style: careerReportBodyStyle.copyWith(
+            color: careerReportInk,
+            fontSize: 13.8,
+            height: 1.6,
+          ),
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('locked-ending-confirm-cancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            style: TextButton.styleFrom(foregroundColor: careerReportMuted),
+            child: Text(tr('Cancel', '先不看了')),
+          ),
+          FilledButton(
+            key: const ValueKey('locked-ending-confirm-view'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              elevation: 0,
+              backgroundColor: seafoam,
+              foregroundColor: const Color(0xfffffaf2),
+            ),
+            child: Text(tr('Confirm & View', '确认查看')),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
+  Future<void> _handleLockedCardTap(
+    BuildContext context,
+    String endingId, {
+    required int totalUnlockedCount,
+  }) async {
+    if (_previewDialogOpen) return;
+    CampusAudio.playSoftTap();
+    if (totalUnlockedCount <= 0) {
+      if (_lockedTapCounts.isNotEmpty) {
+        setState(() => _lockedTapCounts.clear());
+      }
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      messenger?.clearSnackBars();
+      messenger?.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            context.choose(
+              'Unlock at least 1 ending first before viewing locked endings.',
+              '尚未打出任何结局，暂时禁止查看未解锁结局。',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+
+    final nextCount = (_lockedTapCounts[endingId] ?? 0) + 1;
+    if (nextCount < 3) {
+      setState(() {
+        _lockedTapCounts
+          ..clear()
+          ..[endingId] = nextCount;
+      });
+      return;
+    }
+
+    setState(() => _lockedTapCounts.remove(endingId));
+    _previewDialogOpen = true;
+    try {
+      if (await _confirmLockedPreview(context) && mounted) {
+        onSelectEnding?.call(endingId);
+      }
+    } finally {
+      _previewDialogOpen = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,23 +222,13 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
         roguelikeEndingCatalog.values.where((ending) => !ending.isHiddenIf).toList();
     final hiddenEndings =
         roguelikeEndingCatalog.values.where((ending) => ending.isHiddenIf).toList();
-    final unlockedIfRouteIds = campusCompletedIfRouteIds(run);
-
-    bool isRegularUnlocked(String endingId) =>
-        (finished && compositeUnlockedIds.contains(endingId)) ||
-        _hasHistoricalUnlock(endingId);
-
-    bool isHiddenUnlocked(String endingId) {
-      final routeId = _routeIdForEnding(endingId);
-      return unlockedIfRouteIds.contains(routeId) ||
-          (finished && compositeUnlockedIds.contains(endingId)) ||
-          _hasHistoricalUnlock(endingId);
-    }
+    final unlockedIds = _galleryUnlockedEndingIds(run, unlockedEndingIds);
 
     final unlockedRegularCount =
-        regularEndings.where((e) => isRegularUnlocked(e.id)).length;
+        regularEndings.where((e) => unlockedIds.contains(e.id)).length;
     final unlockedHiddenCount =
-        hiddenEndings.where((e) => isHiddenUnlocked(e.id)).length;
+        hiddenEndings.where((e) => unlockedIds.contains(e.id)).length;
+    final totalUnlockedCount = unlockedRegularCount + unlockedHiddenCount;
 
     return Padding(
       key: const ValueKey('ending-gallery'),
@@ -148,11 +276,7 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
         Builder(builder: (context) {
           final unlockedRegular = [
             for (final ending in regularEndings)
-              if ((finished &&
-                      current.id == ending.id &&
-                      ending.id != sprintUnfinishedEnding.id) ||
-                  isRegularUnlocked(ending.id))
-                ending,
+              if (unlockedIds.contains(ending.id)) ending,
           ];
           final hideSinglePrimary = !showFeaturedHeader &&
               finished &&
@@ -166,20 +290,15 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
                       _unlockedEndingStrip(
                         context,
                         ending: r101EndingFor(ending.id, run),
-                        state: (finished &&
-                                current.id == ending.id &&
-                                ending.id != sprintUnfinishedEnding.id)
-                            ? _EndingCardState.primary
-                            : _EndingCardState.unlocked,
+                        isPrimary: finished &&
+                            current.id == ending.id &&
+                            ending.id != sprintUnfinishedEnding.id,
                         isHiddenIf: false,
                       ),
                   ],
             lockedCards: [
               for (final ending in regularEndings)
-                if (!((finished &&
-                        current.id == ending.id &&
-                        ending.id != sprintUnfinishedEnding.id) ||
-                    isRegularUnlocked(ending.id)))
+                if (!unlockedIds.contains(ending.id))
                   Builder(builder: (context) {
                     final progress = _regularEndingProgress(context, ending.id);
                     final qualified = compositeUnlockedIds.contains(ending.id);
@@ -192,10 +311,21 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
                     return _endingCard(
                       context,
                       context.choose(resolved.titleEn, resolved.titleZh),
+                      endingId: ending.id,
                       state: state,
                       isHiddenIf: false,
                       clue: _endingClue(context, ending.id),
                       progress: progress,
+                      tapCount: totalUnlockedCount > 0
+                          ? (_lockedTapCounts[ending.id] ?? 0)
+                          : 0,
+                      onTap: onSelectEnding == null
+                          ? null
+                          : () => _handleLockedCardTap(
+                                context,
+                                ending.id,
+                                totalUnlockedCount: totalUnlockedCount,
+                              ),
                     );
                   }),
             ],
@@ -213,23 +343,19 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
         _endingSection(
           unlockedStrips: [
             for (final ending in hiddenEndings)
-              if ((finished && current.id == ending.id) ||
-                  isHiddenUnlocked(ending.id))
+              if (unlockedIds.contains(ending.id))
                 _unlockedEndingStrip(
                   context,
                   ending: r101EndingFor(ending.id, run),
-                  state: (finished && current.id == ending.id)
-                      ? _EndingCardState.primary
-                      : _EndingCardState.unlocked,
+                  isPrimary: finished && current.id == ending.id,
                   isHiddenIf: true,
                 ),
           ],
           lockedCards: [
             for (final ending in hiddenEndings)
-              if (!((finished && current.id == ending.id) ||
-                  isHiddenUnlocked(ending.id)))
+              if (!unlockedIds.contains(ending.id))
                 Builder(builder: (context) {
-                  final routeId = _routeIdForEnding(ending.id);
+                  final routeId = campusIfRouteIdForEnding(ending.id);
                   final progress = _ifEndingProgress(context, routeId);
                   final state = progress.active
                       ? _EndingCardState.progressing
@@ -237,10 +363,21 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
                   return _endingCard(
                     context,
                     '??? IF',
+                    endingId: ending.id,
                     state: state,
                     isHiddenIf: true,
                     clue: _endingClue(context, ending.id),
                     progress: progress,
+                    tapCount: totalUnlockedCount > 0
+                        ? (_lockedTapCounts[ending.id] ?? 0)
+                        : 0,
+                    onTap: onSelectEnding == null
+                        ? null
+                        : () => _handleLockedCardTap(
+                              context,
+                              ending.id,
+                              totalUnlockedCount: totalUnlockedCount,
+                            ),
                   );
                 }),
           ],
@@ -275,8 +412,6 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
         ],
       );
 
-  String _routeIdForEnding(String id) => campusIfRouteIdForEnding(id);
-
   Widget _endingSection({
     required List<Widget> unlockedStrips,
     required List<Widget> lockedCards,
@@ -297,12 +432,12 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
   Widget _unlockedEndingStrip(
     BuildContext context, {
     required RoguelikeEnding ending,
-    required _EndingCardState state,
+    required bool isPrimary,
     required bool isHiddenIf,
   }) =>
       _UnlockedEndingStrip(
         ending: ending,
-        state: state,
+        isPrimary: isPrimary,
         isHiddenIf: isHiddenIf,
         armed: _armedEndingId == ending.id,
         clue: _endingClue(context, ending.id),
@@ -561,247 +696,183 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
   Widget _endingCard(
     BuildContext context,
     String title, {
+    required String endingId,
     required _EndingCardState state,
     required bool isHiddenIf,
     String? clue,
     _EndingProgress? progress,
+    int tapCount = 0,
+    VoidCallback? onTap,
   }) {
     final tr = context.choose;
     final (
       Color bg,
       Color border,
       double borderWidth,
-      Color? topBar,
       IconData icon,
       Color iconColor,
       Color titleColor,
       Color progressColor,
       String statusLabel,
       Color statusInk,
-      Color? statusPillBg,
     ) = switch (state) {
-      _EndingCardState.primary => (
-          surfaceCard,
-          (isHiddenIf ? _galleryIfViolet : _galleryForest)
-              .withValues(alpha: 0.55),
-          1.1,
-          isHiddenIf ? _galleryIfViolet : _galleryForest,
-          isHiddenIf ? Icons.auto_awesome_rounded : Icons.star_rounded,
-          isHiddenIf ? _galleryIfViolet : _galleryForest,
-          careerReportInk,
-          isHiddenIf ? const Color(0xff543b70) : careerReportForestDeep,
-          tr('Main', '本局主结局'),
-          isHiddenIf ? _galleryIfViolet : _galleryForest,
-          isHiddenIf ? surfacePanel : const Color(0xffebf3ee),
-        ),
-      _EndingCardState.unlocked => isHiddenIf
-          ? (
-              surfaceCard,
-              const Color(0xffc9b6de),
-              0.95,
-              _galleryIfViolet.withValues(alpha: 0.65),
-              Icons.auto_awesome_rounded,
-              _galleryIfViolet,
-              careerReportInk,
-              const Color(0xff543b70),
-              '',
-              _galleryIfViolet,
-              null,
-            )
-          : (
-              surfaceCard,
-              const Color(0xffb4cdb9),
-              0.95,
-              _galleryForest.withValues(alpha: 0.65),
-              Icons.star_rounded,
-              _galleryForest,
-              careerReportInk,
-              careerReportForestDeep,
-              '',
-              _galleryForest,
-              null,
-            ),
       _EndingCardState.qualified => isHiddenIf
           ? (
               surfacePanel,
               const Color(0xffd0c0e2),
               0.9,
-              null,
               Icons.auto_awesome_outlined,
               _galleryIfViolet,
               careerReportInk,
               const Color(0xff5a3880),
               tr('Ready', '已达标'),
               _galleryIfViolet,
-              null,
             )
           : (
               surfacePanel,
               const Color(0xffb7cfbd),
               0.9,
-              null,
               Icons.star_outline_rounded,
               _galleryForest,
               careerReportInk,
               careerReportForestDeep,
               tr('Ready', '已达标'),
               _galleryForest,
-              null,
             ),
       _EndingCardState.progressing => isHiddenIf
           ? (
               _gallerySlateBg,
               const Color(0xffdcd0ea),
               0.85,
-              null,
               Icons.timelapse_rounded,
               _galleryIfViolet,
               careerReportInk,
               const Color(0xff634287),
               tr('In progress', '推进中'),
               _galleryIfViolet,
-              null,
             )
           : (
               _gallerySlateBg,
               _gallerySlateBorder,
               0.85,
-              null,
               Icons.timelapse_rounded,
               _gallerySlateInk,
               careerReportInk,
               _gallerySlateProgress,
               tr('In progress', '推进中'),
               _gallerySlateInk,
-              null,
             ),
       _EndingCardState.locked => (
           _galleryLockedBg,
           _galleryLockedBorder,
           0.8,
-          null,
           Icons.lock_outline_rounded,
           _galleryLockedIcon,
           _galleryLockedTitle,
           _galleryLockedMeta,
           '',
           _galleryLockedIcon,
-          null,
         ),
     };
 
     final isLocked = state == _EndingCardState.locked;
+    final effectiveBorder = tapCount > 0
+        ? (isHiddenIf ? _galleryIfViolet : _galleryForest).withValues(alpha: 0.72)
+        : border;
 
-    return Container(
-      constraints: const BoxConstraints(minHeight: 74),
-      decoration: BoxDecoration(
-        color: bg,
-        border: Border.all(color: border, width: borderWidth),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(11),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (topBar != null)
-              Container(
-                height: state == _EndingCardState.primary ? 2.2 : 1.6,
-                color: topBar,
-              ),
+    final cardContent = Padding(
+      padding: const EdgeInsets.all(10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: iconColor, size: 16),
+              if (statusLabel.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      statusLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: statusInk,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            title,
+            style: campusHeading.copyWith(
+              color: titleColor,
+              fontSize: 13,
+              height: 1.26,
+            ),
+          ),
+          if (progress != null)
             Padding(
-              padding: EdgeInsets.fromLTRB(
-                10,
-                topBar != null ? 8 : 10,
-                10,
-                10,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(icon, color: iconColor, size: 16),
-                      if (statusLabel.isNotEmpty) ...[
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: statusPillBg != null
-                                ? Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6.5,
-                                      vertical: 1.5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: statusPillBg,
-                                      borderRadius: BorderRadius.circular(5),
-                                      border: Border.all(
-                                        color: statusInk.withValues(alpha: 0.25),
-                                        width: 0.7,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      statusLabel,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: statusInk,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.2,
-                                      ),
-                                    ),
-                                  )
-                                : Text(
-                                    statusLabel,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: statusInk,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    title,
-                    style: campusHeading.copyWith(
-                      color: titleColor,
-                      fontSize: 13,
-                      height: 1.26,
-                    ),
-                  ),
-                  if (progress != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: _endingProgressRow(
-                        progress.segments,
-                        color: progressColor,
-                      ),
-                    ),
-                  if (clue != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 3),
-                      child: Text(
-                        clue,
-                        style: TextStyle(
-                          color: isLocked ? _galleryLockedMeta : careerReportMuted,
-                          fontSize: 10,
-                          height: 1.38,
-                        ),
-                      ),
-                    ),
-                ],
+              padding: const EdgeInsets.only(top: 4),
+              child: _endingProgressRow(
+                progress.segments,
+                color: progressColor,
               ),
             ),
-          ],
+          if (clue != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(
+                clue,
+                style: TextStyle(
+                  color: isLocked ? _galleryLockedMeta : careerReportMuted,
+                  fontSize: 10,
+                  height: 1.38,
+                ),
+              ),
+            ),
+          if (tapCount > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: Text(
+                context.choose(
+                  'Tap ${3 - tapCount}× more to peek ($tapCount/3)',
+                  '再点 ${3 - tapCount} 次确认查看（$tapCount/3）',
+                ),
+                style: TextStyle(
+                  color: isHiddenIf ? _galleryIfViolet : _galleryForest,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 74),
+      child: Material(
+        color: bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: effectiveBorder, width: borderWidth),
         ),
+        clipBehavior: Clip.antiAlias,
+        child: onTap != null
+            ? InkWell(
+                key: ValueKey('ending-card-locked-$endingId'),
+                onTap: onTap,
+                child: cardContent,
+              )
+            : cardContent,
       ),
     );
   }
@@ -861,7 +932,7 @@ typedef _EndingProgress = ({
 class _UnlockedEndingStrip extends StatelessWidget {
   const _UnlockedEndingStrip({
     required this.ending,
-    required this.state,
+    required this.isPrimary,
     required this.isHiddenIf,
     required this.armed,
     required this.clue,
@@ -869,7 +940,7 @@ class _UnlockedEndingStrip extends StatelessWidget {
   });
 
   final RoguelikeEnding ending;
-  final _EndingCardState state;
+  final bool isPrimary;
   final bool isHiddenIf;
   final bool armed;
   final String? clue;
@@ -878,7 +949,6 @@ class _UnlockedEndingStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.choose;
-    final isPrimary = state == _EndingCardState.primary;
     final title = tr(ending.titleEn, ending.titleZh);
 
     final (

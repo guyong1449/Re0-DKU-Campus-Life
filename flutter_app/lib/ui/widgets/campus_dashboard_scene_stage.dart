@@ -13,8 +13,8 @@ import 'campus_dashboard_scene_presentation.dart';
 import 'campus_dashboard_scene_settlement.dart' show campusHasEnvyRewind;
 import 'campus_dialogue_overlay.dart' show CampusDialogueOverlay;
 import 'campus_dialogue_settlement_view_data.dart';
-import 'campus_event_scene.dart'
-    show CampusLiveEventViewport, campusSceneResultMotionMilliseconds;
+import 'campus_continue_arrow.dart';
+import 'campus_event_scene.dart' show CampusLiveEventViewport;
 
 class CampusDashboardSceneStage {
   const CampusDashboardSceneStage({
@@ -22,9 +22,11 @@ class CampusDashboardSceneStage {
     required Future<CampusDialogueSettlement?> Function(DialogueChoice)
         applyChoice,
     required ValueGetter<bool> campusTabActive,
-    required bool Function(DialogueChoice) canAffordMealChoice,
+    required bool Function(DialogueChoice) canChoose,
+    required bool Function(CampusDashboardActiveScene) canContinueBlockedEvent,
     required CampusChoicePreview Function(DialogueChoice) choicePreview,
     required VoidCallback closeEvent,
+    required VoidCallback continueBlockedEvent,
     required this.context,
     required CampusDashboardEventPresentation Function(
             CampusDashboardActiveScene)
@@ -32,36 +34,37 @@ class CampusDashboardSceneStage {
     required Future<void> Function() quickSkipWeeklyClasses,
     VoidCallback? rewindExitEvent,
     required ValueGetter<CampusRun> run,
-    required void Function(VoidCallback) updateDashboard,
     required Future<bool> Function(String action, String itemId,
             {bool itemFeedback})
         shopAction,
   })  : _getAppearance = appearance,
         _applyChoice = applyChoice,
         _getCampusTabActive = campusTabActive,
-        _canAffordMealChoice = canAffordMealChoice,
+        _canChoose = canChoose,
+        _canContinueBlockedEvent = canContinueBlockedEvent,
         _choicePreview = choicePreview,
         _closeEvent = closeEvent,
+        _continueBlockedEvent = continueBlockedEvent,
         _eventPresentation = eventPresentation,
         _quickSkipWeeklyClasses = quickSkipWeeklyClasses,
         _rewindExitEvent = rewindExitEvent,
         _getRun = run,
-        _updateDashboard = updateDashboard,
         _shopAction = shopAction;
 
   final ValueGetter<CampusAppearance> _getAppearance;
   final Future<CampusDialogueSettlement?> Function(DialogueChoice) _applyChoice;
   final ValueGetter<bool> _getCampusTabActive;
-  final bool Function(DialogueChoice) _canAffordMealChoice;
+  final bool Function(DialogueChoice) _canChoose;
+  final bool Function(CampusDashboardActiveScene) _canContinueBlockedEvent;
   final CampusChoicePreview Function(DialogueChoice) _choicePreview;
   final VoidCallback _closeEvent;
+  final VoidCallback _continueBlockedEvent;
   final BuildContext context;
   final CampusDashboardEventPresentation Function(CampusDashboardActiveScene)
       _eventPresentation;
   final Future<void> Function() _quickSkipWeeklyClasses;
   final VoidCallback? _rewindExitEvent;
   final ValueGetter<CampusRun> _getRun;
-  final void Function(VoidCallback) _updateDashboard;
   final Future<bool> Function(String action, String itemId, {bool itemFeedback})
       _shopAction;
 
@@ -78,11 +81,7 @@ class CampusDashboardSceneStage {
     final sceneSpec = presentation.spec;
     final eventContact = presentation.contact;
     final resolvedNpc = presentation.style?.avoidingPlayerLook(_appearance.look);
-    final resultMotionPending = active.isSettled &&
-        !active.resultMotionFinished &&
-        campusSceneResultMotionMilliseconds(
-                sceneSpec, active.settlement?.choiceId) !=
-            null;
+    final blocked = _canContinueBlockedEvent(active);
     return SingleChildScrollView(
       key: const ValueKey('campus-active-event'),
       primary: false,
@@ -135,7 +134,8 @@ class CampusDashboardSceneStage {
                   color: seafoam,
                 ),
               ),
-            if (weekly == null &&
+            if (!blocked &&
+                weekly == null &&
                 !active.isWeeklyFestival &&
                 active.canSettle &&
                 _rewindExitEvent != null &&
@@ -161,7 +161,15 @@ class CampusDashboardSceneStage {
                 ),
               ),
           ]),
-          if (active.canLeavePurchase)
+          if (blocked)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: CampusContinueArrow(
+                key: const ValueKey('campus-continue-blocked-event'),
+                onPressed: active.canSettle ? _continueBlockedEvent : null,
+              ),
+            )
+          else if (active.canLeavePurchase)
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton(
@@ -216,12 +224,6 @@ class CampusDashboardSceneStage {
                         !scene.isSpecialStoryScene &&
                         !sceneSpec.isSolo,
                     occurrence: active.occurrence,
-                    onResultMotionEnd: () {
-                      if (context.mounted && resultMotionPending) {
-                        _updateDashboard(
-                            () => active.resultMotionFinished = true);
-                      }
-                    },
                     ),
                   ),
                 ],
@@ -239,15 +241,15 @@ class CampusDashboardSceneStage {
             title: context.choose(task.title.$1, task.title.$2),
             intro: context.choose(task.detail.$1, task.detail.$2),
             previewForChoice: _choicePreview,
-            canChoose: _canAffordMealChoice,
+            canChoose: _canChoose,
+            showChoices: !blocked,
             sparkSuppliesAvailable:
                 CampusSparkEngine.canRollSpark(active.actionId ?? ''),
             onUseItem: (id) =>
                 _shopAction('roguelikeUseItem', id, itemFeedback: false),
             onChoice: _applyChoice,
             settlement: active.settlement,
-            resultMotionPending: resultMotionPending,
-            onContinue: resultMotionPending ? null : _closeEvent,
+            onContinue: active.canClose ? _closeEvent : null,
           ),
         ],
       ),

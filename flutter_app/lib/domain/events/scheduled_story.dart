@@ -35,7 +35,10 @@ class ScheduledCampusStory extends CampusStoryEvent {
   @override
   String get sceneId => id;
   @override
-  (String, String) get speaker => role ?? ('', '');
+  (String, String) get speaker => switch (cast) {
+        CampusRoleStoryCast(name: final name?) => name,
+        _ => role ?? ('', ''),
+      };
   final (String, String)? role;
   final String? scene;
   final List<ApprovedCampusChoice> choices;
@@ -116,9 +119,11 @@ class ScheduledCampusStory extends CampusStoryEvent {
   String? facultyCourse(CampusRun run) {
     if (!faculty) return null;
     final courses = run.enrolledCourseIds;
-    return courses.isEmpty
-        ? majorPack(run.majorId).coreCourseIds.first
-        : courses[(run.totalWeekPlayed - 1) % courses.length];
+    if (courses.isNotEmpty) {
+      return courses[(run.totalWeekPlayed - 1) % courses.length];
+    }
+    final coreCourses = majorPack(run.majorId).coreCourseIds;
+    return coreCourses.isEmpty ? null : coreCourses.first;
   }
 
   int _energyDelta(CampusRun run, ApprovedCampusChoice spec) {
@@ -145,7 +150,7 @@ class ScheduledCampusStory extends CampusStoryEvent {
         : (activeProf == null ? null : 'professor:${activeProf.$1}');
     final canonicalClassmateId = professorContactId == null &&
             roleCast is CampusRoleStoryCast &&
-            !roleCast.styleKey.startsWith('role:')
+            !isCampusSceneOnlyActorKey(roleCast.styleKey)
         ? () {
             final normalized =
                 campusRelationshipContactId(run, roleCast.styleKey);
@@ -160,7 +165,7 @@ class ScheduledCampusStory extends CampusStoryEvent {
         : (activeProf?.$2 ??
             (canonicalClassmateId != null
                 ? run.classmateName(canonicalClassmateId)
-                : role));
+                : this.speaker));
     final (copyEn, copyZh) = bodyFor(run);
     String resolveZh(String value) =>
         resolveCampusStoryNames(run, value, chinese: true);
@@ -168,8 +173,8 @@ class ScheduledCampusStory extends CampusStoryEvent {
     return DialogueScene(
       sceneId: id,
       contactId: contactId,
-      speakerNameEn: resolveEn(speaker?.$1 ?? ''),
-      speakerNameZh: resolveZh(speaker?.$2 ?? '').trim(),
+      speakerNameEn: resolveEn(speaker.$1),
+      speakerNameZh: resolveZh(speaker.$2).trim(),
       expressionTag: tags.contains(CampusContentTag.romanticDate)
           ? 'shy'
           : id.startsWith('outing:')
@@ -244,6 +249,10 @@ class ScheduledCampusStory extends CampusStoryEvent {
 }
 
 const _majorConferenceTopics = <String, (String, String)>{
+  'undecided': (
+    'how different disciplines frame the same campus question',
+    '不同学科怎样看待同一个校园问题'
+  ),
   'amcs': ('making numerical work reproducible', '怎么让数值实验可以复现'),
   'ds': ('how sampling changes a prediction', '抽样方式怎样改变预测结果'),
   'comp_design': ('how people navigate interactive spaces', '人在交互空间里怎么找方向'),

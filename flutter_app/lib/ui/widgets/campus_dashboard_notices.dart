@@ -3,8 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_achievement_engine.dart';
-import '../../domain/engine/campus_activity_tab_map.dart'
-    show CampusActivityTab, tabForQueuedEvent;
+import 'campus_activity_tab_presentation.dart';
 import '../../domain/engine/campus_social.dart'
     show campusFriendExtraEventContactId;
 import 'campus_event_contact.dart'
@@ -526,6 +525,7 @@ class CampusDashboardNotices {
     required CampusDashboardChromeSession chromeSession,
     required this.context,
     required ValueGetter<bool> courseSelectionRequired,
+    required VoidCallback returnHome,
     required ValueGetter<CampusRun> run,
     ValueGetter<CampusRun? Function()?>? readSettledRun,
     required VoidCallback scheduleWeeklyOpening,
@@ -534,14 +534,13 @@ class CampusDashboardNotices {
     required void Function(VoidCallback) updateDashboard,
     required CampusWeekNotices weekNotices,
     required CampusDashboardWeekSession weekSession,
-    ValueGetter<Future<bool> Function(CampusWeekRecapIdentity)?>?
-        acknowledgeRecap,
-    ValueGetter<Future<bool> Function()?>? weekendAcknowledge,
+    required Future<bool> Function(CampusWeekRecapIdentity) acknowledgeRecap,
   })  : _getActionSlot = actionSlot,
         _getActiveCampusSlot = activeCampusSlot,
         _getBusy = busy,
         _chromeSession = chromeSession,
         _getCourseSelectionRequired = courseSelectionRequired,
+        _returnHome = returnHome,
         _getRun = run,
         _getReadSettledRun = readSettledRun,
         _scheduleWeeklyOpening = scheduleWeeklyOpening,
@@ -550,8 +549,7 @@ class CampusDashboardNotices {
         _updateDashboard = updateDashboard,
         _weekNotices = weekNotices,
         _weekSession = weekSession,
-        _getAcknowledgeRecap = acknowledgeRecap,
-        _getWeekendAcknowledge = weekendAcknowledge;
+        _saveRecapAcknowledgement = acknowledgeRecap;
 
   final ValueGetter<int> _getActionSlot;
   final ValueGetter<String?>? _getActiveCampusSlot;
@@ -559,6 +557,7 @@ class CampusDashboardNotices {
   final CampusDashboardChromeSession _chromeSession;
   final BuildContext context;
   final ValueGetter<bool> _getCourseSelectionRequired;
+  final VoidCallback _returnHome;
   final ValueGetter<CampusRun> _getRun;
   final ValueGetter<CampusRun? Function()?>? _getReadSettledRun;
   final VoidCallback _scheduleWeeklyOpening;
@@ -567,9 +566,7 @@ class CampusDashboardNotices {
   final void Function(VoidCallback) _updateDashboard;
   final CampusWeekNotices _weekNotices;
   final CampusDashboardWeekSession _weekSession;
-  final ValueGetter<Future<bool> Function(CampusWeekRecapIdentity)?>?
-      _getAcknowledgeRecap;
-  final ValueGetter<Future<bool> Function()?>? _getWeekendAcknowledge;
+  final Future<bool> Function(CampusWeekRecapIdentity) _saveRecapAcknowledgement;
 
   int get _actionSlot => _getActionSlot();
   bool get _busy => _getBusy();
@@ -592,7 +589,8 @@ class CampusDashboardNotices {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!context.mounted ||
           _busy ||
-          run.roguelikeCounters['weekendShopPromptPending'] != 1) {
+          _pendingRecap == null ||
+          _settledRun?.roguelikeCounters['weekendShopPromptPending'] != 1) {
         _weekSession.weekendPromptScheduled = false;
         return;
       }
@@ -697,6 +695,7 @@ class CampusDashboardNotices {
 
       final acknowledged = await _acknowledgeRecap(recap);
       if (!context.mounted) return;
+      if (!acknowledged && _pendingRecap == recap) return;
       final currentRun = _settledRun;
       if (!acknowledged ||
           currentRun == null ||
@@ -772,14 +771,13 @@ class CampusDashboardNotices {
         context.isChinese,
       );
       final title = event.titleFor(run);
-      final tabId = tabForQueuedEvent(event);
 
       fresh.add((
         eventId: event.id,
         friendName: friendName,
         level: run.socialNetwork[friendId]?.level ?? 0,
         title: context.choose(title.$1, title.$2),
-        tabId: tabId,
+        tabId: event.activityTab,
       ));
     }
     if (fresh.isEmpty) return;
@@ -931,19 +929,10 @@ class CampusDashboardNotices {
     });
   }
 
-  String _friendEventTabLabel(BuildContext context, String tabId) =>
-      switch (tabId) {
-        CampusActivityTab.study => context.choose(CampusTerms.study, '学习'),
-        CampusActivityTab.research =>
-          context.choose(CampusTerms.research, '科研'),
-        CampusActivityTab.clubs => context.choose(CampusTerms.club, '社团'),
-        CampusActivityTab.work => context.choose(CampusTerms.work, '兼职'),
-        CampusActivityTab.social => context.choose('Social & Friends', '社交与朋友'),
-        CampusActivityTab.outings => context.choose('Outings', '出游'),
-        CampusActivityTab.food => context.choose('Food', '吃饭'),
-        CampusActivityTab.rest => context.choose('Rest', '休整'),
-        _ => context.choose('Campus', '校园'),
-      };
+  String _friendEventTabLabel(BuildContext context, String tabId) {
+    final tab = campusActivityTabPresentation(tabId);
+    return context.choose(tab.en, tab.zh);
+  }
 
   void _scheduleLatestRecap() {
     _updateDashboard(() => _weekSession.weekendPromptScheduled = false);
@@ -957,14 +946,7 @@ class CampusDashboardNotices {
           pendingCampusWeekRecap(current, _activeCampusSlot) != recap) {
         return false;
       }
-      final saveRequest = _getAcknowledgeRecap?.call()?.call(recap) ??
-          _getWeekendAcknowledge?.call()?.call();
-      if (saveRequest == null) {
-        CampusMetaHandler.acknowledge(
-            current, CampusAcknowledgement.weekendShop);
-        return true;
-      }
-      if (await saveRequest) return true;
+      if (await _saveRecapAcknowledgement(recap)) return true;
       if (!context.mounted || _pendingRecap != recap) return false;
       final retry = await showDialog<bool>(
         context: context,
@@ -980,7 +962,7 @@ class CampusDashboardNotices {
               TextButton(
                 key: const ValueKey('campus-weekend-save-dismiss'),
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: Text(context.choose('Close', '先关闭')),
+                child: Text(context.choose('Return home', '返回首页')),
               ),
               FilledButton(
                 key: const ValueKey('campus-weekend-save-retry'),
@@ -991,7 +973,10 @@ class CampusDashboardNotices {
           ),
         ),
       );
-      if (retry != true) break;
+      if (retry != true) {
+        if (context.mounted && _pendingRecap == recap) _returnHome();
+        return false;
+      }
     }
     return false;
   }

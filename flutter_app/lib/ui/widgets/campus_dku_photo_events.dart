@@ -41,13 +41,20 @@ extension _DkuReferencePhotoEvents on _EventPainter {
       final y = 116 + (i * 5) % 14.0;
       line(c, x, y, x + 13, y, const Color(0x668ebbc4), .85);
     }
-    const bursts = <(double, double, double, Color, Color, double)>[
+    final bursts = campus
+        ? const <(double, double, double, Color, Color, double)>[
+            (84.0, 66.0, .08, Color(0xffffe68a), Color(0xffffb357), 21.0),
+            (218.0, 60.0, .54, Color(0xffffc8d8), Color(0xfffff2bd), 23.0),
+          ]
+        : const <(double, double, double, Color, Color, double)>[
       (76.0, 68.0, .05, Color(0xffffe68a), Color(0xffffb357), 27.0),
       (158.0, 55.0, .36, Color(0xffff8473), Color(0xffffe18c), 31.0),
       (236.0, 72.0, .68, Color(0xffffed99), Color(0xffffc46b), 26.0),
       (118.0, 76.0, .52, Color(0xffffc8d8), Color(0xfffff2bd), 20.0),
       (202.0, 62.0, .19, Color(0xffb5ebff), Color(0xfffff3c7), 19.0),
     ];
+    final outerCount = campus ? 12 : 20;
+    final innerCount = campus ? 6 : 10;
     for (final (x, y, shift, tone, coreTone, maxR) in bursts) {
       final q = (p + shift) % 1;
       if (q < .16) {
@@ -64,7 +71,7 @@ extension _DkuReferencePhotoEvents on _EventPainter {
       final fade = (1 - bloom).clamp(0.0, 1.0);
       final alpha = (fade * 255).round();
       // Luminous sky halo cast by the firework burst.
-      final haloR = radius * 1.85;
+      final haloR = radius * (campus ? 1.4 : 1.85);
       c.drawCircle(
         Offset(x, y),
         haloR,
@@ -89,8 +96,8 @@ extension _DkuReferencePhotoEvents on _EventPainter {
             const Color(0xffffffff).withValues(alpha: flash * .95));
       }
       // Outer festive spark ring with luminous trails and hot white tips.
-      for (var n = 0; n < 20; n++) {
-        final a = n * math.pi / 10;
+      for (var n = 0; n < outerCount; n++) {
+        final a = n * (math.pi * 2 / outerCount);
         final length = radius * (n.isEven ? 1.0 : .78);
         final x1 = x + math.cos(a) * length;
         final y1 = y + math.sin(a) * length + 5.5 * bloom * bloom;
@@ -104,8 +111,8 @@ extension _DkuReferencePhotoEvents on _EventPainter {
         }
       }
       // Secondary inner peony ring for richer firework depth.
-      for (var n = 0; n < 10; n++) {
-        final a = n * math.pi / 5 + .18;
+      for (var n = 0; n < innerCount; n++) {
+        final a = n * (math.pi * 2 / innerCount) + .18;
         final length = radius * .48;
         final x1 = x + math.cos(a) * length;
         final y1 = y + math.sin(a) * length + 3.0 * bloom * bloom;

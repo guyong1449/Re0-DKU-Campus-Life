@@ -86,4 +86,4 @@ class CampusItemRarityBadge extends StatelessWidget {
 }
 
 Color campusItemFlatSurface(model.CampusItemRarity rarity) =>
-    Color.lerp(panelInk, campusItemRarityMist(rarity), .24)!;
+    Color.lerp(panelInk, campusItemRarityMist(rarity), .55)!;

@@ -8,6 +8,7 @@ import '../../domain/events/event_registry.dart';
 import '../../domain/models/campus_run.dart';
 import '../../domain/models/campus_task_card.dart';
 import '../campus_dashboard_action_option.dart';
+import '../campus_dashboard_nav_fx.dart';
 import '../campus_dashboard_session.dart';
 import '../language.dart';
 import '../theme.dart';
@@ -20,9 +21,8 @@ class CampusDashboardSceneEntry {
     required ValueGetter<bool> busy,
     required CampusDashboardChromeSession chromeSession,
     required this.context,
-    required ValueGetter<
-            Future<bool> Function(String, String, String, String, int)?>
-        discoverDispatch,
+    required Future<bool> Function(String, String, String, String, int)
+        discoverScene,
     required CampusDashboardOptions options,
     required void Function(CampusDashboardActionOption, {int? taskCardId})
         openFriendMeal,
@@ -35,7 +35,7 @@ class CampusDashboardSceneEntry {
     required CampusDashboardWeekSession weekSession,
   })  : _getBusy = busy,
         _chromeSession = chromeSession,
-        _getDiscoverDispatch = discoverDispatch,
+        _discoverScene = discoverScene,
         _options = options,
         _openFriendMeal = openFriendMeal,
         _readActiveCampusSlot = readActiveCampusSlot,
@@ -49,8 +49,8 @@ class CampusDashboardSceneEntry {
   final ValueGetter<bool> _getBusy;
   final CampusDashboardChromeSession _chromeSession;
   final BuildContext context;
-  final ValueGetter<Future<bool> Function(String, String, String, String, int)?>
-      _getDiscoverDispatch;
+  final Future<bool> Function(String, String, String, String, int)
+      _discoverScene;
   final CampusDashboardOptions _options;
   final void Function(CampusDashboardActionOption, {int? taskCardId})
       _openFriendMeal;
@@ -63,8 +63,6 @@ class CampusDashboardSceneEntry {
   final CampusDashboardWeekSession _weekSession;
 
   bool get _busy => _getBusy();
-  Future<bool> Function(String, String, String, String, int)?
-      get _discoverDispatch => _getDiscoverDispatch();
   CampusRun? Function()? get _readSettledRun => _getReadSettledRun();
   CampusRun get run => _getRun();
 
@@ -100,13 +98,18 @@ class CampusDashboardSceneEntry {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                       leading: Icon(meal.icon, color: const Color(0xffc38627)),
                       title: Text(meal.title, style: campusAction),
-                      subtitle: preview.price == 0 && preview.energy == 0
+                      subtitle: preview.price == 0 &&
+                              preview.energy == 0 &&
+                              run.money >= preview.requiredMoney
                           ? null
                           : Wrap(
                               spacing: 8,
                               runSpacing: 2,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
+                                if (run.money < preview.requiredMoney)
+                                  Text(campusActivityMoneyRequirement(
+                                      dialog, preview.requiredMoney)),
                                 if (preview.price > 0)
                                   Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -144,7 +147,7 @@ class CampusDashboardSceneEntry {
                                   ),
                               ],
                             ),
-                      enabled: run.money >= preview.price,
+                      enabled: run.money >= preview.requiredMoney,
                       onTap: () {
                         Navigator.of(dialog).pop();
                         startAction(meal, taskCardId: card.id);
@@ -174,8 +177,9 @@ class CampusDashboardSceneEntry {
     String? targetContactId,
   }) async {
     if (_busy || _weekSession.weekendPromptScheduled) return;
-    if (targetContactId == null && selected.isFriendMeal) {
-      _openFriendMeal(selected, taskCardId: taskCardId);
+    if (run.courseSelectionOpen) return;
+    if (selected.entryKind == CampusDashboardEntryKind.ifOpportunity &&
+        !campusIsAvailableIfScene(run, selected.sceneSource)) {
       return;
     }
     final sceneScope =
@@ -207,8 +211,8 @@ class CampusDashboardSceneEntry {
         usesRoommateDefault && target != null && !run.isCurrentRoommate(target.id)
             ? run.classmateName(run.activeRoommateId)
             : null;
-    final personalizedScene = target == null
-        ? campusPersonalizeGenericClassmateScene(run, rawScene)
+    final scene = target == null
+        ? rawScene
         : rawScene.withContact(
             target.id,
             targetEn!,
@@ -217,41 +221,44 @@ class CampusDashboardSceneEntry {
             replaceDefaultZh: roommateDefault?.$2,
             isWoman: run.contactIsWoman(target.id),
           );
+    final currentRun = _readSettledRun?.call() ?? run;
+    final requiredMoney =
+        campusActivityRequiredMoney(currentRun, selected, scene);
+    if (currentRun.money < requiredMoney) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(campusActivityMoneyRequirement(context, requiredMoney)),
+      ));
+      return;
+    }
+    if (targetContactId == null && selected.isFriendMeal) {
+      _openFriendMeal(selected, taskCardId: taskCardId);
+      return;
+    }
     final isPeerMealSocial = target == null &&
         selected.actionId == 'social' &&
         selected.sceneSource == 'peerMeal' &&
-        !personalizedScene.isIfScene &&
-        !personalizedScene.isMilestoneScene &&
-        !(personalizedScene.contactId?.startsWith('professor:') ?? false);
-    final scene = campusResolveSocialPeerFallback(
-      run,
-      personalizedScene,
-      isPeerMealSocial: isPeerMealSocial,
-    );
+        !scene.isSpecialStoryScene &&
+        !campusEventRegistry.byId.containsKey(scene.sceneId) &&
+        !(scene.contactId?.startsWith('professor:') ?? false);
     final approved = approvedCampusEventsById[scene.sceneId];
     final sceneKey = approved?.sceneKeyFor(run);
-    if (approved != null && sceneKey != null) {
-      if (run.roguelikeCounters['approvedOpenedWeek:${approved.id}'] !=
-          run.totalWeekPlayed) {
-        final persist = _discoverDispatch;
-        if (persist == null) {
-          recordApprovedCampusVisit(run, approved, selected.actionId, sceneKey);
-        } else {
-          _updateDashboard(() => _setBusy(true));
-          final bool saved;
-          try {
-            saved = await persist(selected.actionId, selected.sceneSource,
-                approved.id, sceneKey, sceneScope.week);
-          } catch (_) {
-            if (context.mounted) _updateDashboard(() => _setBusy(false));
-            rethrow;
-          }
-          if (!context.mounted) return;
-          if (!saved) {
-            _updateDashboard(() => _setBusy(false));
-            return;
-          }
-        }
+    if (approved != null &&
+        sceneKey != null &&
+        run.roguelikeCounters['approvedOpenedWeek:${approved.id}'] !=
+            run.totalWeekPlayed) {
+      _updateDashboard(() => _setBusy(true));
+      final bool saved;
+      try {
+        saved = await _discoverScene(selected.actionId, selected.sceneSource,
+            approved.id, sceneKey, sceneScope.week);
+      } catch (_) {
+        if (context.mounted) _updateDashboard(() => _setBusy(false));
+        rethrow;
+      }
+      if (!context.mounted) return;
+      if (!saved) {
+        _updateDashboard(() => _setBusy(false));
+        return;
       }
     }
     final visualSource = isPeerInviteSlot ? 'peerInvite' : selected.sceneSource;
@@ -271,7 +278,17 @@ class CampusDashboardSceneEntry {
                     : '${rawTitle.$2} · $targetZh'),
           );
     final seenRun = _readSettledRun?.call() ?? run;
+    if (sceneScope !=
+        campusDashboardSceneScope(seenRun,
+            slotId: _readActiveCampusSlot?.call())) {
+      _updateDashboard(() => _setBusy(false));
+      return;
+    }
     _updateDashboard(() {
+      if (_chromeSession.selectedTab != CampusTab.campus) {
+        _chromeSession.previousTabIndex = _chromeSession.selectedTab.index;
+        _chromeSession.selectedTab = CampusTab.campus;
+      }
       _chromeSession.armedOptionKey = null;
       _sceneSession.open(CampusDashboardActiveScene.action(
         scope: sceneScope,
@@ -286,18 +303,12 @@ class CampusDashboardSceneEntry {
           switch (selected.actionId) {
             'class' => 'academic',
             'research' => 'research',
-            'study' => 'academic',
             'social' ||
-            'friends' ||
             'meal' ||
-            'food' ||
             'rest' ||
             'life' ||
             'club' ||
-            'clubs' ||
-            'work' ||
-            'outings' ||
-            'special' =>
+            'work' =>
               'life',
             _ => CampusFallbackPolicy.failMissingConfig(
               'dashboard_scene_entry',

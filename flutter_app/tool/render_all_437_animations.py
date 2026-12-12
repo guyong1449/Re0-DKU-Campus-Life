@@ -51,6 +51,7 @@ import 'dart:ui' as ui;
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_fallback_policy.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_portrait_reactions.dart';
 import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
@@ -362,9 +363,18 @@ void main() {
       CampusNpcStyle? resolveExportNpc(CampusTask task, CampusSceneSpec spec) {
         if (spec.isSolo) return null;
         final roommateIsWoman = appDefault.look.isWoman;
-        if (spec.visualContactId case final visualId?) {
-          return campusPersonStyle(run, visualId,
+        final visualId = spec.visualContactId?.trim();
+        if (visualId != null && visualId.isNotEmpty) {
+          final contact =
+              campusContactById(run, visualId, fallbackName: spec.speaker);
+          return campusPersonStyle(run, contact.styleKey,
               roommateIsWoman: roommateIsWoman);
+        }
+        if (task.id.startsWith('if_')) {
+          CampusFallbackPolicy.failMissingConfig(
+            'export_npc',
+            'Non-solo IF scene "${task.id}" requires spec.visualContactId.',
+          );
         }
         final entry = campusEventRegistry.byId[task.id];
         if (entry != null) {
@@ -375,15 +385,6 @@ void main() {
             return campusPersonStyle(run, contact.styleKey,
                 roommateIsWoman: roommateIsWoman);
           }
-        }
-        if (task.id.startsWith('if_') && spec.speaker != null) {
-          try {
-            final contact = campusIfVisualContact(run, task.id, spec.speaker);
-            if (contact != null) {
-              return campusPersonStyle(run, contact.styleKey,
-                  roommateIsWoman: roommateIsWoman);
-            }
-          } catch (_) {}
         }
         final dialogue = campusRegularDialogueScene(task.id);
         if (dialogue != null) {

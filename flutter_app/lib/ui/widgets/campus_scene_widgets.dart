@@ -147,6 +147,7 @@ class _SceneDrawing extends StatefulWidget {
       this.previewInteraction,
       this.friendlyOpening = false,
       this.settingOnly = false,
+      this.previewLayers,
       required this.progress});
   final CampusTask task;
   final CampusAmbientCatCoat? catCoat;
@@ -164,6 +165,7 @@ class _SceneDrawing extends StatefulWidget {
   final CampusScenePreviewInteraction? previewInteraction;
   final bool friendlyOpening;
   final bool settingOnly;
+  final CampusScenePreviewLayers? previewLayers;
   final CampusNpcStyle? npc;
   final CampusCharacter? companion;
   final int? scoreChange;
@@ -263,6 +265,7 @@ class _SceneDrawingState extends State<_SceneDrawing> {
         widget.previewInteraction,
         widget.friendlyOpening,
         widget.settingOnly,
+        widget.previewLayers,
       ),
     );
   }

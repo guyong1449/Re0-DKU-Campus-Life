@@ -183,14 +183,6 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
     if (gear > 0) '道具与点燃 +$gear%',
     if (low > 0) '${CampusTerms.bounceBack} +$low%',
   ];
-  final multiplierParts = [
-    context.choose('Base ×', '基础 ×') +
-        CampusSparkEngine.sparkMultiplierLabel(sparkDetails.base),
-    for (final source in sparkDetails.sources.skip(1))
-      if (source.amount > 0)
-        '${context.choose(source.en, source.zh)} +'
-        '${CampusSparkEngine.sparkMultiplierLabel(source.amount)}',
-  ];
 
   Widget metricCard({
     required IconData icon,
@@ -385,12 +377,6 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
                     ),
                   ),
               ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              multiplierParts.join(' · '),
-              key: const ValueKey('campus-spark-help-multiplier-sources'),
-              style: const TextStyle(color: softInk, height: 1.4),
             ),
             const SizedBox(height: 10),
             Container(

@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_activity_tab_map.dart';
 import '../../domain/engine/campus_balance_config.dart';
-import '../../domain/engine/campus_copy_config.dart' show CampusTerms;
 import '../../domain/engine/campus_gameplay_action_rules.dart';
 import '../../domain/models/campus_run.dart';
 import '../campus_audio.dart';
 import '../campus_dashboard_action_option.dart';
 import '../language.dart';
 import '../theme.dart';
-import 'campus_stat_value.dart';
+import 'campus_activity_tab_presentation.dart';
 
 String normalizeCampusActivityAreaId(String areaId) => switch (areaId) {
       'meal' => CampusActivityTab.food,
@@ -182,77 +181,16 @@ class CampusDashboardActivityAreas {
     List<CampusDashboardActionOption> itemsFor(String id) =>
         tabOptions[id] ?? const <CampusDashboardActionOption>[];
 
-    final areas = <({
-      String id,
-      String label,
-      IconData icon,
-      Color color,
-      List<CampusDashboardActionOption> options,
-    })>[
-      (
-        id: CampusActivityTab.food,
-        label: context.choose('Food', '吃饭'),
-        icon: Icons.ramen_dining_outlined,
-        color: campusActionAccent(CampusActivityTab.food),
-        options: itemsFor(CampusActivityTab.food),
-      ),
-      (
-        id: CampusActivityTab.rest,
-        label: context.choose('Rest', '休整'),
-        icon: Icons.bedtime_outlined,
-        color: campusActionAccent(CampusActivityTab.rest),
-        options: itemsFor(CampusActivityTab.rest),
-      ),
-      (
-        id: CampusActivityTab.study,
-        label: context.choose(CampusTerms.study, '学习'),
-        icon: CampusStatMark.academic.icon,
-        color: campusActionAccent(CampusActivityTab.study),
-        options: itemsFor(CampusActivityTab.study),
-      ),
-      (
-        id: CampusActivityTab.research,
-        label: context.choose(CampusTerms.research, '科研'),
-        icon: CampusActionMark.research.icon,
-        color: campusActionAccent(CampusActivityTab.research),
-        options: itemsFor(CampusActivityTab.research),
-      ),
-      (
-        id: CampusActivityTab.social,
-        label: context.choose('Social & Friends', '社交与朋友'),
-        icon: CampusStatMark.social.icon,
-        color: campusActionAccent(CampusActivityTab.social),
-        options: itemsFor(CampusActivityTab.social),
-      ),
-      (
-        id: CampusActivityTab.clubs,
-        label: context.choose(CampusTerms.club, '社团'),
-        icon: Icons.groups_2_outlined,
-        color: actionClubAccent,
-        options: itemsFor(CampusActivityTab.clubs),
-      ),
-      (
-        id: CampusActivityTab.outings,
-        label: context.choose('Outings', '出游'),
-        icon: Icons.park_outlined,
-        color: campusActionAccent(CampusActivityTab.outings),
-        options: itemsFor(CampusActivityTab.outings),
-      ),
-      (
-        id: CampusActivityTab.work,
-        label: context.choose(CampusTerms.work, '兼职'),
-        icon: CampusStatMark.money.icon,
-        color: campusActionAccent(CampusActivityTab.work),
-        options: itemsFor(CampusActivityTab.work),
-      ),
-      (
-        id: CampusActivityTab.special,
-        label: context.choose('Special', '特殊'),
-        icon: Icons.auto_stories_outlined,
-        color: campusActionAccent(CampusActivityTab.special),
-        options: itemsFor(CampusActivityTab.special),
-      ),
-    ];
+    final areas = CampusActivityTab.all.map((id) {
+      final (:en, :zh, :icon) = campusActivityTabPresentation(id);
+      return (
+        id: id,
+        label: context.choose(en, zh),
+        icon: icon,
+        color: campusActionAccent(id),
+        options: itemsFor(id),
+      );
+    }).toList(growable: false);
 
     final normalizedSelected =
         normalizeCampusActivityAreaId(_selectedActivityArea);
@@ -459,9 +397,8 @@ class CampusDashboardActivityAreas {
     if (!isWeeklyCapped) {
       return (locked: false, label: null);
     }
-    final doneThisWeek = run.roguelikeCounters[
-            'weeklyEventDone:${option.actionId}:${option.sceneSource}'] ==
-        run.totalWeekPlayed;
+    final doneThisWeek = CampusActionRules.weeklyEventDone(
+        run, option.actionId, option.sceneSource);
     if (!doneThisWeek) {
       return (locked: false, label: null);
     }

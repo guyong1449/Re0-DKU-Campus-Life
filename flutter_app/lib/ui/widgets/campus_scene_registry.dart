@@ -172,7 +172,7 @@ final _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
 
 final campusSceneRegistry = _buildSceneRegistry();
 
-final _sceneBindingsById = _uniqueSceneBindings([
+final campusSceneBindingsById = _uniqueSceneBindings([
   campusSceneRegistry,
   campusEndingSpecs,
   campusEndingVariantSpecs,
@@ -298,7 +298,7 @@ CampusSceneSpec campusResolveDialogueScene(
 /// or stage variant switches to a different scene, authored drawers keyed by
 /// [sceneId] must not hijack rendering back to the base event.
 bool campusSpecMatchesAuthoredScene(String sceneId, CampusSceneSpec spec) {
-  final base = _sceneBindingsById[sceneId];
+  final base = campusSceneBindingsById[sceneId];
   if (base == null) return true;
   return base.setting == spec.setting &&
       base.activity == spec.activity &&
@@ -481,7 +481,7 @@ CampusSceneSpec _resolveScene(
       if (variantSpec != null) return variantSpec;
     }
   }
-  final named = _sceneBindingsById[id];
+  final named = campusSceneBindingsById[id];
   if (named != null) return named;
   final parts = id.split(':');
   final course = switch (parts) {

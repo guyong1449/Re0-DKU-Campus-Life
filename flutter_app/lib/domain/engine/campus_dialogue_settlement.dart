@@ -263,16 +263,7 @@ int applyDialogueChoice(
     if (risk?.outcome == DialogueRiskOutcome.miss) ...choice.riskMissStoryTags,
   };
   for (final tag in tags) {
-    if (tag == 'mem:started_stream') {
-      if (campusIsGalaxyListenerLocked(run)) continue;
-      run.addMemory(tag);
-      campusLockIfVariant(run, 'galaxy_railway', 'galaxy_stream');
-      continue;
-    }
-    if (tag == 'mem:listened_stream') {
-      if (campusIsGalaxyStreamerLocked(run)) continue;
-      run.addMemory(tag);
-      campusLockIfVariant(run, 'galaxy_railway', 'galaxy_listener');
+    if (tag == 'mem:started_stream' && campusIsGalaxyListenerLocked(run)) {
       continue;
     }
     run.addMemory(tag);
@@ -440,19 +431,6 @@ int applyDialogueChoice(
     }
   }
 
-  for (final offered in scene.choices) {
-    if (offered.choiceId.startsWith('if_stage1_hook:') &&
-        offered.choiceId != choice.choiceId) {
-      final skippedId = offered.riskIfRouteId ??
-          offered.advanceIfRouteId ??
-          _routeIdFromChoice(offered.choiceId);
-      if (skippedId != null) {
-        final marker = 'ifSkipped:$skippedId:${run.totalWeekPlayed}';
-        run.addMemory(marker);
-      }
-    }
-  }
-
   final explicitRouteId = choice.riskIfRouteId ?? choice.advanceIfRouteId;
   final routeId = explicitRouteId ?? _routeIdFromChoice(choice.choiceId);
   final route = routeId == null ? null : campusIfRoutesById[routeId];
@@ -475,6 +453,11 @@ int applyDialogueChoice(
     return appliedChoiceRecovery;
   }
   final progress = run.ifProgress[route.id] ?? IfRouteProgress();
+
+  if (choice.choiceId.startsWith('if_stage1_skip:')) {
+    run.addMemory('ifSkipped:${route.id}:${run.totalWeekPlayed}');
+    return appliedChoiceRecovery;
+  }
 
   if (choice.choiceId.startsWith('if_stage3_decline:')) {
     run.ifProgress[route.id] = IfRouteProgress(
@@ -528,10 +511,6 @@ int applyDialogueChoice(
       progress.stage == 0 &&
       !campusHasConflictingIfRoute(run, route.id)) {
     run.ifProgress[route.id] = IfRouteProgress(stage: 1);
-    final variant = campusResolveIfVariant(run, route.id);
-    if (variant != null) {
-      campusLockIfVariant(run, route.id, variant);
-    }
     _applyIfReward(run, route, 1, sparkMultiplier, sparkContext);
   }
   return appliedChoiceRecovery;

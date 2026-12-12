@@ -464,7 +464,11 @@ int campusCastHash(String text) {
 CampusNpcStyle campusPersonStyle(CampusRun? run, String key,
         {bool? roommateIsWoman}) =>
     CampusNpcStyle.fromProfile(
-      resolveCampusActorProfile(run, key, roommateIsWoman: roommateIsWoman),
+      resolveCampusActorProfile(
+        run,
+        key == 'roommate' && run != null ? run.activeRoommateId : key,
+        roommateIsWoman: roommateIsWoman,
+      ),
     );
 
 CampusNpcStyle campusSceneNpc(CampusRun? run, CampusTask task,

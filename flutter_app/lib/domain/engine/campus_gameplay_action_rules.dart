@@ -11,6 +11,13 @@ import 'campus_weekly_class.dart';
 import 'major_catalog.dart';
 
 abstract final class CampusActionRules {
+  static String weeklyEventDoneKey(String actionId, String sceneSource) =>
+      'weeklyEventDone:$actionId:$sceneSource';
+
+  static bool weeklyEventDone(CampusRun run, String actionId, String source) =>
+      run.roguelikeCounters[weeklyEventDoneKey(actionId, source)] ==
+      run.totalWeekPlayed;
+
   /// Returns whether [choice] under [actionId] should settle only its own
   /// authored effects—skipping base action payouts, action counters, Spark
   /// rolls, task board completions, and drops.
@@ -158,7 +165,7 @@ abstract final class CampusActionRules {
       'class' =>
         (heavyActionEnergyCost * classWorkloadEnergyMultiplier(run)).round(),
       'research' || 'work' => heavyActionEnergyCost,
-      'social' || 'friends' || 'club' || 'meal' || 'life' =>
+      'social' || 'club' || 'meal' || 'life' =>
         lightActionEnergyCost,
       _ => CampusFallbackPolicy.failMissingConfig(
           'actionRules.energyCost',
@@ -231,7 +238,6 @@ abstract final class CampusActionRules {
     final restRecoveryBonus = plan?.restRecoveryBonus ?? 0;
     final weekendRecoveryBonus = trait.weekendRecoveryBonus;
     final energyMax = trait.energyMax;
-    final activeIfStage2Chance = plan?.activeIfStage2Chance;
 
     return RoguelikeModifierProfile(
       academicMultiplier: academicMultiplier,
@@ -243,7 +249,6 @@ abstract final class CampusActionRules {
       restRecoveryBonus: restRecoveryBonus,
       weekendRecoveryBonus: weekendRecoveryBonus,
       energyMax: energyMax,
-      activeIfStage2Chance: activeIfStage2Chance,
     );
   }
 

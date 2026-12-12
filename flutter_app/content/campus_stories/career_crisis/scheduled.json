@@ -13,12 +13,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:outing:xjtluCup:teammate"
+      "styleKey": "role:outing:xjtluCup:teammate",
+      "name": [
+        "Teammate",
+        "校队队友"
+      ]
     },
-    "role": [
-      "Teammate",
-      "校队队友"
-    ],
     "scene": "outing:xjtluCup",
     "choices": [
       {
@@ -95,12 +95,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:acad:algoRelay:contest-teammate"
+      "styleKey": "role:acad:algoRelay:contest-teammate",
+      "name": [
+        "Contest teammate",
+        "竞赛队友"
+      ]
     },
-    "role": [
-      "Contest teammate",
-      "竞赛队友"
-    ],
     "scene": "algoRelay",
     "choices": [
       {
@@ -176,12 +176,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:acad:mathModel:modelling-teammate"
+      "styleKey": "role:acad:mathModel:modelling-teammate",
+      "name": [
+        "Modeling teammate",
+        "数模队友"
+      ]
     },
-    "role": [
-      "Modeling teammate",
-      "数模队友"
-    ],
     "scene": "mathModel",
     "choices": [
       {

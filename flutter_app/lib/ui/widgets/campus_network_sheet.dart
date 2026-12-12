@@ -14,6 +14,7 @@ import '../theme.dart';
 import 'campus_event_scene.dart';
 import 'campus_event_contact.dart';
 import 'campus_character_studio.dart';
+import 'campus_network_clear_dialog.dart';
 import 'campus_relationship_panel.dart' show PeerRelationshipChoice;
 import 'campus_role_badge.dart';
 
@@ -174,39 +175,45 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
           final planned = planProfessorPackMapping(run, items);
           return AlertDialog(
             title: Text(context.choose('Map Professors from Pack', '按专业包映射教授')),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                DropdownButtonFormField<String>(
-                  key: const ValueKey('campus-map-pack-dropdown'),
-                  value: selectedPack,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: context.choose('Portrait Pack', '选择专业包 / 角色包'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DropdownButtonFormField<String>(
+                    key: const ValueKey('campus-map-pack-dropdown'),
+                    value: selectedPack,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: context.choose('Portrait Pack', '选择专业包 / 角色包'),
+                    ),
+                    items: [
+                      for (final entry in packs.entries)
+                        DropdownMenuItem(
+                          value: entry.key,
+                          child: Text(
+                            '${entry.key} (${entry.value.length})',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setDialogState(() => selectedPack = value);
+                      }
+                    },
                   ),
-                  items: [
-                    for (final entry in packs.entries)
-                      DropdownMenuItem(
-                        value: entry.key,
-                        child: Text('${entry.key} (${entry.value.length})'),
-                      ),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) {
-                      setDialogState(() => selectedPack = value);
-                    }
-                  },
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  context.choose(
-                    'Will map ${planned.length} professor slot(s) in this run (name & chibi sprite only; portraits and role badges stay unchanged).',
-                    '将把该包中的姓名与小人外观映射到当前存档的 ${planned.length} 位教授槽位（不覆盖立绘与原有简洁身份标签，立绘可按需单独替换）。',
+                  const SizedBox(height: 12),
+                  Text(
+                    context.choose(
+                      'Will map ${planned.length} professor slot(s) in this run (name & chibi sprite only; portraits and role badges stay unchanged).',
+                      '将把该包中的姓名与小人外观映射到当前存档的 ${planned.length} 位教授槽位（不覆盖立绘与原有简洁身份标签，立绘可按需单独替换）。',
+                    ),
+                    style: const TextStyle(fontSize: 12.5, color: softInk),
                   ),
-                  style: const TextStyle(fontSize: 12.5, color: softInk),
-                ),
-              ],
+                ],
+              ),
             ),
             actions: [
               TextButton(
@@ -248,77 +255,206 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
     await _socialAction('batchMapProfessors', {'mappings': mappings});
   }
 
-  Future<void> _confirmClearAllContacts() async {
+  bool _isNamedClassmate(String id) =>
+      campusRecurringContacts.containsKey(id) ||
+      run.isCurrentRoommate(id) ||
+      CampusClassmateRoster.isDynamicRoommateSlot(id) ||
+      campusPeers.containsKey(id) ||
+      id == 'crush' ||
+      id.startsWith('crush_') ||
+      run.crushIds.contains(id);
+
+  String _displayContactName(
+    BuildContext context,
+    String id,
+    RelationshipCopy fallbackName,
+  ) {
+    final person = run.person(id);
+    if (person.isCustomName || person.isProfessor) {
+      return person.displayName(chinese: context.isChinese);
+    }
+    return campusContactDisplayName(fallbackName, context.isChinese);
+  }
+
+  int _peerScore(String id) {
+    final hist = run.studentHistory[id] ?? const [];
+    final histAffinity = hist.fold<int>(0, (s, e) => s + e.affinity);
+    final nodePoints = run.socialNetwork[id]?.familiarityPoints ?? 0;
+    return histAffinity > nodePoints ? histAffinity : nodePoints;
+  }
+
+  List<String> _sortedMetClassmateIds() {
+    final metPeerIds = <String>{
+      for (final id in {
+        ...run.studentHistory.keys.where(_isNamedClassmate),
+        ...campusRecurringContacts.keys,
+        run.activeRoommateId,
+        ...run.roommateBySession.values,
+        ...campusPeers.keys,
+        ...run.crushIds,
+      })
+        if (run.hasMetClassmate(id)) id,
+    };
+    return metPeerIds.toList()
+      ..sort((a, b) {
+        final scoreDiff = _peerScore(b).compareTo(_peerScore(a));
+        if (scoreDiff != 0) return scoreDiff;
+        final lenA = (run.studentHistory[a] ?? const []).length;
+        final lenB = (run.studentHistory[b] ?? const []).length;
+        return lenB.compareTo(lenA);
+      });
+  }
+
+  List<MapEntry<String, ({RelationshipCopy name, Set<String> courses})>>
+      _sortedKnownInstructors() {
+    final instructors = run.knownProfessors();
+    return instructors.entries.toList()
+      ..sort((a, b) {
+        final aMentor = run.isResearchMentor(a.key);
+        final bMentor = run.isResearchMentor(b.key);
+        if (aMentor != bMentor) return aMentor ? -1 : 1;
+        return 0;
+      });
+  }
+
+  String _customizationSummary(BuildContext context, CampusPerson person) {
+    final parts = <String>[
+      if (person.isCustomName) context.choose('Name', '名字'),
+      if (person.customRole != null) context.choose('Role', '身份'),
+      if (person.genderOverride != null) context.choose('Gender', '性别'),
+      if (person.customLook != null ||
+          (person.customSprite != null && !person.customSprite!.isEmpty))
+        context.choose('Chibi', '小人'),
+      if (person.customPortrait != null && person.customPortrait!.isValid)
+        context.choose('Portrait', '立绘'),
+    ];
+    return parts.join(' · ');
+  }
+
+  List<CampusClearableContact> _collectClearableContacts(
+    BuildContext context,
+  ) {
+    final registry = CampusPersonRegistry(run);
+    final classmates = <CampusClearableContact>[];
+    final seenClassmateIds = <String>{};
+
+    void addClassmate(CampusPerson? person) {
+      if (person == null ||
+          !person.hasCustomizations ||
+          !seenClassmateIds.add(person.id)) {
+        return;
+      }
+      final fallbackName = campusPeers[person.id]?.name ??
+          campusRecurringContacts[person.id] ??
+          run.classmateName(person.id);
+      classmates.add(
+        CampusClearableContact(
+          id: person.id,
+          displayName: _displayContactName(context, person.id, fallbackName),
+          isProfessor: false,
+          summary: _customizationSummary(context, person),
+          bond: CampusBond.friendship,
+          npcStyle: campusPersonStyle(run, person.styleKey),
+          character: campusPeerCharacter(person.id),
+        ),
+      );
+    }
+
+    for (final id in _sortedMetClassmateIds()) {
+      addClassmate(registry.byId(id));
+    }
+    for (final person in registry.allClassmates()) {
+      addClassmate(person);
+    }
+
+    final professors = <CampusClearableContact>[];
+    final seenProfIds = <String>{};
+    for (final entry in _sortedKnownInstructors()) {
+      final profId = 'professor:${entry.key}';
+      final person = registry.byId(profId);
+      if (person == null ||
+          !person.hasCustomizations ||
+          !seenProfIds.add(person.id)) {
+        continue;
+      }
+      professors.add(
+        CampusClearableContact(
+          id: person.id,
+          displayName: _displayContactName(context, profId, entry.value.name),
+          isProfessor: true,
+          summary: _customizationSummary(context, person),
+          bond: CampusBond.mentor,
+          npcStyle: campusPersonStyle(run, profId),
+        ),
+      );
+    }
+
+    return _showProfessors
+        ? [...professors, ...classmates]
+        : [...classmates, ...professors];
+  }
+
+  Future<void> _openSelectiveClearDialog() async {
     if (_savingRelationship || widget.onSocialAction == null) return;
     CampusAudio.playSoftTap();
-    var alsoClearLibrary = false;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(
-            context.choose('Clear All Contact Customizations', '删除所有联系人相关自定义'),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.choose(
-                  'Reset every classmate and professor in this save back to their default name, title, look, gender, chibi, and portrait?',
-                  '确定清除当前存档中所有同学与教授的自定义（姓名、头衔、外观、性别、小人与立绘）并恢复默认吗？',
-                ),
+    final library = await CampusCustomPortraitService.loadPortraitLibrary();
+    if (!mounted) return;
+    final targets = _collectClearableContacts(context);
+    if (targets.isEmpty && library.isEmpty) {
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              context.choose(
+                'No custom edits to clear',
+                '暂无可删除的自定义内容',
               ),
-              const SizedBox(height: 8),
-              CheckboxListTile(
-                key: const ValueKey('campus-clear-all-also-library'),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: Text(
-                  context.choose(
-                    'Also clear Portrait Library',
-                    '同时清空立绘图库',
-                  ),
-                  style: const TextStyle(fontSize: 13.5),
-                ),
-                value: alsoClearLibrary,
-                onChanged: (v) =>
-                    setDialogState(() => alsoClearLibrary = v ?? false),
-              ),
-            ],
+            ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(context.choose('Cancel', '取消')),
-            ),
-            FilledButton(
-              key: const ValueKey('campus-clear-all-confirm'),
-              style: FilledButton.styleFrom(backgroundColor: alert),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(context.choose('Clear All', '确认清空')),
-            ),
-          ],
-        ),
-      ),
+        );
+      return;
+    }
+    final result = await showCampusSelectiveClearDialog(
+      context,
+      targets: targets,
+      initialScope: _showProfessors
+          ? CampusClearContactScope.professors
+          : CampusClearContactScope.classmates,
+      portraitLibraryCount: library.length,
     );
-    if (confirmed != true || !mounted) return;
-    await _socialAction('clearAllCampusContactCustomizations', const {});
-    if (alsoClearLibrary) {
+    if (result == null || !mounted) return;
+    if (result.contactIds.isNotEmpty) {
+      final ok = await _socialAction(
+        'clearSelectedCampusContactCustomizations',
+        {'contactIds': result.contactIds},
+      );
+      if (!ok || !mounted) return;
+    }
+    if (result.clearLibrary) {
       await CampusCustomPortraitService.clearPortraitLibrary();
     }
   }
 
-  Future<void> _socialAction(String action, Map<String, dynamic> args) async {
-    if (_savingRelationship || widget.onSocialAction == null) return;
+  Future<bool> _socialAction(String action, Map<String, dynamic> args) async {
+    if (_savingRelationship || widget.onSocialAction == null) return false;
     setState(() => _savingRelationship = true);
     try {
-      await widget.onSocialAction!(action, args);
+      return await widget.onSocialAction!(action, args);
     } finally {
       if (mounted) setState(() => _savingRelationship = false);
     }
   }
   final Set<String> _invitedIds = {};
+
+  @override
+  void didUpdateWidget(covariant CampusNetworkSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.run.seed != widget.run.seed ||
+        oldWidget.run.totalWeekPlayed != widget.run.totalWeekPlayed) {
+      _invitedIds.clear();
+    }
+  }
 
   CampusRun get run => widget.run;
   bool get embedded => widget.embedded;
@@ -430,59 +566,15 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
 
   @override
   Widget build(BuildContext context) {
-    bool isNamedClassmate(String id) =>
-        campusRecurringContacts.containsKey(id) ||
-        campusPeers.containsKey(id) ||
-        id == 'crush' ||
-        id.startsWith('crush_') ||
-        run.crushIds.contains(id);
-    final metPeerIds = <String>{
-      for (final id in {
-        ...run.studentHistory.keys.where(isNamedClassmate),
-        ...campusRecurringContacts.keys,
-        ...campusPeers.keys,
-        ...run.crushIds,
-      })
-        if (run.hasMetClassmate(id)) id,
-    };
     final professorHistory = {
       for (final entry in run.studentHistory.entries)
         if (entry.key.startsWith('professor:') && entry.value.isNotEmpty)
           entry.key.substring('professor:'.length): entry.value,
     };
-    final instructors = run.knownProfessors();
-    final sortedInstructors = instructors.entries.toList()
-      ..sort((a, b) {
-        final aMentor = run.isResearchMentor(a.key);
-        final bMentor = run.isResearchMentor(b.key);
-        if (aMentor != bMentor) return aMentor ? -1 : 1;
-        return 0;
-      });
-    String displayContact(String id, RelationshipCopy name) {
-      final person = run.person(id);
-      if (person.isCustomName || person.isProfessor) {
-        return person.displayName(chinese: context.isChinese);
-      }
-      return campusContactDisplayName(name, context.isChinese);
-    }
-
-    int peerScore(String id) {
-      final hist = run.studentHistory[id] ?? const [];
-      final histAffinity = hist.fold<int>(0, (s, e) => s + e.affinity);
-      final nodePoints =
-          run.socialNetwork[id]?.familiarityPoints ??
-              0;
-      return histAffinity > nodePoints ? histAffinity : nodePoints;
-    }
-
-    final sortedPeerIds = metPeerIds.toList()
-      ..sort((a, b) {
-        final scoreDiff = peerScore(b).compareTo(peerScore(a));
-        if (scoreDiff != 0) return scoreDiff;
-        final lenA = (run.studentHistory[a] ?? const []).length;
-        final lenB = (run.studentHistory[b] ?? const []).length;
-        return lenB.compareTo(lenA);
-      });
+    final sortedInstructors = _sortedKnownInstructors();
+    String displayContact(String id, RelationshipCopy name) =>
+        _displayContactName(context, id, name);
+    final sortedPeerIds = _sortedMetClassmateIds();
 
     bool matchesTag(String id) {
       if (_classmateTag == 'all') return true;
@@ -490,14 +582,15 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
       final rel = campusPeerRelationship(run, id);
       final customRole = (person.customRole ?? '').toLowerCase();
       return switch (_classmateTag) {
-        'roommate' => id == 'roommate',
+        'roommate' => run.isCurrentRoommate(id),
         'club' => id == 'mentor_club' ||
             campusPeers.containsKey(id) ||
             customRole.contains('社') ||
             customRole.contains('club'),
         'dating' => rel == PeerRelationship.dating || person.isCrush,
-        'classmate' =>
-          id != 'roommate' && rel != PeerRelationship.dating && !person.isCrush,
+        'classmate' => !run.isCurrentRoommate(id) &&
+            rel != PeerRelationship.dating &&
+            !person.isCrush,
         _ => true,
       };
     }
@@ -638,18 +731,20 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
         for (final (idx, id) in filteredPeerIds.indexed)
           if (campusPeers[id]?.name ??
                   campusRecurringContacts[id] ??
-                  (isNamedClassmate(id) ? run.classmateName(id) : null) ??
+                  (_isNamedClassmate(id) ? run.classmateName(id) : null) ??
                   run.studentHistory[id]?.firstOrNull?.contact
               case final rawName?)
             Builder(builder: (context) {
               final safeName = campusPeers.containsKey(id) ||
                       campusRecurringContacts.containsKey(id) ||
+                      run.isCurrentRoommate(id) ||
+                      CampusClassmateRoster.isDynamicRoommateSlot(id) ||
                       id == 'crush' ||
                       id.startsWith('crush_')
                   ? run.classmateName(id)
                   : rawName.$1.trim().toLowerCase() ==
                           'student from another major'
-                      ? run.classmateName('roommate')
+                      ? run.classmateName(run.activeRoommateId)
                       : rawName;
               final displayName = displayContact(id, safeName);
               final profile = campusClassmateProfileFor(id);
@@ -662,7 +757,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                 PeerRelationship.dating => CampusRoleKind.dating,
                 PeerRelationship.friends => CampusRoleKind.friend,
                 _ when isCrush => CampusRoleKind.crush,
-                _ when id == 'roommate' => CampusRoleKind.roommate,
+                _ when run.isCurrentRoommate(id) => CampusRoleKind.roommate,
                 _ => CampusRoleKind.classmate,
               };
               final roleBadge = roleKind.defaultLabel;
@@ -749,14 +844,11 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
             alignment: Alignment.centerRight,
             child: OutlinedButton.icon(
               key: const ValueKey('campus-clear-all-contacts-classmates-btn'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: alert,
-                side: BorderSide(color: alert.withValues(alpha: 0.45)),
-              ),
-              onPressed: _savingRelationship ? null : _confirmClearAllContacts,
+              onPressed:
+                  _savingRelationship ? null : _openSelectiveClearDialog,
               icon: const Icon(Icons.delete_sweep_outlined, size: 16),
               label: Text(
-                context.choose('Clear All Contacts', '删除所有联系人相关'),
+                context.choose('Select to Clear', '自选删除'),
               ),
             ),
           ),
@@ -777,15 +869,11 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
               ),
               OutlinedButton.icon(
                 key: const ValueKey('campus-clear-all-contacts-btn'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: alert,
-                  side: BorderSide(color: alert.withValues(alpha: 0.45)),
-                ),
                 onPressed:
-                    _savingRelationship ? null : _confirmClearAllContacts,
+                    _savingRelationship ? null : _openSelectiveClearDialog,
                 icon: const Icon(Icons.delete_sweep_outlined, size: 16),
                 label: Text(
-                  context.choose('Clear All Contacts', '删除所有联系人相关'),
+                  context.choose('Select to Clear', '自选删除'),
                 ),
               ),
             ],

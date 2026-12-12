@@ -13,7 +13,8 @@ import '../language.dart';
 import '../../domain/models/campus_relationship.dart';
 
 import 'campus_actor_action_gestures.dart';
-import 'campus_character_fx_palette.dart' show drawCampusFxStar;
+import 'campus_character_fx_palette.dart'
+    show campusAppearanceFxTriad, drawCampusFxStar;
 import 'campus_npc_style.dart';
 import 'campus_scene_result.dart';
 import 'campus_scene_timeline.dart';
@@ -157,9 +158,19 @@ WeeklyClassBuff? _weeklyClassVisualChoice(String? id) {
   return null;
 }
 
-int? campusSceneResultMotionMilliseconds(CampusSceneSpec spec, String? choice) =>
+int? _sceneResultMotionMilliseconds(CampusSceneSpec spec, String? choice) =>
     spec.resultMotionMilliseconds ??
     (_weeklyClassVisualChoice(choice)?.isSkip == true ? 2250 : null);
+
+typedef CampusScenePreviewLayers = ({
+  CampusSetting backdropSetting,
+  bool foregroundOnly,
+  CampusSpriteExpression? playerFace,
+  CampusSpriteExpression? partnerFace,
+});
+
+bool campusSceneOwnsBackdrop(String id, CampusSceneSpec spec) =>
+    _resolveSceneDrawer(id, spec)?.$1 == _AuthoredBackdrop.venueSequence;
 
 class CampusLiveEventViewport extends StatelessWidget {
   const CampusLiveEventViewport({
@@ -182,10 +193,10 @@ class CampusLiveEventViewport extends StatelessWidget {
     this.friendlyOpening = false,
     this.occurrence = 1,
     this.orientationTravel,
-    this.onResultMotionEnd,
     this.playOnce = false,
     this.stopAtHighlight = 0.57,
     this.previewInteraction,
+    this.previewLayers,
   });
 
   final CampusTask task;
@@ -205,10 +216,10 @@ class CampusLiveEventViewport extends StatelessWidget {
   final String? variant;
   final CampusSceneSpec? spec;
   final double? orientationTravel;
-  final VoidCallback? onResultMotionEnd;
   final bool playOnce;
   final double stopAtHighlight;
   final CampusScenePreviewInteraction? previewInteraction;
+  final CampusScenePreviewLayers? previewLayers;
 
   bool get settled =>
       resultExpression != null || resultBeat != null || settledChoiceId != null;
@@ -218,6 +229,11 @@ class CampusLiveEventViewport extends StatelessWidget {
     final spec = this.spec ??
         campusSceneSpec(task,
             run: run, choiceId: settledChoiceId, variant: variant);
+    final catCoat =
+        previewLayers != null && spec.activity == CampusSceneActivity.catMeet
+            ? null
+            : campusAmbientCatCoat(
+                task.id, previewLayers?.backdropSetting ?? spec.setting, occurrence);
     final paired = !solo && !spec.isSolo;
     if (paired && requirePairedCast && npc == null && companion == null) {
       CampusFallbackPolicy.failMissingConfig('scene.cast', 'Missing resolved cast for campus scene ${task.id}');
@@ -261,8 +277,8 @@ class CampusLiveEventViewport extends StatelessWidget {
                         task: task,
                         appearance: appearance,
                         npc: hasPartner ? npc : null,
-                        catCoat: campusAmbientCatCoat(
-                            task.id, spec.setting, occurrence),
+                        catCoat: catCoat,
+                      previewLayers: previewLayers,
                         companion: hasPartner ? companion : null,
                         progress: progress,
                         ambientPhase: phase,
@@ -284,8 +300,8 @@ class CampusLiveEventViewport extends StatelessWidget {
                     task: task,
                     appearance: appearance,
                     npc: hasPartner ? npc : null,
-                    catCoat:
-                        campusAmbientCatCoat(task.id, spec.setting, occurrence),
+                    catCoat: catCoat,
+                      previewLayers: previewLayers,
                     companion: hasPartner ? companion : null,
                     progress: campusEntranceEnd +
                         .01 +
@@ -341,8 +357,8 @@ class CampusLiveEventViewport extends StatelessWidget {
                   task: task,
                   appearance: appearance,
                   npc: hasPartner ? npc : null,
-                  catCoat:
-                      campusAmbientCatCoat(task.id, spec.setting, occurrence),
+                  catCoat: catCoat,
+                      previewLayers: previewLayers,
                   companion: hasPartner ? companion : null,
                   progress: progress,
                   ambientPhase: phase,
@@ -366,11 +382,10 @@ class CampusLiveEventViewport extends StatelessWidget {
               final beat = resultBeat;
               if (!active) return draw();
               final choice = settledChoiceId;
-              final motionMs = campusSceneResultMotionMilliseconds(spec, choice);
+              final motionMs = _sceneResultMotionMilliseconds(spec, choice);
               return CampusSceneClock(
                 key: ValueKey(('scene-result-actor-motion', choice)),
                 duration: Duration(milliseconds: ((motionMs ?? 760) / speed).round()),
-                onEnd: motionMs == null ? null : onResultMotionEnd,
                 builder: (p) =>
                     draw(beat == null ? null : _actorReactionFor(beat, p), p),
               );

@@ -119,7 +119,8 @@ class CampusDashboardRecoveryPanel {
             _ => null,
           };
     final key = isRest ? 'rest' : 'meal-${option.sceneSource}';
-    final insufficientFunds = run.money < price;
+    final requiredMoney = isRest ? 0 : _options.requiredMealMoney(option);
+    final insufficientFunds = run.money < requiredMoney;
     final weeklyLocked = !isRest &&
         option.sceneSource == 'peerMeal' &&
         run.roguelikeCounters['weeklyEventDone:meal:peerMeal'] ==
@@ -313,7 +314,7 @@ class CampusDashboardRecoveryPanel {
                                       child: Text(option.title,
                                           style: campusAction),
                                     ),
-                                    if (weeklyLocked) ...[
+                                    if (weeklyLocked || insufficientFunds) ...[
                                       const SizedBox(width: 8),
                                       CampusTag(
                                         style: CampusTagStyle.fromColors(
@@ -331,8 +332,11 @@ class CampusDashboardRecoveryPanel {
                                                 color: softInk),
                                             const SizedBox(width: 3),
                                             Text(
-                                              context.choose(
-                                                  'Done this week', '本周已约'),
+                                              weeklyLocked
+                                                  ? context.choose(
+                                                      'Done this week', '本周已约')
+                                                  : campusActivityMoneyRequirement(
+                                                      context, requiredMoney),
                                               style: const TextStyle(
                                                 color: softInk,
                                                 fontSize: 10.5,

@@ -40,7 +40,6 @@ class RoguelikeModifierProfile {
     this.restRecoveryBonus = 0,
     this.weekendRecoveryBonus = 0,
     this.energyMax = 100,
-    this.activeIfStage2Chance,
   });
 
   final double academicMultiplier;
@@ -52,7 +51,6 @@ class RoguelikeModifierProfile {
   final int restRecoveryBonus;
   final int weekendRecoveryBonus;
   final int energyMax;
-  final double? activeIfStage2Chance;
 }
 
 typedef CampusActionMetrics = ({
@@ -155,7 +153,8 @@ class CampusActionSettlement {
     this.meal = CampusRecoveryMeal.other,
     this.approvedChoiceApplied = false,
     this.choiceOnlyRewards = false,
-    this.skipTaskBoard = false,
+    this.ifScene = false,
+    this.storyProgressOnly = false,
     this.energyBeforeChoice,
     this.actionEnergyCost,
     this.statsBeforeChoice,
@@ -168,7 +167,8 @@ class CampusActionSettlement {
   final bool approvedChoiceApplied;
   // Authored transactions use the selected choice, not wages, tasks, or drops.
   final bool choiceOnlyRewards;
-  final bool skipTaskBoard;
+  final bool ifScene;
+  final bool storyProgressOnly;
   final int? energyBeforeChoice;
   final int? actionEnergyCost;
   final RoguelikeStats? statsBeforeChoice;

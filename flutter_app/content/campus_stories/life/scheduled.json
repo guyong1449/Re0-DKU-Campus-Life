@@ -92,12 +92,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:festival:halloweenPumpkin:club-friend"
+      "styleKey": "role:festival:halloweenPumpkin:club-friend",
+      "name": [
+        "Club friend",
+        "社团朋友"
+      ]
     },
-    "role": [
-      "Club friend",
-      "社团朋友"
-    ],
     "scene": "pumpkinCarve",
     "choices": [
       {
@@ -173,12 +173,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:festival:thanksgivingKitchen:meal-friend"
+      "styleKey": "role:festival:thanksgivingKitchen:meal-friend",
+      "name": [
+        "Friend",
+        "朋友"
+      ]
     },
-    "role": [
-      "Friend",
-      "朋友"
-    ],
     "scene": "thanksKitchen",
     "choices": [
       {
@@ -327,8 +327,8 @@
       "寒假收尾返校"
     ],
     "opening": [
-      "You wheel your suitcase into the dorm. The sticky notes from before break are still on your desk, and the new term’s timetable is already up.",
-      "拖着行李箱推开宿舍门，书桌角还贴着放假前留的便签，新学期课表已经挂出来了。"
+      "You wheel your suitcase into the dorm. The new term’s timetable is already up.",
+      "你拖着行李箱回到宿舍，新学期的课表已经挂出来了。"
     ],
     "cast": {
       "kind": "solo"
@@ -557,12 +557,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:outing:parcelKit:clubmate"
+      "styleKey": "role:outing:parcelKit:clubmate",
+      "name": [
+        "Club member",
+        "社团同学"
+      ]
     },
-    "role": [
-      "Club member",
-      "社团同学"
-    ],
     "scene": "parcelKit",
     "choices": [
       {

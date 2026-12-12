@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../domain/engine/campus_activity_tab_map.dart'
-    show parseIfRouteSceneSource;
+import '../../domain/engine/campus_action_coordinator.dart';
 import '../../domain/engine/campus_catalog_content.dart' show CampusCopy;
 import '../../domain/engine/campus_dialogue_engine.dart';
-import '../../domain/engine/campus_fallback_policy.dart';
 import '../../domain/engine/campus_gameplay_models.dart'
     show CampusRecoveryMeal;
 import '../../domain/engine/campus_stat_preview.dart';
@@ -17,12 +15,22 @@ import '../../domain/models/campus_run.dart';
 import '../campus_dashboard_action_option.dart';
 import '../language.dart';
 import '../theme.dart';
+import 'campus_activity_tab_presentation.dart';
 import 'campus_event_contact.dart';
-import 'campus_stat_value.dart';
 import '../../domain/engine/campus_gameplay_action_rules.dart';
 
 String campusActionCopy(BuildContext context, CampusCopy copy) =>
     context.choose(copy.$1, copy.$2);
+
+String campusActivityMoneyRequirement(BuildContext context, int amount) =>
+    context.choose('Needs ¥$amount', '需 ¥$amount');
+
+int campusActivityRequiredMoney(
+        CampusRun run, CampusDashboardActionOption option, DialogueScene scene) =>
+    CampusActionCoordinator.minimumMoneyForScene(run, scene,
+        actionId: option.actionId,
+        sceneSource: option.sceneSource,
+        actorContactId: campusEventContact(run, scene)?.id);
 
 class CampusDashboardOptions {
   const CampusDashboardOptions({
@@ -179,9 +187,8 @@ class CampusDashboardOptions {
     ];
     final ready = <CampusDashboardActionOption>[];
 
-    // Surface all currently eligible IF route opportunities (Stage 3 > 2 > 1)
-    // deterministically with explicit `if_route:<routeId>:<stage>` sources.
-    for (final entry in eligibleIfOpportunitiesForRun(run)) {
+    // Keep completed IF cards visible with their original stage and source.
+    for (final entry in visibleIfOpportunitiesForRun(run)) {
       final scene = switch (entry.stage) {
         3 =>
           entry.route.stage3SceneFor(run, showHintTag: run.endingHintsEnabled),
@@ -211,7 +218,6 @@ class CampusDashboardOptions {
       final scene = _resolveDialogue(
         candidate,
         CampusDashboardEntryKind.milestone,
-        includeStageOne: false,
       );
       if (!scene.isMilestoneScene) continue;
       ready.add((
@@ -238,12 +244,9 @@ class CampusDashboardOptions {
     void Function(CampusStoryEffect effect)? onStoryEffect,
   }) {
     final kind = option.entryKind;
-    final isIf = kind == CampusDashboardEntryKind.ifOpportunity;
     return _resolveDialogue(
       option,
       kind,
-      forceIfOpportunity: isIf,
-      includeStageOne: isIf,
       allowApproved: allowApproved,
       onStoryEffect: onStoryEffect,
     );
@@ -252,8 +255,6 @@ class CampusDashboardOptions {
   DialogueScene _resolveDialogue(
     CampusDashboardActionOption option,
     CampusDashboardEntryKind kind, {
-    bool forceIfOpportunity = false,
-    required bool includeStageOne,
     bool allowApproved = true,
     void Function(CampusStoryEffect effect)? onStoryEffect,
   }) {
@@ -267,19 +268,13 @@ class CampusDashboardOptions {
       }
       return story.dialogueFor(previewRun);
     }
-    if (kind == CampusDashboardEntryKind.ifOpportunity) {
-      parseIfRouteSceneSource(option.sceneSource);
-    }
     final ordinary = kind == CampusDashboardEntryKind.ordinary;
     return resolvePostAnimationDialogue(
       previewRun,
       option.actionId,
       sceneSource: option.sceneSource,
-      forceIfOpportunity: forceIfOpportunity,
       suppressStoryMilestone: ordinary,
-      includeIfRoutes: kind == CampusDashboardEntryKind.ifOpportunity,
       includeMilestones: kind == CampusDashboardEntryKind.milestone,
-      includeStageOne: includeStageOne,
       onStoryEffect: onStoryEffect,
       allowApproved: allowApproved &&
           ordinary &&
@@ -292,10 +287,23 @@ class CampusDashboardOptions {
       socialActions(context)
           .where((option) => option.sceneSource != 'dateMeet');
 
-  ({int price, int energy}) mealPreview(CampusDashboardActionOption option) {
+  int requiredMealMoney(CampusDashboardActionOption option) =>
+      campusActivityRequiredMoney(run, option, resolveOptionScene(option));
+
+  String? invitedActivityMoneyLock(CampusDashboardActionOption option) {
+    final requiredMoney = campusActivityRequiredMoney(
+        run, option, resolveOptionScene(option, allowApproved: false));
+    return run.money < requiredMoney
+        ? campusActivityMoneyRequirement(context, requiredMoney)
+        : null;
+  }
+
+  ({int price, int energy, int requiredMoney}) mealPreview(
+      CampusDashboardActionOption option) {
     final price = _mealPrice(option.actionId, option.sceneSource);
     return (
       price: price,
+      requiredMoney: requiredMealMoney(option),
       energy: price > 0
           ? _mealRecoveryPreview
           : -CampusActionRules.actionEnergyCost(run, option.actionId,
@@ -311,29 +319,9 @@ class CampusDashboardOptions {
         actionId: extra.actionId,
         title: campusActionCopy(context, extra.titleFor(run)),
         detail: campusActionCopy(context, extra.introFor(run)),
-        icon: extra.sceneSource == 'dormCoop'
-            ? Icons.sports_esports_outlined
-            : switch (extra.actionId) {
-                'class' => CampusStatMark.academic.icon,
-                'research' => CampusStatMark.tech.icon,
-                'social' || 'friends' => CampusStatMark.social.icon,
-                'meal' => Icons.ramen_dining_outlined,
-                'rest' => Icons.bedtime_outlined,
-                'life' => CampusActionMark.life.icon,
-                'club' => Icons.groups_2_outlined,
-                'work' => CampusStatMark.money.icon,
-                'study' => CampusStatMark.academic.icon,
-                'food' => Icons.ramen_dining_outlined,
-                'outings' => CampusActionMark.life.icon,
-                'clubs' => Icons.groups_2_outlined,
-                'special' => Icons.event_note_outlined,
-                _ => CampusFallbackPolicy.failMissingConfig(
-                  'dashboard_options',
-                  'Unknown queued actionId "${extra.actionId}".',
-                ),
-              },
+        icon: campusActivityTabPresentation(extra.activityTab).icon,
         sceneSource: extra.sceneSource,
-        color: actionColor(extra.actionId),
+        color: actionColor(extra.activityTab),
         eventId: extra.id,
         entryKind: CampusDashboardEntryKind.queued,
       );

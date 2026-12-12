@@ -249,6 +249,88 @@ class _MiniBeat {
   return (tilt: tilt, hand: hand);
 }
 
+/// Draws a unified character-themed backdrop halo and subtle floating stars
+/// behind a chibi sprite so activity headers and character previews share the
+/// same visual polish as portrait cards.
+void _drawChibiBackdropFx(
+  Canvas c,
+  Offset center,
+  List<Color> triad, {
+  double radius = 16.5,
+  double phase = 0.0,
+  double boost = 0.0,
+}) {
+  final primary = triad.isNotEmpty ? triad[0] : const Color(0xff5b8a72);
+  final secondary = triad.length > 1 ? triad[1] : primary;
+  final tertiary = triad.length > 2 ? triad[2] : secondary;
+  final highlight = triad.length > 3 ? triad[3] : secondary;
+
+  final pulse = math.sin(phase) * 0.5 + 0.5;
+  final r = radius + pulse * 1.4 + boost * 3.2;
+  final innerTint = Color.lerp(Colors.white, primary, 0.34)!;
+  final edgeTint = Color.lerp(Colors.white, secondary, 0.28)!;
+  final discAlpha = (0.30 + boost * 0.14).clamp(0.0, 0.55);
+
+  c.drawCircle(
+    center,
+    r,
+    Paint()
+      ..shader = RadialGradient(
+        colors: [
+          innerTint.withValues(alpha: discAlpha),
+          Color.lerp(innerTint, edgeTint, 0.55)!
+              .withValues(alpha: discAlpha * 0.62),
+          edgeTint.withValues(alpha: discAlpha * 0.18),
+        ],
+        stops: const [0.0, 0.64, 1.0],
+      ).createShader(Rect.fromCircle(center: center, radius: r)),
+  );
+  c.drawCircle(
+    center,
+    r,
+    Paint()
+      ..color = primary.withValues(alpha: (0.26 + boost * 0.16).clamp(0.0, 0.60))
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0,
+  );
+  c.drawArc(
+    Rect.fromCircle(center: center + const Offset(-1, -1), radius: r + 2.4),
+    math.pi * 0.92 + math.sin(phase * 0.6) * 0.12,
+    math.pi * 0.62,
+    false,
+    Paint()
+      ..color = tertiary.withValues(alpha: (0.24 + boost * 0.16).clamp(0.0, 0.56))
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.95
+      ..strokeCap = StrokeCap.round,
+  );
+
+  final starA = 0.54 + 0.26 * (math.sin(phase * 1.3) * 0.5 + 0.5) + boost * 0.18;
+  final starB = 0.48 + 0.26 * (math.cos(phase * 1.1 + 0.8) * 0.5 + 0.5) + boost * 0.16;
+  drawCampusFxStar(
+    c,
+    center + Offset(-r * 0.86, -r * 0.56 - math.sin(phase) * 1.4),
+    3.1 + boost * 0.8,
+    Paint()..color = primary.withValues(alpha: starA.clamp(0.0, 0.92)),
+  );
+  drawCampusFxStar(
+    c,
+    center + Offset(r * 0.88, -r * 0.34 + math.cos(phase * 1.1) * 1.3),
+    2.4 + boost * 0.6,
+    Paint()..color = highlight.withValues(alpha: starB.clamp(0.0, 0.90)),
+  );
+  c.drawCircle(
+    center + Offset(r * 0.68, -r * 0.82 - math.sin(phase * 0.9) * 1.0),
+    1.35 + boost * 0.35,
+    Paint()..color = secondary.withValues(alpha: (0.58 + boost * 0.20).clamp(0.0, 0.90)),
+  );
+  c.drawCircle(
+    center + Offset(-r * 0.72, r * 0.22 + math.cos(phase * 0.8) * 1.0),
+    1.15,
+    Paint()..color = tertiary.withValues(alpha: (0.48 + boost * 0.18).clamp(0.0, 0.85)),
+  );
+}
+
 class _CampusMiniWalkPainter extends CustomPainter
     with CampusCanvasBrushes, _CampusBrushes, _CampusPersonSprite, _AmbientActorDrawing {
   _CampusMiniWalkPainter(
@@ -332,6 +414,15 @@ class _CampusMiniWalkPainter extends CustomPainter
                 _MiniGesture.lookDown => CampusSpriteExpression.tired,
                 _MiniGesture.scan => CampusSpriteExpression.calm,
               };
+    final triad = campusAppearanceFxTriad(appearance);
+    _drawChibiBackdropFx(
+      canvas,
+      Offset(x, floor - 24),
+      triad,
+      radius: 16.5,
+      phase: (eyeTime ?? 0.0) * 1.45,
+      boost: peak && !walking ? lift : 0.0,
+    );
     if (peak && !walking) _drawAccent(canvas, action, x, floor, u, lift);
     final nod = math.sin(gestureTime * math.pi * 3).abs() * lift;
     final headTilt = switch (action) {
@@ -501,9 +592,12 @@ class _CampusMiniWalkPainter extends CustomPainter
   void _drawAccent(Canvas c, _MiniGesture gesture, double x, double floor,
       double t, double strength) {
     // Effects are paired with the action, rather than a second random roll.
-    final warm = const Color(0xffae7526).withValues(alpha: .94 * strength);
-    final teal = const Color(0xff4e8270).withValues(alpha: .92 * strength);
-    final mauve = const Color(0xff886499).withValues(alpha: .87 * strength);
+    final triad = campusAppearanceFxTriad(appearance);
+    final warm = Color.lerp(triad[0], const Color(0xffae7526), 0.22)!
+        .withValues(alpha: .94 * strength);
+    final teal = triad[1].withValues(alpha: .92 * strength);
+    final mauve = (triad.length > 2 ? triad[2] : triad[1])
+        .withValues(alpha: .88 * strength);
     final halo = switch (gesture) {
       _MiniGesture.wave || _MiniGesture.nod => const Color(0xff9fcbb5),
       _MiniGesture.think || _MiniGesture.stretch => const Color(0xffcfb4dc),
@@ -529,7 +623,7 @@ class _CampusMiniWalkPainter extends CustomPainter
         const Color(0xffefc876),
     };
     oval(c, x, floor - 24, 33 + strength * 9, 32 + strength * 9,
-        halo.withValues(alpha: strength * .30));
+        Color.lerp(triad[0], halo, 0.25)!.withValues(alpha: strength * .18));
     switch (gesture) {
       case _MiniGesture.glanceUp:
         _drawSceneGlint(c, x + 16, floor - 42 - 4 * t, 3.6, warm);
@@ -615,8 +709,8 @@ class _CampusMiniWalkPainter extends CustomPainter
   bool shouldRepaint(_CampusMiniWalkPainter oldDelegate) =>
       oldDelegate.appearance != appearance ||
       oldDelegate.action != action ||
-      (eyeTime != oldDelegate.eyeTime &&
-          eyeTracks.values.any((track) => track.isRecovering)) ||
+      eyeTime != oldDelegate.eyeTime ||
+
       !_sameVisualPose(oldDelegate.pose, pose) ||
       oldDelegate.initialPoint != initialPoint;
 }

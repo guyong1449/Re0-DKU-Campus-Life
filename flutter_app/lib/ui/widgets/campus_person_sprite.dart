@@ -364,7 +364,10 @@ mixin _CampusPersonSprite on _CampusBrushes {
         : authoredFace;
     final previewFace = painter is _EventPainter && actorStyle == null &&
             crowdStyle == null
-        ? painter.previewInteraction?._expressionFor(friend)
+        ? painter.previewInteraction?._expressionFor(friend) ??
+            (friend
+                ? painter.previewLayers?.partnerFace
+                : painter.previewLayers?.playerFace)
         : null;
     final face = previewFace ?? sceneFace;
     final baseHair = (pSprite?.hairColorHex != null

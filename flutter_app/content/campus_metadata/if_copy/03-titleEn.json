@@ -3,13 +3,18 @@
     "pride": "One-Person Army",
     "greed": "The Long Night",
     "sloth": "Rainy-Day Blanket",
+    "sloth_game": "One More Match",
+    "sloth_stream": "Midnight Feed",
     "vainglory": "A Single Bill",
+    "vainglory_data": "Good-Looking Results",
     "gluttony": "Legacy Notes",
     "wrath": "Open Confrontation",
     "envy": "By the Microwave",
     "advent": "Anomalous Output",
     "galaxy_railway": "Dusk Broadcast",
+    "galaxy_stream": "Late-Night Mic",
     "esports": "Team Tryout",
-    "wanderer": "One-Way Ticket"
+    "wanderer": "One-Way Ticket",
+    "wanderer_light": "Light Pack, Open Road"
   }
 }

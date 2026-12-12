@@ -406,9 +406,7 @@ class Campaign {
   }
 
   Play _resolve(Card card, Lane lane,
-      {QueuedCampusStory? event,
-      bool guaranteedRoute = false,
-      bool stageOne = true}) {
+      {QueuedCampusStory? event}) {
     CampusStoryEffect? effect;
     final preview = CampusRun.fromJson(run.toJson());
     final scene = event?.dialogueFor(preview) ??
@@ -416,10 +414,7 @@ class Campaign {
           preview,
           card.action,
           sceneSource: card.source,
-          forceIfOpportunity: guaranteedRoute,
-          includeIfRoutes: lane == Lane.route,
           includeMilestones: lane == Lane.milestone,
-          includeStageOne: stageOne,
           allowApproved: lane == Lane.normal && _mealPrice(card) == 0,
           onStoryEffect: (value) => effect = value,
         );
@@ -438,17 +433,18 @@ class Campaign {
       : 0;
 
   List<DialogueChoice> _options(Play play) {
-    final approved = approvedCampusEventsById[play.scene.sceneId] != null;
+    final source = approvedCampusEventsById[play.scene.sceneId]?.sceneKeyFor(run) ??
+        play.card.source;
     return [
       for (final c in play.scene.choices)
-        if (choiceMeetsStatRequirements(run, c) &&
-            dialogueChoiceRequiredCash(run, c) +
-                    (approved ? 0 : _mealPrice(play.card)) <=
-                run.money &&
-            (!approved || (c.statDeltas['energy'] ?? 0) >= -run.energy) &&
-            (c.requiredItemId == null ||
-                run.ownedItemIds.contains(c.requiredItemId) ||
-                (run.consumables[c.requiredItemId] ?? 0) > 0))
+        if (CampusActionCoordinator.canChoose(
+          run,
+          play.scene,
+          c,
+          actionId: play.card.action,
+          sceneSource: source,
+          actorContactId: source == 'dateMeet' ? run.activeCrushId : null,
+        ))
           c,
     ];
   }
@@ -495,31 +491,15 @@ class Campaign {
       if (run.crushIds.isNotEmpty) (action: 'meal', source: 'dateMeet'),
     ];
     if (decision.nextDouble() < .36) {
-      Play? route;
-      var rank = 0;
-      for (final card in [...cards, rest]) {
-        if (_mealPrice(card) > run.money) continue;
-        var play =
-            _resolve(card, Lane.route, guaranteedRoute: true, stageOne: false);
-        if (!play.scene.isIfScene && rank < 1) {
-          play = _resolve(card, Lane.route);
-        }
-        if (!play.scene.isIfScene || _options(play).isEmpty) continue;
-        final id = play.scene.sceneId;
-        final score = id.endsWith('_stage3')
-            ? 3
-            : id.endsWith('_stage2')
-                ? 2
-                : 1;
-        if (score > rank) {
-          route = play;
-          rank = score;
-        }
-        if (rank == 3) break;
+      for (final offer in eligibleIfOpportunitiesForRun(run)) {
+        final route = _resolve(
+          (action: offer.actionId, source: 'if_route:${offer.route.id}:${offer.stage}'),
+          Lane.route,
+        );
+        if (_options(route).isNotEmpty) return route;
       }
-      if (route != null) return route;
       for (final card in cards) {
-        final play = _resolve(card, Lane.milestone, stageOne: false);
+        final play = _resolve(card, Lane.milestone);
         if (play.scene.isMilestoneScene && _options(play).isNotEmpty) {
           return play;
         }

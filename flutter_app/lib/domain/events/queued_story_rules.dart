@@ -17,7 +17,7 @@ final campusExtraEventsById = Map<String, QueuedCampusStory>.unmodifiable({
 /// story anchors stay in the narrative rather than appearing in this menu.
 List<QueuedCampusStory> campusMajorProjectsForDirection(
     CampusRun run, String actionId) {
-  String direction(String id) => id == 'meal' || id == 'friends' ? 'social' : id;
+  String direction(String id) => id == 'meal' ? 'social' : id;
   final currentWeek = run.totalWeekPlayed;
   return [
     for (final event in campusExtraEvents)
@@ -33,9 +33,6 @@ List<QueuedCampusStory> campusMajorProjectsForDirection(
 
 void completeCampusExtraEvent(CampusRun run, String eventId,
     {bool successful = true}) {
-  if (run.scheduledRandomEventWeek != run.totalWeekPlayed) {
-    ensureWeeklyExtraEventsScheduled(run);
-  }
   final event = campusExtraEventsById[eventId];
   final pending = event?.pendingFor(run);
   if (successful &&
@@ -48,11 +45,28 @@ void completeCampusExtraEvent(CampusRun run, String eventId,
     run.roguelikeCounters.update('extremeDeadlineCount', (value) => value + 1,
         ifAbsent: () => 1);
   }
+  if (run.scheduledRandomEventWeek != run.totalWeekPlayed) {
+    ensureWeeklyExtraEventsScheduled(run);
+  }
   run
     ..addMemory('extraEvent:$eventId')
     ..addMemory('completedWeeklyEvent:${run.totalWeekPlayed}:$eventId');
   run.memories.remove('expiredExtraEvent:$eventId');
   run.pendingExtraEvents.removeWhere((pending) => pending.eventId == eventId);
+}
+
+void skipCampusExtraEvent(CampusRun run, String eventId) {
+  completeCampusExtraEvent(run, eventId, successful: false);
+  if (campusExtraEventsById[eventId] case final event?) {
+    _recordMissedCrisis(run, event);
+  }
+}
+
+void _recordMissedCrisis(CampusRun run, QueuedCampusStory event) {
+  final crisis = rewindCrisisStates[event.id];
+  if (event.delayStrategy == CampusDelayStrategy.coreCrisis && crisis != null) {
+    run.addMemory(crisis.regret);
+  }
 }
 
 void reconcileCampusExtraEventDeadlines(
@@ -72,13 +86,8 @@ void reconcileCampusExtraEventDeadlines(
       continue;
     }
     if (currentWeek > pending.dueWeek) {
-      run.memories.add('expiredExtraEvent:${pending.eventId}');
-      final crisis = rewindCrisisStates[pending.eventId];
-      if (event.delayStrategy == CampusDelayStrategy.coreCrisis &&
-          crisis != null &&
-          !run.memories.contains(crisis.regret)) {
-        run.memories.add(crisis.regret);
-      }
+      run.addMemory('expiredExtraEvent:${pending.eventId}');
+      _recordMissedCrisis(run, event);
       continue;
     }
     if (currentWeek > pending.offeredWeek) pending.delayed = true;
@@ -98,6 +107,7 @@ bool hasMissedCampusExtraEventDeadline(CampusRun run, int week) =>
       final event = campusExtraEventsById[pending.eventId];
       return event != null &&
           !_previousCompletionBlocksPending(run, event) &&
+          event.isEligible(run, week: pending.dueWeek, allowCrossMajor: true) &&
           !run.memories.contains('completedWeeklyEvent:$week:${event.id}');
     });
 
@@ -354,7 +364,7 @@ QueuedCampusStory? _drawRouteAnchor(
     if (referral != null &&
         !excluded.contains(referral.id) &&
         referral.isEligible(run, week: week)) {
-      if (commit) run.memories.add('mem:network_referral:$referralNode');
+      if (commit) run.addMemory('mem:network_referral:$referralNode');
       return referral;
     }
   }
@@ -554,7 +564,7 @@ QueuedCampusStory _drawEvent(
 String _primaryStat(String actionId) => switch (actionId) {
       'class' => 'academic',
       'research' => 'tech',
-      'club' || 'meal' || 'friends' || 'social' => 'social',
+      'club' || 'meal' || 'social' => 'social',
       'work' => 'money',
       'rest' || 'life' => 'energy',
       _ => CampusFallbackPolicy.failMissingConfig(

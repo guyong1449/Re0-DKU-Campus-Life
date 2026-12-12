@@ -14,7 +14,11 @@ import '../campus_dashboard_action_option.dart';
 import '../campus_dashboard_session.dart';
 import '../language.dart';
 import '../theme.dart';
-import 'campus_dashboard_options.dart' show CampusDashboardCardSummary;
+import 'campus_dashboard_options.dart'
+    show
+        CampusDashboardCardSummary,
+        campusActivityMoneyRequirement,
+        campusActivityRequiredMoney;
 
 class CampusDashboardOptionCard {
   const CampusDashboardOptionCard({
@@ -31,12 +35,6 @@ class CampusDashboardOptionCard {
     required bool Function(CampusDashboardActionOption) isArmed,
     required this.context,
     required int Function(String, String?) mealPrice,
-    void Function({
-      required String targetId,
-      required String displayName,
-      required bool isProfessor,
-      required bool isCrush,
-    })? invitePersonDirectly,
     required Future<void> Function(CampusDashboardActionOption)
         pickCrushInviteTarget,
     Future<void> Function(CampusDashboardActionOption)? pickFriendForActivity,
@@ -57,7 +55,6 @@ class CampusDashboardOptionCard {
         _getBusy = busy,
         _isArmed = isArmed,
         _mealPrice = mealPrice,
-        _invitePersonDirectly = invitePersonDirectly,
         _pickCrushInviteTarget = pickCrushInviteTarget,
         _pickFriendForActivity = pickFriendForActivity,
         _pickProfessorForResearch = pickProfessorForResearch,
@@ -78,12 +75,6 @@ class CampusDashboardOptionCard {
   final bool Function(CampusDashboardActionOption) _isArmed;
   final BuildContext context;
   final int Function(String, String?) _mealPrice;
-  final void Function({
-    required String targetId,
-    required String displayName,
-    required bool isProfessor,
-    required bool isCrush,
-  })? _invitePersonDirectly;
   final Future<void> Function(CampusDashboardActionOption)
       _pickCrushInviteTarget;
   final Future<void> Function(CampusDashboardActionOption)?
@@ -110,19 +101,27 @@ class CampusDashboardOptionCard {
     VoidCallback? onPickProfessor,
   }) {
     final event = campusExtraEventsById[option.eventId];
-    final metPeerInviteSlotId = option.sceneSource.startsWith('peerInvite:')
-        ? option.sceneSource.substring('peerInvite:'.length)
-        : null;
-    final isMetPeerInvite =
-        metPeerInviteSlotId != null && run.hasMetClassmate(metPeerInviteSlotId);
-    final mealPrice = _mealPrice(option.actionId, option.sceneSource);
+    final mealPrice = event?.choiceOnlyRewards == true
+        ? 0
+        : _mealPrice(option.actionId, option.sceneSource);
     final recoveryHint = mealPrice > 0 &&
         run.money >= mealPrice &&
         run.energy <= CampusActionRules.mealRecoveryHintThreshold;
-    final resolvedScene =
-        mealPrice == 0 && option.actionId != 'rest' && !isMetPeerInvite
-            ? _resolveOptionScene(option)
-            : null;
+    final isIfOpportunity =
+        option.entryKind == CampusDashboardEntryKind.ifOpportunity;
+    final completedIf = isIfOpportunity &&
+        CampusActionRules.weeklyEventDone(run, option.actionId, option.sceneSource);
+    final isLocked = locked || completedIf;
+    final queued = option.entryKind == CampusDashboardEntryKind.queued;
+    final resolvedScene = !isLocked &&
+            (queued ||
+                isIfOpportunity ||
+                (mealPrice == 0 && option.actionId != 'rest'))
+        ? _resolveOptionScene(option)
+        : null;
+    final requiredMoney = resolvedScene == null
+        ? mealPrice
+        : campusActivityRequiredMoney(run, option, resolvedScene);
     final approved = resolvedScene == null
         ? null
         : approvedCampusEventsById[resolvedScene.sceneId];
@@ -140,22 +139,24 @@ class CampusDashboardOptionCard {
             resolvedScene.linesEn.firstOrNull ?? '',
             resolvedScene.linesZh.firstOrNull ?? '',
           );
-    final summary = _actionCardSummary(
-      option.actionId,
-      sceneSource: option.sceneSource,
-      resolvedScene: resolvedScene,
-      hideMealRecoveryEnergy: recoveryHint,
-    );
-    final insufficientFunds = run.money < mealPrice;
+    final summary = isLocked
+        ? null
+        : _actionCardSummary(
+            option.actionId,
+            sceneSource: option.sceneSource,
+            resolvedScene: resolvedScene,
+            hideMealRecoveryEnergy: recoveryHint,
+          );
+    final insufficientFunds = run.money < requiredMoney;
     final requiresFriend = option.entryKind == CampusDashboardEntryKind.ordinary &&
         (option.sceneSource == 'dormCoop' ||
             (option.actionId == 'social' && option.sceneSource == 'peerMeal'));
     final missingRequiredFriend =
         requiresFriend && !(_hasUnlockedClassmates?.call() ?? true);
-    final enabled = !locked &&
+    final enabled = !isLocked &&
         !_busy &&
         !_weekSession.weekendPromptScheduled &&
-        run.money >= mealPrice &&
+        !insufficientFunds &&
         !missingRequiredFriend;
     final isProfessorMentoredResearch =
         CampusResearchState.of(run).isProfessorMentoredResearchCard(
@@ -174,16 +175,22 @@ class CampusDashboardOptionCard {
     final card = CampusWeeklyActionCard(
       option: option,
       flat: flat,
-      lockedLabel: locked ? lockedLabel : null,
+      lockedLabel: completedIf
+          ? context.choose('Done this week', '本周已发生')
+          : locked
+              ? lockedLabel
+              : insufficientFunds
+                  ? campusActivityMoneyRequirement(context, requiredMoney)
+                  : null,
       tag: _activityTagForOption(option),
-      eventPreviewTitle: locked || option.entryKind.isStoryOpportunity
+      eventPreviewTitle: isLocked || option.entryKind.isStoryOpportunity
           ? null
           : hasApprovedChoices
               ? context.choose(approved.title.$1, approved.title.$2)
               : interceptedBySpecialScene
                   ? context.choose('Special story event', '特殊剧情事件')
                   : null,
-      eventPreviewDetail: locked || option.entryKind.isStoryOpportunity
+      eventPreviewDetail: isLocked || option.entryKind.isStoryOpportunity
           ? null
           : hasApprovedChoices && approvedBody != null
               ? context.choose(approvedBody.$1, approvedBody.$2)
@@ -193,19 +200,18 @@ class CampusDashboardOptionCard {
                   ? fallbackSceneLine
                   : null,
       mealRecoveryHint: recoveryHint,
-      lowEnergy: isMetPeerInvite ? false : summary.lowEnergy,
-      stats: locked || isMetPeerInvite ? const [] : summary.stats,
-      comboMilestones:
-          locked || isMetPeerInvite ? const [] : summary.comboMilestones,
-      deadlineLabel: locked || event == null
+      lowEnergy: summary?.lowEnergy ?? false,
+      stats: summary?.stats ?? const [],
+      comboMilestones: summary?.comboMilestones ?? const [],
+      deadlineLabel: isLocked || event == null
           ? null
           : context.choose(
               event.deadlineLabelEn(run),
               event.deadlineLabelZh(run),
             ),
       enabled: enabled,
-      armed: !locked && _isArmed(option),
-      onInviteFriend: !locked &&
+      armed: enabled && _isArmed(option),
+      onInviteFriend: !isLocked &&
               _pickFriendForActivity != null &&
               option.entryKind == CampusDashboardEntryKind.ordinary &&
               option.actionId != 'rest' &&
@@ -218,16 +224,6 @@ class CampusDashboardOptionCard {
       onTap: () => _armOrEnter(
         option,
         () {
-          if (isMetPeerInvite && _invitePersonDirectly != null) {
-            final person = run.person(metPeerInviteSlotId);
-            _invitePersonDirectly(
-              targetId: person.id,
-              displayName: person.displayName(chinese: context.isChinese),
-              isProfessor: false,
-              isCrush: person.isCrush,
-            );
-            return;
-          }
           if (requiresFriend && _pickFriendForActivity != null) {
             unawaited(_pickFriendForActivity(option));
             return;
@@ -245,7 +241,7 @@ class CampusDashboardOptionCard {
       padding: EdgeInsets.only(bottom: flat ? 0 : 7),
       child: Opacity(
         opacity:
-            locked || insufficientFunds || missingRequiredFriend ? 0.48 : 1.0,
+            isLocked || insufficientFunds || missingRequiredFriend ? 0.48 : 1.0,
         child: pickProfessorCallback == null
             ? card
             : Row(

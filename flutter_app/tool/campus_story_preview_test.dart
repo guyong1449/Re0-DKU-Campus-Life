@@ -7,6 +7,7 @@ import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
 // removed unused campus_dialogue_engine import
+import 'package:dku_amcs_os_simulator/domain/engine/campus_fallback_policy.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_orientation_week.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_ending_scene.dart';
@@ -163,8 +164,10 @@ void main() {
             : CampusLiveEventViewport(
                 task: task, spec: spec, appearance: appearance,
                 npc: styleKey == null ? null
-                    : campusPersonStyle(run, styleKey,
+                    : campusPersonStyle(
+                        group == '迎新' ? null : run, styleKey,
                         roommateIsWoman: appearance.look.isWoman),
+                orientationTravel: group == '迎新' ? 0 : null,
                 solo: spec.isSolo, requirePairedCast: true, settledChoiceId: choice,
               );
         await tester.pumpWidget(MaterialApp(
@@ -255,33 +258,57 @@ void main() {
         }
       }
     }
-    for (final route in campusIfRoutes) {
+    CampusEventContact? ifStageContact(
+      CampusRun stageRun,
+      DialogueScene copy,
+      CampusSceneSpec spec,
+    ) {
+      if (spec.isSolo) return null;
+      final id = spec.visualContactId?.trim();
+      if (id == null || id.isEmpty) {
+        return CampusFallbackPolicy.failMissingConfig(
+          'if_visual_contact',
+          'Non-solo IF scene "${copy.sceneId}"'
+          '${copy.visualVariant == null ? '' : ' (${copy.visualVariant})'}'
+          ' requires spec.visualContactId.',
+        );
+      }
+      return campusContactById(stageRun, id, fallbackName: spec.speaker);
+    }
+    Future<void> captureIfRoute(
+      CampusRun stageRun,
+      CampusIfRoute route, {
+      String? variantKey,
+    }) async {
       final scenes = [
-        route.stage1SceneFor(run),
-        route.stage2SceneFor(run),
-        route.stage3SceneFor(run)
+        route.stage1SceneFor(stageRun),
+        route.stage2SceneFor(stageRun),
+        route.stage3SceneFor(stageRun),
       ];
       for (final stage in [1, 2, 3]) {
         final copy = scenes[stage - 1];
-        final title = '${route.displayNameZh} · S$stage';
+        final title = variantKey == null
+            ? '${route.displayNameZh} · S$stage'
+            : '${route.displayNameZh} ($variantKey) · S$stage';
         final task =
             CampusTask(copy.sceneId, (title, title), ('', ''), 'life', 0, 0);
         final spec = campusSceneForDialogue(task, copy);
-        final contact = spec.isSolo
-            ? null
-            : spec.visualContactId == null
-                ? campusIfVisualContact(run, copy.sceneId, spec.speaker)
-                : null;
-        await capture('IF', task, copy, contact: contact);
+        await capture('IF', task, copy,
+            contact: ifStageContact(stageRun, copy, spec));
         if (stage == 3) {
           for (final choice in copy.choices) {
+            final choiceSpec =
+                campusSceneForDialogue(task, copy, choiceId: choice.choiceId);
             await capture('IF', task, copy,
-                contact: contact,
+                contact: ifStageContact(stageRun, copy, choiceSpec),
                 title: '$title · ${choice.labelZh}',
                 choice: choice.choiceId);
           }
         }
       }
+    }
+    for (final route in campusIfRoutes) {
+      await captureIfRoute(run, route);
     }
     final ifVariantRuns = <String, List<(String, CampusRun Function())>>{
       'vainglory': [
@@ -302,32 +329,7 @@ void main() {
       final variants = ifVariantRuns[route.id];
       if (variants == null) continue;
       for (final (variantKey, makeRun) in variants) {
-        final vRun = makeRun();
-        final scenes = [
-          route.stage1SceneFor(vRun),
-          route.stage2SceneFor(vRun),
-          route.stage3SceneFor(vRun),
-        ];
-        for (final stage in [1, 2, 3]) {
-          final copy = scenes[stage - 1];
-          final title = '${route.displayNameZh} ($variantKey) · S$stage';
-          final task = CampusTask(copy.sceneId, (title, title), ('', ''), 'life', 0, 0);
-          final spec = campusSceneForDialogue(task, copy);
-          final contact = spec.isSolo
-              ? null
-              : spec.visualContactId == null
-                  ? campusIfVisualContact(vRun, copy.sceneId, spec.speaker)
-                  : null;
-          await capture('IF', task, copy, contact: contact);
-          if (stage == 3) {
-            for (final choice in copy.choices) {
-              await capture('IF', task, copy,
-                  contact: contact,
-                  title: '$title · ${choice.labelZh}',
-                  choice: choice.choiceId);
-            }
-          }
-        }
+        await captureIfRoute(makeRun(), route, variantKey: variantKey);
       }
     }
     for (final (node, name, _) in _milestones) {
@@ -367,7 +369,8 @@ void main() {
     }
     for (final task in campusOrientationScenes) {
       await capture('迎新', task, null,
-          contact: campusContactById(run, 'peer:orientation-leader'));
+          contact: campusContactById(run, campusOrientationGuideStyleKey,
+              fallbackName: ('', '')));
     }
     for (final (group, task) in campusActivityIndex()) {
       final copy = task.id == 'dateMeet' && task.visualKey != task.id

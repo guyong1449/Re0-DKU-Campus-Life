@@ -2,53 +2,9 @@ part of 'campus_if_catalog.dart';
 
 int _counter(CampusRun run, String key) => CampusFallbackPolicy.counterOrZero(run.roguelikeCounters, key);
 
-int _ifStat(CampusRun run, {required int full, required int sprint}) =>
-    run.campaignWeeks <= CampusBalanceConfig.sprintCampaignWeeks
-        ? sprint
-        : full;
+int _networkLevel(CampusRun run, String key) => run.socialNetwork[key]?.level ?? 0;
 
-
-/// Returns every identifier an IF route may use for one visible campus action.
-///
-/// The dashboard schedules canonical actions (`class`, `research`, ...), while
-/// the dialogue layer renders a concrete scene (`gcc`, `lab`, ...).  Keeping
-/// both here lets old saves and event-authored scene ids continue to work
-/// without making route activation depend on which id the UI happened to pass.
-Set<String> campusIfActionMatchIds(
-  String actionId, {
-  String? sceneSource,
-}) {
-  final source = sceneSource ?? actionId;
-  final ids = <String>{actionId, source};
-  switch (source) {
-    case 'gcc':
-      ids.add('class');
-      break;
-    case 'lab':
-      ids.add('research');
-      break;
-    case 'noodlePickup':
-    case 'peerMeal':
-    case 'dateMeet':
-      ids.addAll(const {'social', 'meal'});
-      break;
-    case 'fair':
-      ids.add('work');
-      break;
-    case 'expo':
-    case 'dormCoop':
-    case 'lessonOffline':
-    case 'tieredShorts':
-    case 'outing':
-    case 'baySunset':
-      ids.addAll(const {'club', 'life'});
-      break;
-    case 'rest':
-      ids.add('rest');
-      break;
-  }
-  return ids;
-}
+bool _owned(CampusRun run, Iterable<String> ids) => ids.any(run.ownedItemIds.contains);
 
 const _plannerAcademicActionIds = {
   'class',
@@ -154,10 +110,6 @@ bool campusPlannerIfBoost(CampusRun run, String routeId) {
   };
 }
 
-int _networkLevel(CampusRun run, String key) =>
-    run.socialNetwork[key]?.level ?? 0;
-bool _owned(CampusRun run, Iterable<String> ids) =>
-    ids.any(run.ownedItemIds.contains);
 int _slothTotal(CampusRun run) =>
     _counter(run, 'gameCount') +
     _counter(run, 'streamCount') +
@@ -176,12 +128,12 @@ int ifRouteProgressScore(CampusRun run, CampusIfRoute route) => switch (route.id
 /// is active (stage >= 1 and not declined, or already entered), conflicting
 /// routes are blocked from triggering or advancing.
 const campusConflictingIfRoutes = <String, Set<String>>{
-  'greed': {'sloth'},
-  'sloth': {'greed', 'esports'},
-  'esports': {'sloth'},
-  'pride': {'envy', 'gluttony'},
-  'envy': {'pride'},
-  'gluttony': {'pride'},
+
+
+
+
+
+
 };
 
 bool campusIsIfRouteActive(CampusRun run, String routeId) {
@@ -212,19 +164,8 @@ void campusLockIfVariant(CampusRun run, String routeId, String variantKey) {
   run.addMemory('ifVariant:$routeId:$variantKey');
 }
 
-bool campusIsGalaxyListenerLocked(CampusRun run) {
-  final locked = campusLockedIfVariant(run, 'galaxy_railway');
-  if (locked != null) return locked == 'galaxy_listener';
-  return run.memories.contains('mem:listened_stream') &&
-      !run.memories.contains('mem:started_stream');
-}
-
-bool campusIsGalaxyStreamerLocked(CampusRun run) {
-  final locked = campusLockedIfVariant(run, 'galaxy_railway');
-  if (locked != null) return locked == 'galaxy_stream';
-  return run.memories.contains('mem:started_stream') &&
-      !run.memories.contains('mem:listened_stream');
-}
+bool campusIsGalaxyListenerLocked(CampusRun run) =>
+    campusLockedIfVariant(run, 'galaxy_railway') == 'galaxy_listener';
 
 /// Single canonical resolver for multi-branch IF variants across stage copy,
 /// settlement counters, ending monologues, and ending scene/export rendering.
@@ -237,7 +178,7 @@ String? campusResolveIfVariant(CampusRun? run, String routeId) {
       final game = _counter(run, 'gameCount');
       final stream = _counter(run, 'streamCount');
       final sleep = _counter(run, 'sleepCount');
-      if (game == 0 && stream == 0 && sleep == 0) return null;
+      if (game == 0 && stream == 0 && sleep == 0) return 'sloth_sleep';
       if (game >= stream && game >= sleep) return 'sloth_game';
       if (stream >= sleep) return 'sloth_stream';
       return 'sloth_sleep';
@@ -246,7 +187,6 @@ String? campusResolveIfVariant(CampusRun? run, String routeId) {
           ? 'vainglory_data'
           : 'vainglory_social';
     case 'galaxy_railway':
-      if (campusIsGalaxyListenerLocked(run)) return 'galaxy_listener';
       return run.memories.contains('mem:started_stream')
           ? 'galaxy_stream'
           : 'galaxy_listener';
@@ -260,7 +200,8 @@ String? campusResolveIfVariant(CampusRun? run, String routeId) {
 }
 
 /// Resolves the active progress counter key for multi-branch IF routes so
-/// Stage 2 follow-ups increment the locked sub-branch instead of flipping it.
+/// Stage 2 follow-ups increment the active (or locked) sub-branch instead of
+/// flipping it.
 String campusIfActiveCounterKey(CampusRun run, CampusIfRoute route) {
   switch (route.id) {
     case 'sloth':

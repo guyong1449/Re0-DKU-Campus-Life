@@ -38,7 +38,8 @@ RoguelikeAdvanceResult performCampusAction(
   final approved = settlement.approvedChoiceApplied;
   final choiceOnlyRewards = settlement.choiceOnlyRewards;
   final meal = settlement.meal;
-  final mealPrice = action == CampusPlayableTask.meal && !approved
+  final mealPrice = action == CampusPlayableTask.meal &&
+          !approved && !choiceOnlyRewards
       ? CampusActionRules.recoveryMealPrice(run, meal)
       : 0;
   if (mealPrice > run.money) {
@@ -47,22 +48,25 @@ RoguelikeAdvanceResult performCampusAction(
       '生活费不够这顿饭',
     );
   }
-  if (action == CampusPlayableTask.rest) {
+  if (action == CampusPlayableTask.rest && !settlement.ifScene) {
     run.addMemory('roguelike:rest');
     return CampusWeekSettlement.settle(run, exhausted: false);
   }
 
-  final actionCost = settlement.actionEnergyCost ??
-      (approved
-          ? CampusActionRules.weeklyFatigueSurcharge(run)
-          : CampusActionRules.actionEnergyCost(
-              run,
-              actionId,
-              pipeline: pipeline,
-              meal: meal,
-            ));
+  final actionCost = action == CampusPlayableTask.rest
+      ? 0
+      : settlement.actionEnergyCost ??
+          (approved
+              ? CampusActionRules.weeklyFatigueSurcharge(run)
+              : CampusActionRules.actionEnergyCost(
+                  run,
+                  actionId,
+                  pipeline: pipeline,
+                  meal: meal,
+                ));
   final energyBeforeAction = settlement.energyBeforeChoice ?? run.energy;
-  final forcedExhaustion = energyBeforeAction < actionCost;
+  final forcedExhaustion =
+      action != CampusPlayableTask.rest && energyBeforeAction < actionCost;
 
   final slot = run.counters.actionSlot;
   final wellRested = run.counters.wellRestedActions > 0;
@@ -110,7 +114,7 @@ RoguelikeAdvanceResult performCampusAction(
     pipeline: pipeline,
     energyBeforeAction: energyBeforeAction,
   );
-  final taskResult = (choiceOnlyRewards || settlement.skipTaskBoard)
+  final taskResult = (choiceOnlyRewards || settlement.ifScene)
       ? (comboAdvanced: false, milestones: const <CampusFlowComboMilestoneResult>[])
       : _completeActionTasks(
           run,
@@ -146,12 +150,12 @@ RoguelikeAdvanceResult performCampusAction(
     hitMilestones: taskResult.milestones,
   );
 
-  if (forcedExhaustion || run.energy <= 0) {
+  if (action != CampusPlayableTask.rest && (forcedExhaustion || run.energy <= 0)) {
     run.energy = 0;
     return CampusWeekSettlement.settle(
       run,
       exhausted: true,
-      additionalCompletedActions: energyBeforeAction >= actionCost ? 1 : 0,
+      additionalCompletedActions: 1,
     ).withMetrics(metrics);
   }
   run.counters.actionSlot = slot + 1;
@@ -280,7 +284,7 @@ void _consumeActionBuffs(
 }) {
   if (notesBoosted) WeeklyClassBuff.notes.consume(run);
   if (actionId == 'research') WeeklyClassBuff.practice.consume(run);
-  if (wellRested) {
+  if (wellRested && CampusSparkEngine.canRollSpark(actionId)) {
     final remaining = max(0, run.counters.wellRestedActions - 1);
     run.counters.wellRestedActions = remaining == 0 ? null : remaining;
   }

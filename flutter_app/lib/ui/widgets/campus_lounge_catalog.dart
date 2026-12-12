@@ -1,15 +1,17 @@
 import 'dart:convert';
 
-import '../../domain/engine/campus_fallback_policy.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_run.dart';
+import 'campus_event_scene.dart' show campusSceneOwnsBackdrop;
 import 'campus_scene_registry.dart';
 import 'campus_sprite_expression.dart';
 import 'scene/campus_scene_spec.dart';
+import 'scene_registry/approved_and_core.dart' show approvedAndCore;
 
 class CampusLoungePreset {
   const CampusLoungePreset({
     required this.id,
+    required this.setting,
     required this.titleEn,
     required this.titleZh,
     required this.categoryKey,
@@ -18,6 +20,7 @@ class CampusLoungePreset {
   });
 
   final String id;
+  final CampusSetting setting;
   final String titleEn;
   final String titleZh;
   final String categoryKey;
@@ -54,28 +57,16 @@ class CampusLoungeFxOption {
   final CampusChibiFx chibiFx;
 }
 
-const campusLoungeDefaultSceneId = 'lounge_library';
-const _campusLoungeDormSceneId = 'lounge_dorm';
+final _loungeSettingsByName = CampusSetting.values.asNameMap();
 
-String normalizeCampusLoungeSceneId(String? sceneId) {
-  if (sceneId == null || sceneId.isEmpty) {
-    return campusLoungeDefaultSceneId;
-  }
-  if (sceneId == campusLoungeDefaultSceneId ||
-      sceneId == _campusLoungeDormSceneId ||
-      campusSceneRegistry.containsKey(sceneId)) {
-    return sceneId;
-  }
-  CampusFallbackPolicy.failMissingConfig(
-    'lounge_catalog',
-    'Unknown lounge sceneId "$sceneId".',
-  );
-}
+CampusSetting loungeSettingForSceneId(String? sceneId) =>
+    _loungeSettingsByName[sceneId] ?? CampusSetting.library;
 
-bool campusLoungeHasAmbientActors(String? sceneId, String? activityOverride) =>
-    (activityOverride == null || activityOverride.isEmpty) &&
-    (normalizeCampusLoungeSceneId(sceneId) == campusLoungeDefaultSceneId ||
-        sceneId == _campusLoungeDormSceneId);
+String normalizeCampusLoungeSceneId(String? sceneId) =>
+    loungeSettingForSceneId(sceneId).name;
+
+bool campusLoungeHasAmbientActors(String? activityOverride) =>
+    !_loungeActivityByName.containsKey(activityOverride);
 
 /// Known classmates, friends, and professors from the current run,
 /// sorted by familiarity & relationship priority.
@@ -439,147 +430,270 @@ CampusLoungeFxOption? findCampusLoungeFx(String? fxId) {
   return null;
 }
 
-List<CampusLoungePreset> buildCampusLoungePresets() {
-  final list = <CampusLoungePreset>[
-    const CampusLoungePreset(
-      id: campusLoungeDefaultSceneId,
-      titleEn: 'Library',
-      titleZh: '图书馆',
-      categoryKey: 'academic',
-      categoryEn: 'Academic',
-      categoryZh: '学业科研',
-    ),
-    const CampusLoungePreset(
-      id: _campusLoungeDormSceneId,
-      titleEn: 'Student Dorm',
-      titleZh: '学生宿舍',
-      categoryKey: 'dorm',
-      categoryEn: 'Dorm',
-      categoryZh: '宿舍',
-    ),
-  ];
-
-  final seenSpecs = <CampusSceneSpec>{};
-  final entries = campusSceneRegistry.entries.toList()
-    ..sort((a, b) => a.key.compareTo(b.key));
-  for (final entry in entries) {
-    final spec = entry.value;
-    if (!seenSpecs.add(spec)) continue;
-    final family = spec.activity.family;
-    final (catKey, catEn, catZh) = switch (family) {
-      CampusActivityFamily.academic => ('academic', 'Academic', '学业科研'),
-      CampusActivityFamily.social => ('social', 'Social', '社交互动'),
-      CampusActivityFamily.daily => ('daily', 'Daily', '校园日常'),
-      CampusActivityFamily.special => ('special', 'Special', '特殊剧情'),
+(String key, String en, String zh) _loungeCategoryForSetting(
+  CampusSetting setting,
+) =>
+    switch (setting) {
+      CampusSetting.dorm ||
+      CampusSetting.dormGaming ||
+      CampusSetting.dormLounge ||
+      CampusSetting.rainyDorm ||
+      CampusSetting.laundry ||
+      CampusSetting.kitchen ||
+      CampusSetting.deliveryLocker ||
+      CampusSetting.parcelDesk =>
+        ('dorm', 'Dorm', '宿舍'),
+      CampusSetting.library ||
+      CampusSetting.readingWindows ||
+      CampusSetting.readingSteps ||
+      CampusSetting.quietCarrels ||
+      CampusSetting.teamStudy ||
+      CampusSetting.lecture ||
+      CampusSetting.tieredHall ||
+      CampusSetting.seminarRoom ||
+      CampusSetting.facultyOffice ||
+      CampusSetting.facultyMapOffice ||
+      CampusSetting.cubicles ||
+      CampusSetting.atrium ||
+      CampusSetting.digitalHub ||
+      CampusSetting.printCorner ||
+      CampusSetting.lab ||
+      CampusSetting.hackathon ||
+      CampusSetting.computerClass ||
+      CampusSetting.hybridForum ||
+      CampusSetting.mediaClass ||
+      CampusSetting.teachingLab ||
+      CampusSetting.biologyLab ||
+      CampusSetting.physicsLab ||
+      CampusSetting.materialsLab ||
+      CampusSetting.posterHall ||
+      CampusSetting.innovationStudio ||
+      CampusSetting.academicFront ||
+      CampusSetting.academicWaterCourt =>
+        ('academic', 'Academic', '学业科研'),
+      CampusSetting.cafe ||
+      CampusSetting.teaRoom ||
+      CampusSetting.clubroom ||
+      CampusSetting.pianoRoom ||
+      CampusSetting.groupGaming ||
+      CampusSetting.avLounge ||
+      CampusSetting.theatre ||
+      CampusSetting.gallery ||
+      CampusSetting.backstage ||
+      CampusSetting.tieredCinema ||
+      CampusSetting.screeningRoom ||
+      CampusSetting.mediaBooth ||
+      CampusSetting.projectionStudio ||
+      CampusSetting.workshop ||
+      CampusSetting.arcade ||
+      CampusSetting.lanterns ||
+      CampusSetting.haunted ||
+      CampusSetting.market ||
+      CampusSetting.foodCart ||
+      CampusSetting.pizzeria ||
+      CampusSetting.chicken ||
+      CampusSetting.dining ||
+      CampusSetting.trayReturn ||
+      CampusSetting.convenienceStore ||
+      CampusSetting.bayBistro ||
+      CampusSetting.bayBalcony ||
+      CampusSetting.bayRoundRoom =>
+        ('social', 'Venues', '场馆食宿'),
+      CampusSetting.courtyard ||
+      CampusSetting.coveredWalk ||
+      CampusSetting.catLane ||
+      CampusSetting.treeAvenue ||
+      CampusSetting.roofGarden ||
+      CampusSetting.garden ||
+      CampusSetting.lake ||
+      CampusSetting.sportsLawn ||
+      CampusSetting.track ||
+      CampusSetting.pool ||
+      CampusSetting.badmintonHall ||
+      CampusSetting.stadiumStand ||
+      CampusSetting.campusGate ||
+      CampusSetting.bayBikePath ||
+      CampusSetting.fieldwork =>
+        ('campus', 'Campus', '校园户外'),
+      CampusSetting.nyuQiantan ||
+      CampusSetting.xjtluCentral ||
+      CampusSetting.wuhanCherryLane ||
+      CampusSetting.shanghai ||
+      CampusSetting.hangzhou ||
+      CampusSetting.corporateOffice ||
+      CampusSetting.overpassSunset ||
+      CampusSetting.railStation ||
+      CampusSetting.airportTerminal ||
+      CampusSetting.redLightCrossing =>
+        ('city', 'Travel', '城际出行'),
     };
-    final settingEn = loungeSettingLabel(spec.setting, isZh: false);
-    final settingZh = loungeSettingLabel(spec.setting, isZh: true);
-    final actEn = loungeActivityLabel(spec.activity, isZh: false);
-    final actZh = loungeActivityLabel(spec.activity, isZh: true);
-    list.add(
-      CampusLoungePreset(
-        id: entry.key,
-        titleEn: '$settingEn · $actEn',
-        titleZh: '$settingZh · $actZh',
-        categoryKey: catKey,
-        categoryEn: catEn,
-        categoryZh: catZh,
+
+List<CampusLoungePreset> buildCampusLoungePresets() {
+  const priority = <CampusSetting>[
+    CampusSetting.library,
+    CampusSetting.dorm,
+    CampusSetting.readingWindows,
+    CampusSetting.cafe,
+    CampusSetting.catLane,
+    CampusSetting.roofGarden,
+    CampusSetting.lake,
+  ];
+  final orderedSettings = <CampusSetting>[
+    ...priority,
+    for (final s in CampusSetting.values)
+      if (!priority.contains(s)) s,
+  ];
+  return [
+    for (final setting in orderedSettings)
+      () {
+        final (catKey, catEn, catZh) = _loungeCategoryForSetting(setting);
+        return CampusLoungePreset(
+          id: setting.name,
+          setting: setting,
+          titleEn: loungeSettingLabel(setting, isZh: false),
+          titleZh: loungeSettingLabel(setting, isZh: true),
+          categoryKey: catKey,
+          categoryEn: catEn,
+          categoryZh: catZh,
+        );
+      }(),
+  ];
+}
+
+typedef CampusLoungeScenePlan = ({
+  String visualKey,
+  CampusSceneSpec performance,
+  CampusSceneSpec backdrop,
+  bool composeBackdrop,
+});
+
+typedef _ActivityPerformance = ({String id, CampusSceneSpec spec});
+
+final _loungeBackdropSpecs = _indexLoungeBackdropSpecs();
+
+Map<CampusSetting, CampusSceneSpec> _indexLoungeBackdropSpecs() {
+  final specs = <CampusSetting, CampusSceneSpec>{};
+  for (final spec in campusSceneRegistry.values) {
+    specs.putIfAbsent(
+      spec.setting,
+      () => CampusSceneSpec(
+        spec.setting,
+        spec.activity,
+        spec.act,
+        isSolo: true,
+        ambientLoop: spec.ambientLoop,
+        lighting: spec.lighting,
+        playback: spec.playback,
       ),
     );
   }
-  return list;
+  return Map.unmodifiable(specs);
 }
 
-CampusSceneSpec resolveCampusLoungeSceneSpec({
+final _loungeActivityPerformances = _indexLoungeActivityPerformances();
+final _loungeActivityByName = {
+  for (final activity in _loungeActivityPerformances.keys)
+    activity.name: activity,
+};
+
+Iterable<CampusSceneActivity> get campusLoungeActivities =>
+    CampusSceneActivity.values.where(_loungeActivityPerformances.containsKey);
+
+String? normalizeCampusLoungeActivityId(String? activityId) =>
+    activityId == null ? null : _loungeActivityByName[activityId]?.name;
+
+Map<CampusSceneActivity, _ActivityPerformance> _indexLoungeActivityPerformances() {
+  final entries = [...approvedAndCore.entries, ...campusSceneBindingsById.entries];
+  final performances = <CampusSceneActivity, _ActivityPerformance>{
+    // Career has a shared action painter but no standalone story binding.
+    CampusSceneActivity.career: (
+      id: 'lounge:career',
+      spec: const CampusSceneSpec(
+        CampusSetting.posterHall,
+        CampusSceneActivity.career,
+        EventAct.chat,
+        isSolo: false,
+        ambientLoop: CampusAmbientLoop.breathing,
+        playback: CampusScenePlayback.pingPong,
+        drawer: CampusSceneDrawer.shared,
+      ),
+    ),
+  };
+  for (final entry in entries) {
+    final spec = entry.value;
+    if (campusSceneOwnsBackdrop(entry.key, spec)) continue;
+    performances.putIfAbsent(spec.activity, () => (id: entry.key, spec: spec));
+  }
+  for (final entry in entries) {
+    final spec = entry.value;
+    performances.putIfAbsent(spec.activity, () => (id: entry.key, spec: spec));
+  }
+  return Map.unmodifiable(performances);
+}
+
+CampusLoungeScenePlan resolveCampusLoungeScenePlan({
   required String? sceneId,
-  required String? settingOverride,
   required String? activityOverride,
   required bool hasPartner,
 }) {
-  final normalized = normalizeCampusLoungeSceneId(sceneId);
-  final baseId = switch (normalized) {
-    campusLoungeDefaultSceneId => 'homework',
-    _campusLoungeDormSceneId => 'rest',
-    _ => normalized,
-  };
-  final fallback = campusSceneRegistry[baseId]!;
-  final hasSettingOverride =
-      settingOverride != null && settingOverride.isNotEmpty;
-  final hasActivityOverride =
-      activityOverride != null && activityOverride.isNotEmpty;
-
-  if (!hasSettingOverride && !hasActivityOverride) {
-    return CampusSceneSpec(
-      fallback.setting,
-      fallback.activity,
-      fallback.act,
-      isSolo: !hasPartner,
-      ambientLoop: fallback.ambientLoop,
-      lighting: fallback.lighting,
-      speaker: fallback.speaker,
-      interaction: fallback.interaction,
-      cueMode: fallback.cueMode,
-      posterStyle: fallback.posterStyle,
-      photographyWorkshop: fallback.photographyWorkshop,
-      galleryArtwork: fallback.galleryArtwork,
-      dormLightsOut: fallback.dormLightsOut,
-      convenienceStoreExterior: fallback.convenienceStoreExterior,
-      playback: fallback.playback,
-      matchingUniformShirt: fallback.matchingUniformShirt,
-      drawer: fallback.drawer,
-      visualContactId: null,
-      travelLoop: fallback.travelLoop,
-      loopsOnChoice: fallback.loopsOnChoice,
-      motionMilliseconds: fallback.motionMilliseconds,
+  final selectedSetting = loungeSettingForSceneId(sceneId);
+  final backdrop = _loungeBackdropSpecs[selectedSetting] ??
+      CampusSceneSpec(
+        selectedSetting,
+        CampusSceneActivity.write,
+        EventAct.chat,
+        isSolo: true,
+        ambientLoop: CampusAmbientLoop.breathing,
+        playback: CampusScenePlayback.pingPong,
+      );
+  final activity = _loungeActivityByName[activityOverride];
+  if (activity == null) {
+    return (
+      visualKey: 'lounge:${selectedSetting.name}',
+      performance: CampusSceneSpec(
+        selectedSetting,
+        backdrop.activity,
+        backdrop.act,
+        isSolo: !hasPartner,
+        ambientLoop: backdrop.ambientLoop,
+        lighting: backdrop.lighting,
+        playback: backdrop.playback,
+      ),
+      backdrop: backdrop,
+      composeBackdrop: false,
     );
   }
 
-  var nextSetting = fallback.setting;
-  if (hasSettingOverride) {
-    for (final s in CampusSetting.values) {
-      if (s.name == settingOverride) {
-        nextSetting = s;
-        break;
-      }
-    }
-  }
-
-  var nextActivity = fallback.activity;
-  var nextAct = fallback.act;
-  var nextLoop = fallback.ambientLoop;
-  if (hasActivityOverride) {
-    for (final a in CampusSceneActivity.values) {
-      if (a.name == activityOverride) {
-        nextActivity = a;
-        nextAct = switch (a.family) {
-          CampusActivityFamily.academic => EventAct.homework,
-          CampusActivityFamily.social => EventAct.chat,
-          CampusActivityFamily.daily => EventAct.walk,
-          CampusActivityFamily.special => EventAct.music,
-        };
-        nextLoop = switch (a.family) {
-          CampusActivityFamily.academic => CampusAmbientLoop.working,
-          CampusActivityFamily.social => CampusAmbientLoop.breathing,
-          CampusActivityFamily.daily => CampusAmbientLoop.walking,
-          CampusActivityFamily.special => CampusAmbientLoop.festival,
-        };
-        break;
-      }
-    }
-  }
-
-  return CampusSceneSpec(
-    nextSetting,
-    nextActivity,
-    nextAct,
+  final selected = _loungeActivityPerformances[activity]!;
+  final motion = selected.spec;
+  final usePortableDrawer = campusSceneOwnsBackdrop(selected.id, motion);
+  final performance = CampusSceneSpec(
+    motion.setting,
+    motion.activity,
+    motion.act,
     isSolo: !hasPartner,
-    ambientLoop: nextLoop,
-    lighting: CampusSceneLighting.daylight,
-    interaction: null,
-    playback: CampusScenePlayback.pingPong,
-    drawer: CampusSceneDrawer.shared,
-    visualContactId: null,
-    travelLoop: null,
+    ambientLoop: motion.ambientLoop,
+    lighting: motion.lighting,
+    speaker: motion.speaker,
+    interaction: motion.interaction,
+    cueMode: motion.cueMode,
+    posterStyle: motion.posterStyle,
+    photographyWorkshop: motion.photographyWorkshop,
+    galleryArtwork: motion.galleryArtwork,
+    dormLightsOut: motion.dormLightsOut,
+    convenienceStoreExterior: motion.convenienceStoreExterior,
+    playback: motion.playback,
+    matchingUniformShirt: motion.matchingUniformShirt,
+    drawer: usePortableDrawer ? CampusSceneDrawer.shared : motion.drawer,
+    travelLoop: motion.travelLoop,
+    loopsOnChoice: motion.loopsOnChoice,
+    motionMilliseconds: motion.motionMilliseconds,
+  );
+  return (
+    visualKey: selected.id,
+    performance: performance,
+    backdrop: backdrop,
+    composeBackdrop: true,
   );
 }
 
@@ -587,21 +701,35 @@ Map<String, String> decodeCampusLoungeActorMap(String? raw) {
   final trimmed = raw?.trim() ?? '';
   if (trimmed.isEmpty) return {};
   if (trimmed.startsWith('{')) {
-    final decoded = jsonDecode(trimmed);
-    if (decoded is Map) {
-      final out = <String, String>{};
-      for (final entry in decoded.entries) {
-        final key = entry.key.toString();
-        final value = entry.value?.toString() ?? '';
-        if (key.isNotEmpty && value.isNotEmpty) {
-          out[key] = value;
-        }
-      }
-      return out;
+    try {
+      final decoded = jsonDecode(trimmed) as Map<String, dynamic>;
+      return {
+        for (final entry in decoded.entries)
+          if (entry.value case final String value
+              when entry.key.isNotEmpty && value.isNotEmpty)
+            entry.key: value,
+      };
+    } on FormatException {
+      return {};
     }
   }
   return {'all': trimmed};
 }
+
+final _loungeExpressionNames = CampusSpriteExpression.values.asNameMap();
+final _loungeFxIds = {for (final fx in campusLoungeFxOptions) fx.id};
+
+String? normalizeCampusLoungeExpressionOverride(String? raw) =>
+    _normalizeActorOverride(raw, _loungeExpressionNames.containsKey);
+
+String? normalizeCampusLoungeFxOverride(String? raw) =>
+    _normalizeActorOverride(raw, _loungeFxIds.contains);
+
+String? _normalizeActorOverride(String? raw, bool Function(String) isValid) =>
+    encodeCampusLoungeActorMap({
+      for (final entry in decodeCampusLoungeActorMap(raw).entries)
+        if (isValid(entry.value)) entry.key: entry.value,
+    });
 
 String? encodeCampusLoungeActorMap(Map<String, String> map) {
   final cleaned = <String, String>{};

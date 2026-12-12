@@ -103,8 +103,8 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
           ? _achievementTarget(context, unlock)
           : null,
       detailWidget: total > 0 && kind != null
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
+          ? Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 CampusAchievementBonusView(
                   kind: kind,

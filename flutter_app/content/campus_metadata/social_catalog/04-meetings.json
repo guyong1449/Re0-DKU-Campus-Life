@@ -3,7 +3,7 @@
     "homeMatch": {
       "people": [
         "che",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "Coming to the next match?",
@@ -22,7 +22,7 @@
     },
     "bayBoardGame": {
       "people": [
-        "zhou",
+        "rival",
         "he"
       ],
       "greeting": [
@@ -53,7 +53,7 @@
     "openRehearsal": {
       "people": [
         "maya",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "Which line got lost in the chorus?",
@@ -82,7 +82,7 @@
     },
     "boardgameTeach": {
       "people": [
-        "zhou",
+        "rival",
         "che"
       ],
       "greeting": [
@@ -112,7 +112,7 @@
     },
     "mapStories": {
       "people": [
-        "zhou",
+        "rival",
         "he"
       ],
       "greeting": [
@@ -123,7 +123,7 @@
     "algoRelay": {
       "people": [
         "che",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "How did you get through the last problem? I keep getting stuck on that set of edge cases.",
@@ -133,7 +133,7 @@
     "mathModel": {
       "people": [
         "he",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "I want another close look at the plot you made. Could you send me a copy?",
@@ -173,7 +173,7 @@
     "nyuChallenge": {
       "people": [
         "che",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "Next time you come to Shanghai, remember to bring the final version so I can take a look.",
@@ -183,7 +183,7 @@
     "xjtluCup": {
       "people": [
         "yan",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "I caught that last goal on camera. Want to watch the replay together?",
@@ -212,7 +212,7 @@
     },
     "wuhanVisit": {
       "people": [
-        "zhou",
+        "rival",
         "he"
       ],
       "greeting": [
@@ -223,7 +223,7 @@
     "courseShowcase": {
       "people": [
         "che",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "You mentioned an idea you didn't get to try, what was it?",
@@ -243,7 +243,7 @@
     "countdown": {
       "people": [
         "maya",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "Happy New Year! Did you manage to film us counting down just now?",
@@ -263,7 +263,7 @@
     "couplets": {
       "people": [
         "he",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "Can I have that last sheet of red paper? I want to write another 福.",
@@ -282,7 +282,7 @@
     },
     "thanksKitchen": {
       "people": [
-        "zhou",
+        "rival",
         "maya"
       ],
       "greeting": [
@@ -293,7 +293,7 @@
     "boothShift": {
       "people": [
         "che",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "The student from the stall next door saved me a sticker and asked when I'm on shift again.",
@@ -303,7 +303,7 @@
     "soundCheck": {
       "people": [
         "maya",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "The singer on stage ran over and asked, \"Could you still hear my last line once the band kicked in?\"",
@@ -312,7 +312,7 @@
     },
     "speakerQuestion": {
       "people": [
-        "zhou",
+        "rival",
         "he"
       ],
       "greeting": [
@@ -333,7 +333,7 @@
     "demoRehearsal": {
       "people": [
         "che",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "My teammate handed me the clicker: \"You go first next round; I'll sit in front and time you.\"",
@@ -343,7 +343,7 @@
     "swapNotes": {
       "people": [
         "he",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "The person next to me slid their notebook over: \"I wrote down that line, can I take a photo of your diagram?\"",
@@ -373,7 +373,7 @@
     "hackTeam": {
       "people": [
         "che",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "My teammate swings the laptop around. \"You were standing way back during the demo. Come sit, I'll run it once more and show you how it works.\"",
@@ -392,7 +392,7 @@
     },
     "guestLecture": {
       "people": [
-        "zhou",
+        "rival",
         "he"
       ],
       "greeting": [
@@ -423,7 +423,7 @@
     "theatreNight": {
       "people": [
         "maya",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "Someone backstage hands me a script. \"Could you hear that last line from the seats? From the doorway it sounded a bit thin.\"",
@@ -432,7 +432,7 @@
     },
     "majorMixer": {
       "people": [
-        "zhou",
+        "rival",
         "che"
       ],
       "greeting": [
@@ -452,7 +452,7 @@
     },
     "morningSeat": {
       "people": [
-        "zhou",
+        "rival",
         "he"
       ],
       "greeting": [
@@ -483,7 +483,7 @@
     "libraryClose": {
       "people": [
         "maya",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "Closing already? I packed up too, let's walk out of the reading room together.",
@@ -532,7 +532,7 @@
     },
     "friendsgiving": {
       "people": [
-        "zhou",
+        "rival",
         "maya"
       ],
       "greeting": [
@@ -543,7 +543,7 @@
     "newYearTable": {
       "people": [
         "he",
-        "zhou"
+        "rival"
       ],
       "greeting": [
         "My dumpling bursts open again, and the student at the next table walks over. \"Here, let me show you another way to seal it.\"",

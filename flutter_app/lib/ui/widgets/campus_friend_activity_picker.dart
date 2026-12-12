@@ -20,6 +20,7 @@ typedef _FriendActivityGroup = ({
 Future<CampusDashboardActionOption?> showCampusFriendActivityPicker(
   BuildContext context, {
   required CampusRun run,
+  required String? Function(CampusDashboardActionOption) moneyLockLabel,
   required String displayName,
   required bool isProfessor,
   required bool isCrush,
@@ -609,6 +610,9 @@ Future<CampusDashboardActionOption?> showCampusFriendActivityPicker(
                     for (var i = 0; i < visibleOptions.length; i++)
                       Builder(builder: (_) {
                         final option = visibleOptions[i];
+                        final lockLabel = activeGroup == null
+                            ? null
+                            : moneyLockLabel(option);
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 7),
                           child: Material(
@@ -620,13 +624,16 @@ Future<CampusDashboardActionOption?> showCampusFriendActivityPicker(
                             ),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(11),
-                              onTap: () {
-                                if (activeGroup == null) {
-                                  setSheetState(() => selectedGroup = groups[i]);
-                                } else {
-                                  Navigator.of(sheetContext).pop(option);
-                                }
-                              },
+                              onTap: lockLabel != null
+                                  ? null
+                                  : () {
+                                      if (activeGroup == null) {
+                                        setSheetState(
+                                            () => selectedGroup = groups[i]);
+                                      } else {
+                                        Navigator.of(sheetContext).pop(option);
+                                      }
+                                    },
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 11, vertical: 9),
@@ -656,11 +663,22 @@ Future<CampusDashboardActionOption?> showCampusFriendActivityPicker(
                                               color: softInk,
                                             ),
                                           ),
+                                          if (lockLabel != null)
+                                            Text(lockLabel,
+                                                style: const TextStyle(
+                                                  color: moneyAccent,
+                                                  fontSize: 11.5,
+                                                )),
                                         ],
                                       ),
                                     ),
-                                    Icon(Icons.chevron_right_rounded,
-                                        size: 18, color: option.color),
+                                    Icon(
+                                      lockLabel == null
+                                          ? Icons.chevron_right_rounded
+                                          : Icons.lock_outline_rounded,
+                                      size: 18,
+                                      color: option.color,
+                                    ),
                                   ],
                                 ),
                               ),

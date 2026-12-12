@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/amcs_courses.dart';
 import '../../domain/engine/campus_catalog.dart';
 import '../../domain/engine/campus_requirements.dart';
-import '../../domain/events/event_registry.dart' show approvedCampusEventsById;
+import '../../domain/events/event_registry.dart'
+    show approvedCampusEventsById, campusEventRegistry;
 import '../../domain/models/campus_career.dart';
 import '../../domain/models/campus_run.dart';
 import '../campus_audio.dart';
@@ -11,9 +12,10 @@ import '../language.dart';
 import 'campus_career_report_colors.dart';
 import 'campus_career_report_models.dart';
 import 'campus_career_report_style.dart';
-import 'campus_event_contact.dart';
+import 'campus_event_contact.dart'
+    show campusContactById, campusResolveStoryCast;
 import 'campus_event_scene.dart'
-    show CampusNpcStyle, CampusSceneSpec, campusPersonStyle;
+    show CampusNpcStyle, CampusSceneSpec, campusPersonStyle, campusSceneNpc;
 import 'campus_scene_registry.dart' show campusSceneSpec;
 
 extension CampusCareerReportLabels on CampusCareerReportData {
@@ -67,11 +69,24 @@ extension CampusCareerReportLabels on CampusCareerReportData {
     if (task.id.startsWith('peerMeal:') ||
         task.id.startsWith('peerInvite:') ||
         task.id.startsWith('peerStudy:')) {
-      final contact = campusContactById(run, task.id.split(':').last);
-      return (spec, campusPersonStyle(run, contact.styleKey));
+      final parts = task.id.split(':');
+      final peerId = parts.length >= 3
+          ? parts[2]
+          : (task.sceneSource?.isNotEmpty == true
+              ? task.sceneSource!
+              : parts.last);
+      if (run.people.byId(peerId) != null) {
+        final contact = campusContactById(run, peerId);
+        return (spec, campusPersonStyle(run, contact.styleKey));
+      }
+      return (
+        spec,
+        campusSceneNpc(run, task, person: parts.length >= 3 ? peerId : null),
+      );
     }
-    if (task.id.startsWith('course:')) {
-      final courseId = task.id.substring(7);
+    if (task.id.startsWith('course:') || task.id.startsWith('classroom:')) {
+      final prefixLen = task.id.startsWith('course:') ? 7 : 10;
+      final courseId = task.id.substring(prefixLen);
       final instructor = run.instructor(courseId);
       final contact = campusContactById(
         run,
@@ -80,7 +95,13 @@ extension CampusCareerReportLabels on CampusCareerReportData {
       );
       return (spec, campusPersonStyle(run, contact.styleKey));
     }
-    if (approvedCampusEventsById[task.id] case final story?) {
+    final replayKey = task.sceneKey ?? task.id;
+    for (final replay in run.sceneReplays.values) {
+      if (replay.sceneKey == replayKey && replay.styleKey != null) {
+        return (spec, campusPersonStyle(run, replay.styleKey!));
+      }
+    }
+    if (campusEventRegistry.byId[task.id] case final story?) {
       final contact = campusResolveStoryCast(
         run,
         story.dialogueFor(run),
@@ -91,21 +112,16 @@ extension CampusCareerReportLabels on CampusCareerReportData {
         return (spec, campusPersonStyle(run, contact.styleKey));
       }
     }
-    if (task.id == 'dateWalk') {
-      final partnerId =
-          run.romancePartnerIds.firstOrNull ?? run.crushIds.firstOrNull;
-      if (partnerId != null) {
-        final contact = campusContactById(run, partnerId);
-        return (spec, campusPersonStyle(run, contact.styleKey));
-      }
+    if (task.id == 'dateWalk' ||
+        task.id == 'dateInvite' ||
+        task.id == 'dateTogether' ||
+        task.id == 'relationship:rival:dating') {
+      final partnerId = run.romancePartnerIds.firstOrNull ??
+          run.crushIds.firstOrNull ??
+          run.activeCrushId;
+      return (spec, campusPersonStyle(run, partnerId));
     }
-    final replayKey = task.sceneKey ?? task.id;
-    for (final replay in run.sceneReplays.values) {
-      if (replay.sceneKey == replayKey && replay.styleKey != null) {
-        return (spec, campusPersonStyle(run, replay.styleKey!));
-      }
-    }
-    return (spec, null);
+    return (spec, campusSceneNpc(run, task));
   }
 
   String actionTitle(BuildContext context, CampusWeekAction a) {

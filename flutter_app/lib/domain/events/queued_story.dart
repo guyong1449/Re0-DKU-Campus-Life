@@ -332,6 +332,7 @@ class QueuedCampusStory extends CampusStoryEvent {
     required String lineZh,
     required String lineEn,
     required this.actionId,
+    required this.activityTab,
     required this.sceneSource,
     required this.pool,
     this.majorIds = const [],
@@ -366,6 +367,7 @@ class QueuedCampusStory extends CampusStoryEvent {
   @override
   final CampusStoryCast cast;
   final String actionId;
+  final String activityTab;
   final String sceneSource;
   @override
   final CampusEventPool pool;
@@ -427,12 +429,12 @@ class QueuedCampusStory extends CampusStoryEvent {
       _hasEventPrerequisite(id) || _specificEligibility != null;
 
   bool _meetsSocialContactRequirement(CampusRun run) {
-    if (actionId != 'social' && actionId != 'friends') return true;
+    if (actionId != 'social') return true;
     final canonicalIds = campusCanonicalClassmateIds(run);
     bool metContact(String? rawId) {
       if (rawId == null ||
           rawId.isEmpty ||
-          rawId.startsWith('role:') ||
+          isCampusSceneOnlyActorKey(rawId) ||
           rawId.startsWith('professor:')) {
         return true;
       }
@@ -583,7 +585,9 @@ class QueuedCampusStory extends CampusStoryEvent {
           .map(resolveEn),
       choices: [
         for (final choice in dialogue.choices)
-          if (choice.requiredItemId == null)
+          if (choice.requiredItemId == null ||
+              run.ownedItemIds.contains(choice.requiredItemId) ||
+              (run.consumables[choice.requiredItemId] ?? 0) > 0)
             if (choice.requiredMemoryTag == null ||
                 run.memories.contains(choice.requiredMemoryTag))
               resolveChoice(choice),

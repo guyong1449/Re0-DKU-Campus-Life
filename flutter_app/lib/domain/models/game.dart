@@ -167,8 +167,7 @@ class GameSave {
   }
 
   List<String>? loungeResidentIds;
-  String? loungeSceneId;
-  String? loungeSettingOverride;
+  String? loungeBackdropId;
   String? loungeActivityOverride;
   String? loungeExpressionOverride;
   String? loungeFxOverride;
@@ -196,13 +195,16 @@ class GameSave {
   GameSave();
 
   GameSave.fromJson(Json json)
-      : language = json['language'] as String,
-        appearance = CampusAppearance.fromJson(json['appearance']),
+      : language = json['language'] as String? ?? defaultLanguage,
+        appearance = json['appearance'] == null
+            ? const CampusAppearance()
+            : CampusAppearance.fromJson(json['appearance']),
         _studentName = CampusRun.validStudentName(json['studentName']) ?? '',
-        seenAiNotice = json['seenAiNotice'] as bool,
+        seenAiNotice = json['seenAiNotice'] as bool? ?? false,
         loungeResidentIds = validLoungeResidentIds(json['loungeResidentIds']),
-        loungeSceneId = validLoungeKey(json['loungeSceneId']),
-        loungeSettingOverride = validLoungeKey(json['loungeSettingOverride']),
+        loungeBackdropId = validLoungeKey(json['loungeBackdropId']) ??
+            validLoungeKey(json['loungeSceneId']) ??
+            validLoungeKey(json['loungeSettingOverride']),
         loungeActivityOverride = validLoungeKey(json['loungeActivityOverride']),
         loungeExpressionOverride =
             validLoungeKey(json['loungeExpressionOverride']),
@@ -213,7 +215,8 @@ class GameSave {
         campus = json['campus'] == null
             ? null
             : CampusRun.fromJson(json['campus'] as Json),
-        activeCampusSlot = json['activeCampusSlot'] as String,
+        activeCampusSlot =
+            json['activeCampusSlot'] as String? ?? campusSlotIds.first,
         campusSlots = {
           if (json['campusSlots'] case final Map slots)
             for (final entry in slots.entries)
@@ -223,11 +226,15 @@ class GameSave {
         campusSlotNames = {
           if (json['campusSlotNames'] case final Map names)
             for (final entry in names.entries)
-              entry.key as String: (entry.value as String).trim(),
+              if (isValidCampusSlotId(entry.key) &&
+                  entry.value is String &&
+                  (entry.value as String).trim().isNotEmpty)
+                entry.key as String: (entry.value as String).trim(),
         },
         campusSlotOrder = [
           if (json['campusSlotOrder'] case final List order)
-            for (final raw in order) raw as String,
+            for (final raw in order)
+              if (isValidCampusSlotId(raw)) raw as String,
         ],
         campusDemo = json['campusDemo'] == null
             ? null
@@ -245,9 +252,7 @@ class GameSave {
       'seenAiNotice': seenAiNotice,
       if (loungeResidentIds != null)
         'loungeResidentIds': loungeResidentIds,
-      if (loungeSceneId != null) 'loungeSceneId': loungeSceneId,
-      if (loungeSettingOverride != null)
-        'loungeSettingOverride': loungeSettingOverride,
+      if (loungeBackdropId != null) 'loungeBackdropId': loungeBackdropId,
       if (loungeActivityOverride != null)
         'loungeActivityOverride': loungeActivityOverride,
       if (loungeExpressionOverride != null)

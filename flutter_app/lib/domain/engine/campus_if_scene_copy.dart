@@ -103,13 +103,13 @@ String _ifMoodForRoute(String routeId) => switch (routeId) {
         ),
     };
 
-String _requireIfSceneTitleZh(String routeId) => _requireIfSceneTitle(
-      _ifSceneTitleZh, 'if.titleZh',
-      'Missing IF Chinese scene title for route="$routeId"', routeId);
+String _requireIfSceneTitleZh(String routeId, String? variant) =>
+    _requireIfSceneTitle(_ifSceneTitleZh, 'if.titleZh', 'Missing IF Chinese scene title for key="${variant ?? routeId}" (route="$routeId")', variant ?? routeId);
 
-String _requireIfSceneTitleEn(String routeId) => _requireIfSceneTitle(
-      _ifSceneTitleEn, 'if.titleEn',
-      'Missing IF English scene title for route="$routeId"', routeId);
+
+String _requireIfSceneTitleEn(String routeId, String? variant) =>
+    _requireIfSceneTitle(_ifSceneTitleEn, 'if.titleEn', 'Missing IF English scene title for key="${variant ?? routeId}" (route="$routeId")', variant ?? routeId);
+
 
 String _requireIfSceneTitle(
   Map<String, String> titles, String domain, String detail, String routeId,

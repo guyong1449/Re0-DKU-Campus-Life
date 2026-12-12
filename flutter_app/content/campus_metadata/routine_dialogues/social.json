@@ -108,8 +108,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你搬过凳子在旁边给小赵报点看了一局，一边看一边把桌上剩的半包薯片吃完了。",
-      "resultTextEn": "You pull up a chair to call out plays for a match and split the rest of the chips on the desk."
+      "resultTextZh": "你在小赵旁边看完一局，时不时帮忙报个点。",
+      "resultTextEn": "You watch Xiao Zhao play a round and call out enemy positions now and then."
     }
   ],
   "dateMeet": [
@@ -127,8 +127,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你们端着热饮从湖心亭一路聊回宿舍区，快到门禁点才笑着各自回去。",
-      "resultTextEn": "You walk back from the Water Pavilion with warm drinks, talking all the way until the dorm gates nearly close."
+      "resultTextZh": "你们从湖心亭一路聊回宿舍区，快到门禁才各自回去。",
+      "resultTextEn": "You chat all the way back from the Water Pavilion and part ways just before the dorm gates close."
     },
     {
       "choiceId": "date_ask:dateMeet",

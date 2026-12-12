@@ -3,8 +3,8 @@
     "category": "club",
     "speakerZh": "极客与算法社",
     "speakerEn": "Robotics & Coding Club",
-    "setupZh": "IB 讨论室的白板已经被密密麻麻的箭头画到没处下笔，桌上一字排开好几罐喝空的红牛和凉掉的冰美式。极客与算法社的黑客松原型总算勉强跑出了第一版画面，小宋一边猛敲键盘一边回头问你，今晚是帮着啃硬骨头，还是先给明天的演示救救场。",
-    "setupEn": "The IB study room whiteboard has zero blank space left, and the table is lined with empty energy drink cans and watered-down iced coffee. The Robotics & Coding Club's hackathon prototype finally renders its first screen, and Xiao Song looks up from the keyboard to ask whether you'd rather wrestle with the core code or rescue tomorrow's demo.",
+    "setupZh": "在 IB 讨论室，极客与算法社的黑客松原型刚跑出第一版画面。小宋抬头问你：“今晚先攻核心代码，还是先把明天的演示跑顺？”",
+    "setupEn": "In the IB study room, the Robotics & Coding Club's hackathon prototype finally shows its first screen. Xiao Song looks up and asks, “Should we tackle the core code tonight or get tomorrow's demo running smoothly?”",
     "promptZh": "",
     "promptEn": ""
   },

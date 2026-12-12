@@ -76,6 +76,7 @@ class CampusEngine {
       case 'customizeCampusContact':
       case 'resetCampusContact':
       case 'clearAllCampusContactCustomizations':
+      case 'clearSelectedCampusContactCustomizations':
       case 'batchMapProfessors':
       case 'peerRelationship':
       case 'setRomancePartnerLimit':

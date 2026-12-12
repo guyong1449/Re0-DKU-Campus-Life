@@ -3,16 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_achievement_engine.dart';
-import '../domain/engine/campus_dialogue_engine.dart';
 import '../domain/engine/campus_gameplay_models.dart';
 import '../domain/engine/campus_task_board.dart';
-import '../domain/engine/campus_weekly_class.dart';
 import '../domain/engine/campus_weekly_rewards.dart';
 import '../domain/engine/handlers/campus_meta_handler.dart';
 import '../domain/engine/major_catalog.dart' show isValidCourseSelection;
 import '../domain/events/event_registry.dart';
 import '../domain/models/campus_appearance.dart';
-import '../domain/models/campus_dialogue.dart';
 import '../domain/models/campus_run.dart';
 import '../domain/models/game.dart';
 import 'campus_audio.dart';
@@ -32,13 +29,13 @@ class CampusRoguelikeDashboard extends StatefulWidget {
     required this.run,
     required this.appearance,
     required this.onHome,
-    required this.onAction,
+    required this.onSettleAction,
+    required this.onWeekendShopPromptSeen,
     this.achievementStateJson = const {},
     this.initialTab,
     this.editCoursesOnOpen = false,
     this.onEditProfile,
-    this.onSettleAction,
-    this.onDiscoverScene,
+    required this.onDiscoverScene,
     this.onSocialAction,
     this.onRenameContact,
     this.onCustomizeContact,
@@ -49,7 +46,6 @@ class CampusRoguelikeDashboard extends StatefulWidget {
     this.readAchievementState,
     this.onCourses,
     this.onSaveCoursesAndRoommate,
-    this.onWeekendShopPromptSeen,
     this.onShopAction,
   });
 
@@ -62,15 +58,14 @@ class CampusRoguelikeDashboard extends StatefulWidget {
   final GameCatalog? catalog;
   final VoidCallback onHome;
   final Future<void> Function()? onNewRun;
-  final Future<bool> Function(String taskId) onAction;
   final Future<CampusActionMetrics?> Function(
     String taskId,
     CampusRun expectedRun,
     CampusRun draft,
     CampusActionSettlement? settlement,
-  )? onSettleAction;
+  ) onSettleAction;
   final Future<bool> Function(String actionId, String source, String eventId,
-      String sceneKey, int week)? onDiscoverScene;
+      String sceneKey, int week) onDiscoverScene;
   final Future<bool> Function(String, Map<String, dynamic>)? onSocialAction;
   final Future<bool> Function(String id, String name)? onRenameContact;
   final Future<bool> Function(
@@ -86,7 +81,7 @@ class CampusRoguelikeDashboard extends StatefulWidget {
     String? roommateId,
     bool randomNewRoommate,
   })? onSaveCoursesAndRoommate;
-  final Future<bool> Function(CampusWeekRecapIdentity)? onWeekendShopPromptSeen;
+  final Future<bool> Function(CampusWeekRecapIdentity) onWeekendShopPromptSeen;
   final Future<bool> Function(String action, String itemId)? onShopAction;
 
   @override
@@ -117,31 +112,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
 
   bool get _courseSelectionRequired => run.courseSelectionOpen;
 
-  CampusRun? _previewRun;
-  CampusRun get run => _previewRun ?? widget.run;
-
-  Future<CampusActionMetrics?> _commitActionDraft(
-    String actionId,
-    CampusRun expectedRun,
-    CampusRun draft, [
-    CampusActionSettlement? settlement,
-  ]) async {
-    final dispatch = widget.onSettleAction;
-    if (dispatch != null) {
-      return dispatch(actionId, expectedRun, draft, settlement);
-    }
-    if (!identical(run, expectedRun)) return null;
-
-    // A standalone dashboard can be hosted without a save controller.
-    final buff = CampusWeeklyClassEngine.choiceFor(actionId);
-    final metrics = buff != null
-        ? CampusWeeklyClassEngine.settle(draft, buff)
-        : await widget.onAction(actionId)
-            ? emptyCampusActionMetrics
-            : null;
-    if (metrics != null) _previewRun = draft;
-    return metrics;
-  }
+  CampusRun get run => widget.run;
 
   @override
   void initState() {
@@ -188,7 +159,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   @override
   void didUpdateWidget(covariant CampusRoguelikeDashboard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.run, widget.run)) _previewRun = null;
     if (oldWidget.run.seed != widget.run.seed) {
       _weekSession
         ..shownFriendEventIds.clear()
@@ -234,18 +204,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   int get _mealRecoveryPreview =>
       (CampusActionRules.energyMaxForRun(run) - run.energy)
           .clamp(0, CampusActionRules.mealRecoveryEnergy);
-
-  bool _canAffordMealChoice(DialogueChoice choice) {
-    final active = _sceneSession.active;
-    final displayRun = active?.displayRun ?? run;
-    final price = active?.actionId == 'meal'
-        ? CampusActionRules.recoveryMealPrice(
-            displayRun, CampusRecoveryMeal.forSource(active?.task.sceneSource))
-        : 0;
-    return displayRun.money >=
-            price + dialogueChoiceRequiredCash(displayRun, choice) &&
-        dialogueChoiceCanReceivePaidItem(displayRun, choice);
-  }
 
   void _selectTab(int index) {
     final requested = CampusTab.values[index];
@@ -406,6 +364,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     readAppearance: () => widget.appearance,
     readCatalog: () => widget.catalog,
     readEditProfile: () => widget.onEditProfile,
+    returnHome: () => widget.onHome(),
     readBusy: () => _busy,
     setBusy: (busy) => _busy = busy,
     readAchievementState: () => _achievementState,
@@ -414,9 +373,11 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     readShopDispatch: () => widget.onShopAction,
     readRenameDispatch: () => widget.onRenameContact,
     readCustomizeDispatch: () => widget.onCustomizeContact,
-    readDiscoverDispatch: () => widget.onDiscoverScene,
-    readWeekendAcknowledge: () => widget.onWeekendShopPromptSeen,
-    commitActionDraft: _commitActionDraft,
+    discoverScene: (actionId, source, eventId, sceneKey, week) =>
+        widget.onDiscoverScene(actionId, source, eventId, sceneKey, week),
+    acknowledgeRecap: (recap) => widget.onWeekendShopPromptSeen(recap),
+    commitActionDraft: (actionId, expectedRun, draft, [settlement]) =>
+        widget.onSettleAction(actionId, expectedRun, draft, settlement),
     settledAchievementUnlocks: _settledAchievementUnlocks,
     takeJustMet: _takeJustMet,
     setJustMet: (met) => _justMet = met,
@@ -430,7 +391,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     startCourseEditor: _startCourseEditor,
     mealPrice: _mealPrice,
     mealRecoveryPreview: () => _mealRecoveryPreview,
-    canAffordMealChoice: _canAffordMealChoice,
     onDismissSparkIntro: _dismissSparkIntro,
   );
 
@@ -441,7 +401,10 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     });
   }
 
-  void _updateDashboard(VoidCallback update) => setState(update);
+  void _updateDashboard(VoidCallback update) {
+    if (!mounted) return;
+    setState(update);
+  }
 
   String? _takeJustMet() {
     final met = _justMet;

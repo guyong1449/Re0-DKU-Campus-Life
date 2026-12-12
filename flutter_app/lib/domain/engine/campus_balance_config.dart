@@ -125,6 +125,7 @@ class CampusBalanceConfig {
   // Campaign Pacing & Economy (周期节奏与经济)
   // ---------------------------------------------------------------------------
   static const int defaultStartingAcademic = 60;
+  static const int defaultStartingEnergy = 70;
   static const int defaultStartingTech = 20;
   static const int defaultStartingSocial = 30;
   static const int sprintFallEndWeek = 5;
@@ -241,10 +242,10 @@ class CampusTraitConfig {
     required this.nameEn,
     required this.nameZh,
     required this.initialAcademic,
-    required this.initialEnergy,
     required this.initialTech,
     required this.initialSocial,
     required this.initialMoney,
+    this.initialEnergy = CampusBalanceConfig.defaultStartingEnergy,
     this.academicMultiplier = 1.0,
     this.techMultiplier = 1.0,
     this.socialMultiplier = 1.0,
@@ -334,8 +335,9 @@ class CampusTraitConfig {
       parts.add('精力上限 $energyMax');
     }
     if (weekendRecoveryBonus != 0) {
-      parts.add(
-          '周末多回 ${weekendRecoveryBonus > 0 ? '$weekendRecoveryBonus' : '$weekendRecoveryBonus'}');
+      parts.add(weekendRecoveryBonus > 0
+          ? '周末多回 $weekendRecoveryBonus'
+          : '周末少回 ${weekendRecoveryBonus.abs()}');
     }
     if (socialCostMultiplier != 1.0) {
       final pct = ((socialCostMultiplier - 1.0) * 100).round();
@@ -351,7 +353,6 @@ const campusTraitConfigs = <String, CampusTraitConfig>{
     nameEn: 'GPA Focused',
     nameZh: '满绩梦',
     initialAcademic: 70,
-    initialEnergy: 60,
     initialTech: 20,
     initialSocial: 30,
     initialMoney: CampusBalanceConfig.defaultStartingMoney,
@@ -362,7 +363,6 @@ const campusTraitConfigs = <String, CampusTraitConfig>{
     nameEn: 'Tech Enthusiast',
     nameZh: '技术党',
     initialAcademic: 60,
-    initialEnergy: 64,
     initialTech: 30,
     initialSocial: 30,
     initialMoney: CampusBalanceConfig.defaultStartingMoney,
@@ -373,7 +373,7 @@ const campusTraitConfigs = <String, CampusTraitConfig>{
     nameEn: 'Enjoy Campus Life',
     nameZh: '耍起耍起',
     initialAcademic: 55,
-    initialEnergy: 78,
+    initialEnergy: CampusBalanceConfig.defaultStartingEnergy + 8,
     initialTech: 20,
     initialSocial: 30,
     initialMoney: CampusBalanceConfig.defaultStartingMoney,
@@ -385,7 +385,6 @@ const campusTraitConfigs = <String, CampusTraitConfig>{
     nameEn: 'People Person',
     nameZh: '好像很受欢迎？',
     initialAcademic: 60,
-    initialEnergy: 70,
     initialTech: 20,
     initialSocial: 40,
     initialMoney: CampusBalanceConfig.defaultStartingMoney,
@@ -398,7 +397,6 @@ const campusDefaultTraitConfig = CampusTraitConfig(
   nameEn: 'Balanced',
   nameZh: '均衡',
   initialAcademic: 60,
-  initialEnergy: 66,
   initialTech: 20,
   initialSocial: 30,
   initialMoney: CampusBalanceConfig.defaultStartingMoney,
@@ -426,7 +424,6 @@ class CampusSeasonPlanConfig {
     this.moneyMultiplier = 1.0,
     this.energyCostMultiplier = 1.0,
     this.restRecoveryBonus = 0,
-    this.activeIfStage2Chance,
   });
 
   final String id;
@@ -436,7 +433,6 @@ class CampusSeasonPlanConfig {
   final double moneyMultiplier;
   final double energyCostMultiplier;
   final int restRecoveryBonus;
-  final double? activeIfStage2Chance;
 }
 
 const campusSeasonPlanConfigs = <String, CampusSeasonPlanConfig>{
@@ -463,7 +459,6 @@ const campusSeasonPlanConfigs = <String, CampusSeasonPlanConfig>{
   ),
   'bored_of_routine': CampusSeasonPlanConfig(
     id: 'bored_of_routine',
-    activeIfStage2Chance: 0.95,
   ),
 };
 
@@ -687,21 +682,15 @@ class CampusIfRouteBalance {
   const CampusIfRouteBalance._();
 
   static const int maxStage = 3;
+  static const int maxWeeklyVisibleRoutes = 3;
   static const double lowEnergyHookWeightMultiplier = 1.20;
 
-  // Stage week gates (24w full; scaled proportionally for 7w sprint)
-  static const int stage1MinWeekFull = 2;
-  static const int stage1MaxWeekFull = 20;
-  static const int stage2MinWeekFull = 6;
-  static const int stage3MinWeekFull = 14;
-
-  // Stage trigger probabilities
-  static const double stage1BaseTriggerChance = 0.55;
-  static const double stage1PityTriggerBonus = 0.15;
-  static const double stage1LowEnergyTriggerBonus = 0.20;
-  static const double stage1PlannerTriggerBonus = 0.35;
-  static const double stage2BaseTriggerChance = 0.90;
-  static const double stage2PlannerTriggerChance = 0.97;
+  // Light Stage 1 story-entry thresholds (Stage 2 & 3 advance freely once entered)
+  static const int prideStage1Academic = 68;
+  static const int greedStage1Academic = 66;
+  static const int greedStage1Tech = 26;
+  static const int vaingloryStage1Social = 38;
+  static const int adventStage1Tech = 28;
 
   // Planner upgrade pacing thresholds
   static const int plannerAcademicMinSlot = 4;
@@ -713,84 +702,5 @@ class CampusIfRouteBalance {
   static const int plannerSlothMinEnergy = 80;
   static const int plannerSlothMinLeisureTotal = 2;
 
-  // Pride IF
-  static const int prideStage1AcademicFull = 120;
-  static const int prideStage1AcademicSprint = 80;
-  static const int prideStage1MinCount = 1;
-  static const int prideStage3AcademicFull = 240;
-  static const int prideStage3AcademicSprint = 125;
-  static const int prideStage3MaxSocialFull = 260;
-  static const int prideStage3MaxSocialSprint = 120;
-  static const int prideStage3AcademicLeadFull = 80;
-  static const int prideStage3AcademicLeadSprint = 35;
-
-  // Greed IF
-  static const int greedStage1AcademicOnlyWeeks = 2;
-  static const int greedStage1MinCount = 1;
-  static const int greedStage3AcademicFull = 220;
-  static const int greedStage3AcademicSprint = 115;
-  static const int greedStage3TechFull = 180;
-  static const int greedStage3TechSprint = 90;
-  static const int greedStage3MaxEnergy = 65;
-
-  // Sloth IF
-  static const int slothStage1SingleActivityCount = 2;
-  static const int slothStage1TotalCount = 2;
-  static const int slothStage1MaxEnergy = 80;
-  static const int slothStage3MinTotal = 3;
-  static const int slothStage3MaxAcademicFull = 260;
-  static const int slothStage3MaxAcademicSprint = 120;
-  static const int slothStage3OverrideTotal = 4;
-
-  // Vainglory IF
-  static const int vaingloryStage1MinTotal = 1;
-  static const int vaingloryStage3SingleTrackCount = 2;
-  static const int vaingloryStage3TotalCount = 3;
-
-  // Gluttony IF
-  static const int gluttonyStage1SeniorMinLevel = 2;
-  static const int gluttonyStage1MinImitation = 1;
-  static const int gluttonyStage3MinTotal = 2;
-
-  // Wrath IF
-  static const int wrathStage1NegativeStreak = 2;
-  static const int wrathStage1MinCount = 1;
-  static const int wrathStage3MinCount = 2;
-  static const int wrathStage3MaxSocialFull = 300;
-  static const int wrathStage3MaxSocialSprint = 120;
-  static const int wrathStage3OverrideCount = 3;
-
-  // Envy IF
-  static const int envyStage1MinCount = 1;
-  static const int envyStage2MinLv2Contacts = 1;
-  static const int envyStage3MinLv3Contacts = 1;
-  static const int envyStage3FallbackLv2Contacts = 2;
-  static const int envyStage3FallbackMinCount = 2;
-
-  // Advent
-  static const int adventStage1MinCount = 1;
-  static const int adventStage1TechFull = 95;
-  static const int adventStage1TechSprint = 65;
-  static const int adventStage3MinCount = 2;
-  static const int adventStage3TechAltMinCount = 1;
-  static const int adventStage3TechFull = 280;
-  static const int adventStage3TechSprint = 125;
-
-  // Galaxy Railway
-  static const int galaxyStage1MaxEnergy = 65;
-  static const int galaxyStage1MinCount = 1;
-  static const int galaxyStage3MinCount = 2;
-
-  // Esports
-  static const int esportsStage1MinCount = 1;
-  static const int esportsStage3MinTotal = 2;
-  static const int esportsStage3RoommateMinLevel = 1;
-
-  // Wanderer
-  static const int wandererStage1MinCount = 1;
-  static const int wandererStage1SocialAltMinCount = 1;
-  static const int wandererStage1SocialFull = 80;
-  static const int wandererStage1SocialSprint = 50;
-  static const int wandererStage3MinCount = 2;
 }
 

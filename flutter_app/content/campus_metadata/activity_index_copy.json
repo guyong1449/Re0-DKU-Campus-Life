@@ -48,13 +48,13 @@
         "你带着邀约里写的问题去见教授，提问内容就用你存下的那段话。"
       ]
     },
-    "relationship:zhou:dating": {
+    "relationship:rival:dating": {
       "detail": [
         "You finish talking and agree to try dating instead of leaving it unspoken.",
         "话说到最后，两个人都没再绕弯，决定试着在一起。"
       ]
     },
-    "relationship:zhou:friends": {
+    "relationship:rival:friends": {
       "detail": [
         "Neither of you wants to force the conversation into a date. You make plans to meet again as friends.",
         "你们都不想把这次见面说成约会，还是照朋友那样约了下次。"

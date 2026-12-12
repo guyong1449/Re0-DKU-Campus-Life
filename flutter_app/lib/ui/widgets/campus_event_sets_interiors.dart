@@ -308,6 +308,12 @@ extension _EventSetInteriors on _EventPainter {
 
   void _drawPoolSet(Canvas c, CampusSetting location) {
     _setRoom(c, const Color(0xffc6e4e2), const Color(0xff4e8da1), horizon: 79);
+    _drawPoolLanes(c, location);
+  }
+
+  void _drawPoolLanes(Canvas c, CampusSetting location) {
+    final edge = campusFloorFor(location).edge;
+    box(c, 0, 79, 300, edge - 79, 0, const Color(0xff4e8da1));
     for (final y in [84.0, 108.0, 131.0]) {
       line(c, 0, y, 300, y, const Color(0xffc4e1db), 1.3);
       for (var i = 0; i < 18; i++) {
@@ -315,7 +321,6 @@ extension _EventSetInteriors on _EventPainter {
             i.isEven ? const Color(0xff578b9c) : _setPaper);
       }
     }
-    final edge = campusFloorFor(location).edge;
     box(c, 0, edge, 300, 162 - edge, 0, const Color(0xffc7c3b4));
     line(c, 0, edge, 300, edge, _setPaper, 2);
     for (var i = 0; i < 13; i++) {

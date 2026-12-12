@@ -62,28 +62,10 @@ extension CampusCareerReportEntries on CampusCareerReportData {
   }) {
     if (contactId != null && contactId.trim().isNotEmpty) {
       final resolved =
-          run.displayNameFor(contactId, chinese: context.isChinese).trim();
-      if (resolved.isNotEmpty) return resolved;
+          run.people.byId(contactId)?.displayName(chinese: context.isChinese);
+      if (resolved != null && resolved.trim().isNotEmpty) return resolved;
     }
     if (contact == null) return null;
-    for (final entry in run.studentHistory.entries) {
-      if (entry.value.any((ep) => ep.contact == contact)) {
-        final resolved =
-            run.displayNameFor(entry.key, chinese: context.isChinese).trim();
-        if (resolved.isNotEmpty) return resolved;
-      }
-    }
-    final profKey = contact.$2.trim();
-    if (profKey.isNotEmpty) {
-      final profId = 'professor:$profKey';
-      final prof = run.person(profId);
-      if (prof.isCustomName ||
-          prof.courses.isNotEmpty ||
-          prof.isResearchMentor) {
-        final resolved = prof.displayName(chinese: context.isChinese).trim();
-        if (resolved.isNotEmpty) return resolved;
-      }
-    }
     return campusContactDisplayName(contact, context.isChinese);
   }
 

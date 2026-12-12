@@ -40,7 +40,11 @@ String campusCode(GameCatalog catalog, String id) =>
 int campusCredits(GameCatalog catalog, String id) =>
     amcsCourses[id]?.credits ??
     campusCore[id]?.$3 ??
-    catalog.courses[id]!.credits;
+    catalog.courses[id]?.credits ??
+    CampusFallbackPolicy.failMissingConfig(
+      'catalog.courseCredits',
+      'Unknown course "$id" in campusCredits',
+    );
 
 int campusLoad(GameCatalog catalog, Iterable<String> courses) => courses
     .where((id) => id != 'PE')
@@ -478,7 +482,7 @@ Iterable<(CampusCopy, CampusTask)> campusActivityIndex() sync* {
       in campusDinnerPlaces.entries.map((e) => (e.key, e.value))) {
     yield (
       relationships,
-      entry('peerMeal:1:zhou:$place',
+      entry('peerMeal:1:rival:$place',
           ('Dinner at ${info.$1.$1}', '约人去${info.$1.$2}吃饭'),
           sceneKey: 'peerMeal:$place', detail: info.$2)
     );
@@ -486,7 +490,7 @@ Iterable<(CampusCopy, CampusTask)> campusActivityIndex() sync* {
   for (final (place, activity, line) in campusPeerHangouts) {
     yield (
       relationships,
-      entry('peerInvite:1:zhou:$place',
+      entry('peerInvite:1:rival:$place',
           ('A friend invites me for ${activity.$1}', '同学约我${activity.$2}'),
           source: place, sceneKey: 'peerInvite:$place', detail: line)
     );
@@ -502,19 +506,19 @@ Iterable<(CampusCopy, CampusTask)> campusActivityIndex() sync* {
   for (final (id, title, metric, scene) in const [
     ('peerChat', ('Exchange contacts', '聊两句，加个微信'), 'life', 'peerChat'),
     (
-      'peerStudy:1:zhou:academic',
+      'peerStudy:1:rival:academic',
       ('Study with a friend', '和朋友讨论功课'),
       'academic', 'peerStudy:academic'
     ),
     (
-      'peerStudy:1:zhou:research',
+      'peerStudy:1:rival:research',
       ('Try a research idea together', '和朋友一起试个想法'),
       'research', 'peerStudy:research'
     ),
     ('relationCustom:1', ('Custom invitation', '自定义同学邀约'), 'life', 'relationCustom'),
     ('facultyCustom:1', ('Custom faculty meeting', '自定义教授邀约'), 'life', 'facultyCustom'),
-    ('relationship:zhou:dating', ('Start dating', '我们在一起了'), 'romance', 'relationship:zhou:dating'),
-    ('relationship:zhou:friends', ('Stay friends', '我们约好继续当朋友'), 'life', 'relationship:zhou:friends'),
+    ('relationship:rival:dating', ('Start dating', '我们在一起了'), 'romance', 'relationship:rival:dating'),
+    ('relationship:rival:friends', ('Stay friends', '我们约好继续当朋友'), 'life', 'relationship:rival:friends'),
     ('course:example', ('After-class practice', '课后加练'), 'academic', 'course:practice'),
     ('course:midterm', ('Midterm review', '期中备考'), 'academic', 'course:midterm'),
     ('makeup:1', ('Makeup submission', '补交作业'), 'academic', 'course:makeup')

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
+import 'campus_action_coordinator.dart' show CampusActionCoordinator;
 import 'campus_achievement_engine.dart';
 import '../events/event_registry.dart';
 import 'campus_balance_config.dart';
@@ -93,6 +94,7 @@ class CampusChoicePreview {
     this.grantItemId,
     this.affinityContactId,
     this.extraNotes = const [],
+    this.requiredMoney,
   });
 
   final Map<String, int> guaranteed;
@@ -107,6 +109,7 @@ class CampusChoicePreview {
   final String? grantItemId;
   final String? affinityContactId;
   final List<(String, String)> extraNotes;
+  final int? requiredMoney;
 
   bool get hasVisibleMeta =>
       guaranteed.isNotEmpty ||
@@ -172,7 +175,7 @@ class CampusStatPreviewEngine {
 
     final pipeline = ItemModifierPipeline.forRun(run);
     final meal = CampusRecoveryMeal.forSource(sceneSource);
-    final mealPrice = actionId == 'meal'
+    final mealPrice = actionId == 'meal' && !choiceOnlyRewards
         ? CampusActionRules.recoveryMealPrice(run, meal)
         : 0;
     final actionCost = CampusActionRules.actionEnergyCost(
@@ -190,7 +193,7 @@ class CampusStatPreviewEngine {
       final energyAfterCost = (run.energy - actionCost).clamp(0, cap);
       final recovery = (cap - energyAfterCost)
           .clamp(0, CampusBalanceConfig.mealRecoveryEnergy);
-      if (recovery > 0 && run.energy >= actionCost) {
+      if (recovery > 0) {
         _add(totals, 'energy', recovery);
       }
     }
@@ -284,6 +287,13 @@ class CampusStatPreviewEngine {
     );
     final pipeline = ItemModifierPipeline.forRun(run);
     final meal = CampusRecoveryMeal.forSource(sceneSource);
+    final requiredMoney = CampusActionCoordinator.requiredMoneyForChoice(
+      run,
+      scene,
+      choice,
+      actionId: actionId,
+      sceneSource: sceneSource,
+    );
     final actionCost = actionId == null || actionId == 'rest'
         ? 0
         : (isApproved
@@ -298,6 +308,12 @@ class CampusStatPreviewEngine {
         actionId != null &&
         actionId != 'rest' &&
         run.energy < actionCost;
+    if (choice.statDeltas.containsKey('money')) {
+      CampusFallbackPolicy.failMissingConfig(
+        'dialogue.statDeltas',
+        'Use moneyDelta instead of statDeltas["money"] on choice "${choice.choiceId}".',
+      );
+    }
     final guaranteed = <String, int>{};
     final onSuccess = <String, int>{};
     final onNearMiss = <String, int>{};
@@ -305,7 +321,7 @@ class CampusStatPreviewEngine {
     final guaranteedAffinity = <String, int>{};
     final onSuccessAffinity = <String, int>{};
     final energyCap = CampusActionRules.energyMaxForRun(run);
-    final mealPrice = !isApproved && actionId == 'meal'
+    final mealPrice = !isApproved && !choiceOnlyRewards && actionId == 'meal'
         ? CampusActionRules.recoveryMealPrice(run, meal)
         : 0;
 
@@ -320,12 +336,6 @@ class CampusStatPreviewEngine {
     // 4. base actionCost (and recovery meal energy if applicable)
     var simGuaranteedEnergy = run.energy;
     var riskyPositiveEnergyGain = 0;
-    if (choice.statDeltas.containsKey('money')) {
-      CampusFallbackPolicy.failMissingConfig(
-        'dialogue.statDeltas',
-        'Use moneyDelta instead of statDeltas["money"] on choice "${choice.choiceId}".',
-      );
-    }
 
     for (final entry in choice.statDeltas.entries) {
       if (entry.value == 0) continue;
@@ -484,8 +494,10 @@ class CampusStatPreviewEngine {
     if (choice.contactDelta > 0 &&
         affinityTarget.choiceContactId !=
             null) {
-      final affinityGain = campusDialogueAffinityBase(scene, choice,
-          riskSucceeded: choice.isRisky);
+      final affinityGain = isApproved
+          ? choice.contactDelta
+          : campusDialogueAffinityBase(scene, choice,
+              riskSucceeded: choice.isRisky);
       final target = choice.isRisky ? onSuccess : guaranteed;
       _add(target, 'affinity', affinityGain);
       _add(
@@ -516,8 +528,7 @@ class CampusStatPreviewEngine {
         actionId != null &&
         actionId != 'rest' &&
         !choiceOnlyRewards &&
-        !scene.isIfScene &&
-        !forcedExhaustion) {
+        !scene.isIfScene) {
       taskBoardPreview = CampusTaskBoardEngine.previewMatchingTasks(
         run,
         actionId,
@@ -581,18 +592,6 @@ class CampusStatPreviewEngine {
           choice.energyRecovery,
         );
       }
-      if (ifStageReward != null) {
-        for (final entry in ifStageReward.entries) {
-          if (entry.value == 0 || entry.key == 'energy') continue;
-          _add(onNearMiss, entry.key, entry.value);
-        }
-      }
-      if (riskyIfEnergyGain < 0) {
-        simNearMissEnergy = max(0, simNearMissEnergy + riskyIfEnergyGain);
-      } else if (riskyIfEnergyGain > 0) {
-        simNearMissEnergy =
-            applyPositiveEnergy(simNearMissEnergy, riskyIfEnergyGain);
-      }
       var nearMissMoneyGain = 0;
       if (choice.moneyDelta > 0) {
         final nearMissCarry = <String, int>{};
@@ -635,10 +634,35 @@ class CampusStatPreviewEngine {
       if (nearMissPenalties.moneyDelta != 0) {
         _add(onNearMiss, 'money', nearMissPenalties.moneyDelta);
       }
+      if (ifStageReward != null) {
+        for (final entry in ifStageReward.entries) {
+          if (entry.value == 0 || entry.key == 'energy') continue;
+          _add(onNearMiss, entry.key, entry.value);
+        }
+      }
+      if (riskyIfEnergyGain < 0) {
+        simNearMissEnergy = max(0, simNearMissEnergy + riskyIfEnergyGain);
+      } else if (riskyIfEnergyGain > 0) {
+        simNearMissEnergy =
+            applyPositiveEnergy(simNearMissEnergy, riskyIfEnergyGain);
+      }
       final finalNearMissEnergy = settleActionEnergy(simNearMissEnergy);
       final nearMissEnergyDelta = finalNearMissEnergy - baseFinalEnergy;
       if (nearMissEnergyDelta != 0) {
         _add(onNearMiss, 'energy', nearMissEnergyDelta);
+      }
+      if (affinityTarget.regularNetworkContactId case final networkNodeId?) {
+        _add(
+          onNearMiss,
+          'affinity',
+          campusNetworkInteractionPoints(networkNodeId),
+        );
+      }
+      if (choice.contactDelta > 0 && affinityTarget.choiceContactId != null) {
+        final nearMissAffinity = isApproved
+            ? choice.contactDelta
+            : campusDialogueAffinityBase(scene, choice, riskSucceeded: false);
+        _add(onNearMiss, 'affinity', nearMissAffinity);
       }
 
       // Simulate miss outcome using the exact same reserved-cash clamp &
@@ -718,6 +742,7 @@ class CampusStatPreviewEngine {
           allAffinityContacts.length == 1 ? allAffinityContacts.single : null,
 
       extraNotes: notes,
+      requiredMoney: requiredMoney,
     );
   }
 
@@ -734,7 +759,11 @@ class CampusStatPreviewEngine {
         approvedCampusEventsById.containsKey(resolvedScene.sceneId);
     final pipeline = ItemModifierPipeline.forRun(run);
     final meal = CampusRecoveryMeal.forSource(sceneSource);
-    final mealPrice = !isApproved && actionId == 'meal'
+    final choiceOnlyRewards = resolvedScene != null &&
+        resolvedScene.choices.isNotEmpty &&
+        resolvedScene.choices.every((choice) => campusChoiceUsesChoiceOnlyRewards(
+            actionId: actionId, scene: resolvedScene, choice: choice));
+    final mealPrice = !isApproved && !choiceOnlyRewards && actionId == 'meal'
         ? CampusActionRules.recoveryMealPrice(run, meal)
         : 0;
     final cap = CampusActionRules.energyMaxForRun(run);
@@ -746,25 +775,19 @@ class CampusStatPreviewEngine {
             meal: meal,
           )
         : 0;
-    final exhaustedBeforeAction =
-        actionId != 'rest' &&
-        run.energy <
-            (isApproved
-                ? CampusActionRules.weeklyFatigueSurcharge(run)
-                : actionCost);
     final energyAfterCost = (run.energy - actionCost).clamp(0, cap);
-    final mealRecovery = mealPrice > 0 && !exhaustedBeforeAction
+    final mealRecovery = mealPrice > 0
         ? (cap - energyAfterCost)
             .clamp(0, CampusBalanceConfig.mealRecoveryEnergy)
         : 0;
 
-    if (actionId == 'rest' || resolvedScene == null) {
+    if (resolvedScene == null || (actionId == 'rest' && !resolvedScene.isIfScene)) {
       final base = previewBaseActionDeltas(
         run,
         actionId,
         sceneSource: sceneSource,
       );
-      final taskPreview = actionId != 'rest' && !exhaustedBeforeAction
+      final taskPreview = actionId != 'rest'
           ? CampusTaskBoardEngine.previewMatchingTasks(
               run,
               actionId,
@@ -784,9 +807,14 @@ class CampusStatPreviewEngine {
     }
 
     final unlockedChoices = resolvedScene.choices
-        .where((c) =>
-            choiceMeetsStatRequirements(run, c, sceneActorContactId: actorContactId) &&
-            dialogueChoiceRequiredCash(run, c) + mealPrice <= run.money)
+        .where((c) => CampusActionCoordinator.canChoose(
+              run,
+              resolvedScene,
+              c,
+              actionId: actionId,
+              sceneSource: sceneSource,
+              actorContactId: actorContactId,
+            ))
         .toList();
     final choices =
         unlockedChoices.isNotEmpty ? unlockedChoices : resolvedScene.choices;

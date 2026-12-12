@@ -27,6 +27,8 @@ class CampusDashboardPeople {
     required ValueChanged<int> selectTab,
     required this.context,
     required ValueGetter<CampusContactCustomizeCallback?> customizeDispatch,
+    required String? Function(CampusDashboardActionOption)
+        invitedActivityMoneyLock,
     required ValueGetter<CampusRun> run,
     required Future<void> Function(CampusDashboardActionOption selected,
             {int? taskCardId, String? targetContactId})
@@ -37,6 +39,7 @@ class CampusDashboardPeople {
         _chromeSession = chromeSession,
         _selectTab = selectTab,
         _getCustomizeDispatch = customizeDispatch,
+        _invitedActivityMoneyLock = invitedActivityMoneyLock,
         _getRun = run,
         _startAction = startAction,
         _updateDashboard = updateDashboard,
@@ -47,6 +50,7 @@ class CampusDashboardPeople {
   final CampusDashboardChromeSession _chromeSession;
   final ValueChanged<int> _selectTab;
   final ValueGetter<CampusContactCustomizeCallback?> _getCustomizeDispatch;
+  final String? Function(CampusDashboardActionOption) _invitedActivityMoneyLock;
   final ValueGetter<CampusRun> _getRun;
   final Future<void> Function(CampusDashboardActionOption selected,
       {int? taskCardId, String? targetContactId}) _startAction;
@@ -116,6 +120,7 @@ class CampusDashboardPeople {
     final chosen = await showCampusFriendActivityPicker(
       context,
       run: run,
+      moneyLockLabel: _invitedActivityMoneyLock,
       displayName: displayName,
       isProfessor: isProfessor,
       isCrush: isCrush,
@@ -459,7 +464,7 @@ class CampusDashboardPeople {
         role: person.customRole ??
             (person.isCrush
                 ? 'Crush'
-                : person.id == 'roommate'
+                : run.isCurrentRoommate(person.id)
                     ? 'Roommate'
                     : 'Classmate'),
         isCrush: person.isCrush,

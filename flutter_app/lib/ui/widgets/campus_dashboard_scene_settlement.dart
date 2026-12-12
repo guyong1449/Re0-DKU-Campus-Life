@@ -30,7 +30,6 @@ bool campusHasEnvyRewind(CampusRun run) =>
 class CampusDashboardSceneSettlement {
   const CampusDashboardSceneSettlement({
     required ValueGetter<AchievementState> achievementState,
-    required bool Function(DialogueChoice) canAffordMealChoice,
     required bool Function() chainNextWeeklyRoutine,
     required CampusDashboardChromeSession chromeSession,
     required Future<CampusActionMetrics?> Function(String, CampusRun, CampusRun,
@@ -54,7 +53,6 @@ class CampusDashboardSceneSettlement {
     required void Function(VoidCallback) updateDashboard,
     required CampusWeekNotices weekNotices,
   })  : _getAchievementState = achievementState,
-        _canAffordMealChoice = canAffordMealChoice,
         _chainNextWeeklyRoutine = chainNextWeeklyRoutine,
         _chromeSession = chromeSession,
         _commitActionDraft = commitActionDraft,
@@ -73,7 +71,6 @@ class CampusDashboardSceneSettlement {
         _weekNotices = weekNotices;
 
   final ValueGetter<AchievementState> _getAchievementState;
-  final bool Function(DialogueChoice) _canAffordMealChoice;
   final bool Function() _chainNextWeeklyRoutine;
   final CampusDashboardChromeSession _chromeSession;
   final Future<CampusActionMetrics?> Function(String, CampusRun, CampusRun,
@@ -133,6 +130,71 @@ class CampusDashboardSceneSettlement {
     _updateDashboard(_sceneSession.close);
   }
 
+  bool canChoose(DialogueChoice choice) {
+    final active = _sceneSession.active;
+    if (active == null) return false;
+    return CampusActionCoordinator.canChoose(
+      active.displayRun ?? run,
+      active.dialogue,
+      choice,
+      actionId: active.actionId,
+      sceneSource: active.task.sceneSource,
+      actorContactId: _eventPresentation(active).contact?.id,
+    );
+  }
+
+  bool canContinueBlockedEvent(CampusDashboardActiveScene active) =>
+      !active.isSettled &&
+      active.weeklyClass == null &&
+      !active.dialogue.choices.any(canChoose);
+
+  Future<void> continueBlockedEvent() async {
+    final active = _sceneSession.active;
+    if (active == null || !active.canSettle || !canContinueBlockedEvent(active)) {
+      return;
+    }
+    final previousRun = _readSettledRun?.call() ?? run;
+    final currentScope = campusDashboardSceneScope(
+        previousRun, slotId: _readActiveCampusSlot?.call());
+    if (_sceneSession.closeIfStale(
+        active, currentScope, context, _updateDashboard)) {
+      return;
+    }
+    final actionId = active.actionId;
+    final source = active.task.sceneSource;
+    if (actionId == null || source == null) return;
+    final draft = CampusActionCoordinator.prepareBlockedEvent(
+      previousRun,
+      active.dialogue,
+      actionId: actionId,
+      sceneSource: source,
+      actorContactId: _eventPresentation(active).contact?.id,
+      pendingEventId: active.eventId,
+      pendingTargetContactId: active.targetContactId,
+      storyEffect: active.storyEffect,
+    );
+    if (draft == null) return;
+    await _withSettlement(active, (markCommitted) async {
+      final saved = await _commitActionDraft(actionId, previousRun, draft,
+          const CampusActionSettlement(storyProgressOnly: true));
+      if (saved == null) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(context.choose(
+                'Could not save this event. Try again.', '事件未保存，请重试。')),
+          ));
+        }
+        return null;
+      }
+      markCommitted();
+      if (!context.mounted || !identical(_sceneSession.active, active)) {
+        return null;
+      }
+      await _finishCloseEvent(active);
+      return null;
+    }, displayRun: previousRun);
+  }
+
   void closeEvent() {
     final active = _sceneSession.active;
     if (active == null) return;
@@ -141,7 +203,21 @@ class CampusDashboardSceneSettlement {
       return;
     }
     if (!active.canClose) return;
-    final after = active.afterEvent;
+    _updateDashboard(active.beginContinuation);
+    unawaited(_finishCloseEvent(active));
+  }
+
+  Future<void> _finishCloseEvent(CampusDashboardActiveScene active) async {
+    try {
+      await active.afterEvent?.call();
+    } finally {
+      if (context.mounted && identical(_sceneSession.active, active)) {
+        _closeAndAdvance(active);
+      }
+    }
+  }
+
+  void _closeAndAdvance(CampusDashboardActiveScene active) {
     final wasWeeklyOpening = active.isWeeklyOpeningScene;
     _updateDashboard(() {
       _sceneSession.close();
@@ -149,15 +225,6 @@ class CampusDashboardSceneSettlement {
         _chromeSession.selectedTab = CampusTab.courses;
       }
     });
-    unawaited(_finishCloseEvent(after, wasWeeklyOpening: wasWeeklyOpening));
-  }
-
-  Future<void> _finishCloseEvent(
-    Future<void> Function()? after, {
-    required bool wasWeeklyOpening,
-  }) async {
-    await after?.call();
-    if (!context.mounted) return;
     if (wasWeeklyOpening &&
         !_courseSelectionRequired &&
         _chainNextWeeklyRoutine()) {
@@ -190,7 +257,7 @@ class CampusDashboardSceneSettlement {
     final scene = active.dialogue;
     final actionId = active.actionId;
     final source = active.task.sceneSource;
-    if (actionId == null || source == null || !_canAffordMealChoice(choice)) {
+    if (actionId == null || source == null) {
       return null;
     }
     return _withSettlement(active, (markCommitted) async {
@@ -216,6 +283,7 @@ class CampusDashboardSceneSettlement {
             ? null
             : CampusEncounterContact(
                 id: contact.id,
+                rosterId: contact.person?.id,
                 bond: contact.bond,
                 name: contact.name,
               ),
@@ -233,7 +301,7 @@ class CampusDashboardSceneSettlement {
       );
       if ((scene.isIfScene || choiceSpec != presentation.spec)) {
         final replay = CampusSceneReplay(
-          sceneKey: presentation.visualTask.visualKey,
+          sceneKey: choicePresentation.visualTask.visualKey,
           variant: scene.visualVariant,
           choiceId: choice.choiceId,
           title: (choice.labelEn, choice.labelZh),
@@ -302,9 +370,10 @@ class CampusDashboardSceneSettlement {
             ),
         ],
         giftItemId: receipt.giftItemId,
-        giftContactName: receipt.giftContactId == null
-            ? null
-            : campusContactById(settled, receipt.giftContactId!).name,
+        giftContactName: switch (receipt.giftContactId) {
+          final String id => campusContactById(settled, id).name,
+          null => receipt.giftItemId == null ? null : contact?.name,
+        },
         rewardsRun: settled,
       );
       if (drops.isNotEmpty && context.mounted) {
@@ -468,13 +537,7 @@ class CampusDashboardSceneSettlement {
           context.mounted &&
           identical(_sceneSession.active, active)) {
         if (committed) {
-          _updateDashboard(() {
-            _sceneSession.close();
-            if (_courseSelectionRequired) {
-              _chromeSession.selectedTab = CampusTab.courses;
-            }
-          });
-          _scheduleWeekendShopPrompt();
+          _closeAndAdvance(active);
         } else {
           _updateDashboard(active.cancelSettlement);
         }

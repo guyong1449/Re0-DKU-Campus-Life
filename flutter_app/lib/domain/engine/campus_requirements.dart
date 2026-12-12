@@ -557,7 +557,7 @@ bool campusHasLifeFollowUp(CampusRun run) =>
       'keepsake:cultureAfterparty'
     }.contains) ||
     run.studentHistory.values.any((history) =>
-        history.any((entry) => entry.id.startsWith('peerInvite:')));
+        history.any((episode) => episode.isPeerInvitation));
 const campusLifeStoryMinimum = 2;
 const campusStudyEndingMinimum = 75;
 const campusRoutePointsMinimum = 24;

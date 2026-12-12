@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'campus_metadata.g.dart';
 import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
+import 'campus_activity_tab_map.dart';
 import 'campus_balance_config.dart';
 import 'campus_fallback_policy.dart';
 import 'campus_shop_engine.dart' show CampusShopEngine;
@@ -12,20 +13,17 @@ part 'campus_if_scene_copy.dart';
 part 'campus_if_route_conditions.dart';
 part 'campus_if_route_definitions.dart';
 
-typedef CampusIfCondition = bool Function(CampusRun run, String actionId);
 
 class CampusIfRoute {
   const CampusIfRoute({
     required this.id,
     required this.displayNameZh,
-    required this.taskIds,
-    required this.stage1ConditionText,
-    required this.stage2ConditionText,
-    required this.stage3ConditionText,
-    required this.stage1Condition,
-    required this.stage2Condition,
-    required this.stage3Condition,
+    required this.actionId,
+    required this.activityTab,
+    this.stageActivityTabs = const {},
+    this.variantActivityTabs = const {},
     required this.counterKey,
+    required this.stage1Condition,
     required this.stageRewards,
     String? endingId,
     this.lowEnergyBoostEligible = false,
@@ -35,17 +33,20 @@ class CampusIfRoute {
   final String endingId;
   final bool lowEnergyBoostEligible;
   final String displayNameZh;
-  final Set<String> taskIds;
-  final String stage1ConditionText;
-  final String stage2ConditionText;
-  final String stage3ConditionText;
-  final CampusIfCondition stage1Condition;
-  final CampusIfCondition stage2Condition;
-  final CampusIfCondition stage3Condition;
+  final String actionId;
+  final String activityTab;
+  final Map<int, String> stageActivityTabs;
+  final Map<String, String> variantActivityTabs;
   final String counterKey;
+  final bool Function(CampusRun run) stage1Condition;
   final Map<int, Map<String, int>> stageRewards;
 
   CampusIfStoryCopy get story => campusIfStoryCopies[id]!;
+
+  String activityTabFor(CampusRun run, int stage) =>
+      variantActivityTabs[variantKeyFor(run)] ??
+      stageActivityTabs[stage] ??
+      activityTab;
 
   String? variantKeyFor(CampusRun? run) {
     final resolved = campusResolveIfVariant(run, id);
@@ -88,12 +89,12 @@ class CampusIfRoute {
         ),
         DialogueChoice(
           choiceId: 'if_stage1_skip:$id',
-          labelZh: _resolveZh(run, actionCopy.skipZh),
-          labelEn: _resolveEn(run, actionCopy.skipEn),
+          labelZh: _resolveZh(run, copy.skipZh),
+          labelEn: _resolveEn(run, copy.skipEn),
           fixedEffects: true,
           statDeltas: const {'energy': 2},
-          resultTextZh: _resolveZh(run, actionCopy.skipResultZh),
-          resultTextEn: _resolveEn(run, actionCopy.skipResultEn),
+          resultTextZh: _resolveZh(run, copy.skipResultZh),
+          resultTextEn: _resolveEn(run, copy.skipResultEn),
         ),
       ],
     );
@@ -119,10 +120,10 @@ class CampusIfRoute {
         ),
         DialogueChoice(
           choiceId: 'if_stage2_hesitate:$id',
-          labelZh: _resolveZh(run, actionCopy.hesitateZh),
-          labelEn: _resolveEn(run, actionCopy.hesitateEn),
-          resultTextZh: _resolveZh(run, actionCopy.hesitateResultZh),
-          resultTextEn: _resolveEn(run, actionCopy.hesitateResultEn),
+          labelZh: _resolveZh(run, copy.hesitateZh),
+          labelEn: _resolveEn(run, copy.hesitateEn),
+          resultTextZh: _resolveZh(run, copy.hesitateResultZh),
+          resultTextEn: _resolveEn(run, copy.hesitateResultEn),
         ),
       ],
     );
@@ -136,8 +137,8 @@ class CampusIfRoute {
     return DialogueScene(
       sceneId: 'if_${id}_stage3',
       visualVariant: variant,
-      speakerNameZh: _requireIfSceneTitleZh(id),
-      speakerNameEn: _requireIfSceneTitleEn(id),
+      speakerNameZh: _requireIfSceneTitleZh(id, variant),
+      speakerNameEn: _requireIfSceneTitleEn(id, variant),
       expressionTag: _ifMoodForRoute(id),
       linesZh: [
         _resolveZh(run, copy.stage3Zh),
@@ -182,10 +183,18 @@ class CampusIfRoute {
     String hookEn,
     String hookResultZh,
     String hookResultEn,
+    String skipZh,
+    String skipEn,
+    String skipResultZh,
+    String skipResultEn,
     String followZh,
     String followEn,
     String followResultZh,
     String followResultEn,
+    String hesitateZh,
+    String hesitateEn,
+    String hesitateResultZh,
+    String hesitateResultEn,
     String enterZh,
     String enterEn,
     String declineZh,
@@ -196,11 +205,21 @@ class CampusIfRoute {
     String declineResultEn,
   }) _variantStageCopy(String? variantKey) {
     final variant = variantKey == null
-        ? const <String, dynamic>{}
+        ? null
         : (_ifCopyData['stageVariants'] as Map<String, dynamic>)[variantKey]
-            as Map<String, dynamic>;
+            as Map<String, dynamic>? ??
+            CampusFallbackPolicy.failMissingConfig(
+              'if.stageVariant',
+              'Missing IF stage variant "$variantKey" for route="$id"',
+            );
     String authored(String key, String common) =>
-        variant.containsKey(key) ? variant[key] as String : common;
+        variant == null
+            ? common
+            : (variant[key] as String?) ??
+                CampusFallbackPolicy.failMissingConfig(
+                  'if.stageVariant',
+                  'Missing key "$key" for IF stage variant "$variantKey" (route="$id")',
+                );
 
     final stage1Zh = authored('stage1Zh', story.stage1Zh);
     final stage1En = authored('stage1En', story.stage1En);
@@ -214,10 +233,20 @@ class CampusIfRoute {
     final hookEn = authored('hookEn', actionCopy.hookEn);
     final hookResultZh = authored('hookResultZh', actionCopy.hookResultZh);
     final hookResultEn = authored('hookResultEn', actionCopy.hookResultEn);
+    final skipZh = authored('skipZh', actionCopy.skipZh);
+    final skipEn = authored('skipEn', actionCopy.skipEn);
+    final skipResultZh = authored('skipResultZh', actionCopy.skipResultZh);
+    final skipResultEn = authored('skipResultEn', actionCopy.skipResultEn);
     final followZh = authored('followZh', actionCopy.followZh);
     final followEn = authored('followEn', actionCopy.followEn);
     final followResultZh = authored('followResultZh', actionCopy.followResultZh);
     final followResultEn = authored('followResultEn', actionCopy.followResultEn);
+    final hesitateZh = authored('hesitateZh', actionCopy.hesitateZh);
+    final hesitateEn = authored('hesitateEn', actionCopy.hesitateEn);
+    final hesitateResultZh =
+        authored('hesitateResultZh', actionCopy.hesitateResultZh);
+    final hesitateResultEn =
+        authored('hesitateResultEn', actionCopy.hesitateResultEn);
     final enterZh = authored('enterZh', story.enterZh);
     final enterEn = authored('enterEn', story.enterEn);
     final declineZh = authored('declineZh', story.declineZh);
@@ -240,10 +269,18 @@ class CampusIfRoute {
       hookEn: hookEn,
       hookResultZh: hookResultZh,
       hookResultEn: hookResultEn,
+      skipZh: skipZh,
+      skipEn: skipEn,
+      skipResultZh: skipResultZh,
+      skipResultEn: skipResultEn,
       followZh: followZh,
       followEn: followEn,
       followResultZh: followResultZh,
       followResultEn: followResultEn,
+      hesitateZh: hesitateZh,
+      hesitateEn: hesitateEn,
+      hesitateResultZh: hesitateResultZh,
+      hesitateResultEn: hesitateResultEn,
       enterZh: enterZh,
       enterEn: enterEn,
       declineZh: declineZh,
@@ -265,12 +302,34 @@ class CampusIfRoute {
     return DialogueScene(
       sceneId: 'if_${id}_stage$stage',
       visualVariant: variant,
-      speakerNameZh: _requireIfSceneTitleZh(id),
-      speakerNameEn: _requireIfSceneTitleEn(id),
+      speakerNameZh: _requireIfSceneTitleZh(id, variant),
+      speakerNameEn: _requireIfSceneTitleEn(id, variant),
       expressionTag: _ifMoodForRoute(id),
       linesZh: [lineZh],
       linesEn: [lineEn],
       choices: choices,
     );
   }
+}
+
+/// Parses and validates an explicit `if_route:<routeId>:<stage>` scene source.
+({String routeId, int stage}) parseIfRouteSceneSource(String sceneSource) {
+  final parts = sceneSource.split(':');
+  if (parts.length != 3 || parts[0] != 'if_route') {
+    throw StateError('Invalid IF route scene source "$sceneSource".');
+  }
+  final routeId = parts[1];
+  final stage = int.tryParse(parts[2]);
+  if (!campusIfRoutesById.containsKey(routeId) ||
+      stage == null ||
+      stage < 1 ||
+      stage > CampusIfRouteBalance.maxStage) {
+    throw StateError('Unknown IF route scene source "$sceneSource".');
+  }
+  return (routeId: routeId, stage: stage);
+}
+
+String campusIfActivityTabFor(CampusRun run, String sceneSource) {
+  final (:routeId, :stage) = parseIfRouteSceneSource(sceneSource);
+  return campusIfRoutesById[routeId]!.activityTabFor(run, stage);
 }

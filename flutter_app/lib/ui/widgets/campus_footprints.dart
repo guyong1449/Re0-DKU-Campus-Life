@@ -3,11 +3,14 @@ import '../../domain/engine/campus_portrait_reactions.dart' show CampusFaceBeat;
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_copy_config.dart';
+import '../../domain/engine/campus_dialogue_catalog.dart'
+    show campusRegularDialogueScene;
 import '../../domain/engine/campus_fallback_policy.dart';
 
 import '../../domain/events/event_registry.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_career.dart';
+import '../../domain/models/campus_dialogue.dart';
 import '../language.dart';
 import '../../domain/models/campus_run.dart';
 import '../../domain/engine/campus_catalog.dart';
@@ -145,7 +148,7 @@ class _CampusFootprintsState extends State<CampusFootprints> {
           for (final replay in data.replays)
             _sceneCard(
               context,
-              CampusTask(replay.sceneKey, replay.title, ('', ''), 'life', 0, 0),
+              CampusTask(_replayVisualKey(replay), replay.title, ('', ''), 'life', 0, 0),
               context.choose(replay.title.$1, replay.title.$2),
               'footprint:replay:${replay.key}',
               replay: replay,
@@ -213,6 +216,23 @@ class _CampusFootprintsState extends State<CampusFootprints> {
     );
   }
 
+  DialogueScene? _replayDialogue(CampusSceneReplay replay) {
+    final opening = replay.sceneKey;
+    final story = campusEventRegistry.byId[opening] ??
+        approvedCampusEvents.where((event) =>
+            replay.choiceId.startsWith('${event.id}:') &&
+            event.sceneKeys.contains(opening)).firstOrNull;
+    return story?.dialogueFor(run) ?? campusRegularDialogueScene(opening);
+  }
+
+  String _replayVisualKey(CampusSceneReplay replay) {
+    final dialogue = _replayDialogue(replay);
+    return (dialogue == null
+            ? null
+            : campusOutcomeSceneKeyForChoice(dialogue, replay.choiceId)) ??
+        replay.sceneKey;
+  }
+
   Widget _card(BuildContext context, ScheduledCampusStory event, String key) {
     final title = event.title.$1;
     final task = CampusTask(
@@ -237,8 +257,20 @@ class _CampusFootprintsState extends State<CampusFootprints> {
             ? null
             : campusContactById(run, 'professor:${instructor.$2}',
                 fallbackName: instructor);
-    final resolvedStyleKey =
-        replay?.styleKey ?? contact?.styleKey ?? spec.visualContactId;
+    final replayDialogue = replay == null ? null : _replayDialogue(replay);
+    final resolvedStyleKey = replay?.styleKey ??
+        spec.visualContactId ??
+        contact?.styleKey ??
+        (replayDialogue == null || spec.isSolo
+            ? null
+            : campusAuthoredEventContact(run, replayDialogue, spec.speaker)
+                ?.styleKey);
+    if (replay != null && !spec.isSolo && resolvedStyleKey == null) {
+      CampusFallbackPolicy.failMissingConfig(
+        'footprints',
+        'Non-solo footprint replay "${task.id}" has no resolved replay/contact/spec cast.',
+      );
+    }
     final speaker = spec.isSolo
         ? null
         : resolvedStyleKey != null
@@ -254,9 +286,9 @@ class _CampusFootprintsState extends State<CampusFootprints> {
         borderRadius: BorderRadius.circular(12),
         onTap: () => showDialog<void>(
           context: context,
-          builder: (context) => Localizations.override(
-            context: context,
-            locale: const Locale('en'),
+          builder: (context) => KeyedSubtree(
+            key: ValueKey('footprint-dialog-$key'),
+            // Inherit active app locale so canvas scenes respect Chinese mode.
             child: AlertDialog(
               insetPadding:
                   const EdgeInsets.symmetric(horizontal: 18, vertical: 24),

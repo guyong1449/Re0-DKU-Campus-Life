@@ -58,13 +58,7 @@ extension CampusCareerReportSections on CampusCareerReportData {
       for (final entry in peers) entry.key: entry.value,
     };
 
-    bool isClassmateId(String id) =>
-        !id.startsWith('professor:') &&
-        (campusRecurringContacts.containsKey(id) ||
-            campusPeers.containsKey(id) ||
-            id == 'crush' ||
-            id.startsWith('crush_') ||
-            run.crushIds.contains(id));
+    bool isClassmateId(String id) => CampusClassmateRoster.isRegisteredSlot(id);
 
     final candidateIds = <String>{
       for (final id in peerMap.keys)
@@ -113,7 +107,7 @@ extension CampusCareerReportSections on CampusCareerReportData {
       final isDating =
           rel == PeerRelationship.dating || run.romancePartnerIds.contains(id);
       final isCrush = isDating || run.crushIds.contains(id);
-      final isRoommate = id == 'roommate';
+      final isRoommate = run.isCurrentRoommate(id);
       final isCloseFriend = !isCrush &&
           (rel == PeerRelationship.friends || level >= 3 || affinity >= 30);
 
@@ -272,16 +266,16 @@ extension CampusCareerReportSections on CampusCareerReportData {
                   ),
                 ),
               ],
-              const Spacer(),
-              Text(
-                isMax ? 'Lv.$clampedLevel MAX' : 'Lv.$clampedLevel',
-                style: careerReportLabelStyle.copyWith(
-                  color: careerReportMuted,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
             ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          isMax ? 'Lv.$clampedLevel MAX' : 'Lv.$clampedLevel',
+          style: careerReportLabelStyle.copyWith(
+            color: careerReportMuted,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w400,
           ),
         ),
       ],
@@ -335,9 +329,9 @@ extension CampusCareerReportSections on CampusCareerReportData {
     for (final peer in rankedPeers.take(4)) {
       final latest = peer.value.last;
       final resolvedContact =
-          run.displayNameFor(peer.key, chinese: context.isChinese).trim();
+          run.people.byId(peer.key)?.displayName(chinese: context.isChinese).trim();
       final peerName =
-          resolvedContact.isNotEmpty ? resolvedContact : label(latest.contact);
+          resolvedContact?.isNotEmpty == true ? resolvedContact! : label(latest.contact);
       entries.add(CareerReportTimelineEntry(
         kind: CareerReportEntryKind.peerMeet,
         title: '$peerName · ${label(latest.title)}',

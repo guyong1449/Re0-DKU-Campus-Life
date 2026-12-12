@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dku_amcs_os_simulator/domain/engine/campus_activity_tab_map.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_models.dart'
+    show CampusPlayableTask;
 import 'package:dku_amcs_os_simulator/domain/models/campus_content_tag.dart';
 
 /// Build-time embedding keeps story reads synchronous, including on the game
@@ -43,6 +46,11 @@ void main(List<String> args) {
     _requireBilingualCopy(row['opening'], 'story "$id" opening');
     _validateContentTags(row['tags'], validContentTags, 'story "$id"');
     if (kind == 'queued') {
+      CampusActivityTab.requireQueuedTab(row['activityTab'], id);
+      final actionId = row['actionId'];
+      if (actionId is! String || CampusPlayableTask.fromWireId(actionId) == null) {
+        throw FormatException('Unsupported action "$actionId" in story "$id".');
+      }
       final dialogue = row['dialogue'];
       if (dialogue is! Map<String, dynamic>) {
         throw FormatException('Missing dialogue object in queued story "$id".');

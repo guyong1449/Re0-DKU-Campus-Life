@@ -136,8 +136,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "沿着大渔湾的步道跟着大部队匀速跑完五公里，后半程大家一边喘气一边互相打气，居然谁也没掉队。跑完在操场边灌下半瓶凉水，整个人出了一身透汗，白天闷在教室里的倦意一下全散了。",
-      "resultTextEn": "You keep pace with the pack for a full 5K around Dayu Bay, trading breathless encouragement on the last stretch so nobody drops behind. Downing half a bottle of cold water afterward, you feel the whole day's classroom fog lift."
+      "resultTextZh": "你跟着大家沿大渔湾跑完五公里。后半程大家互相打气，谁也没掉队。跑完出了一身汗，白天上课的倦意也散了。",
+      "resultTextEn": "You keep pace with the group for a full 5K around Dayu Bay. Everyone cheers each other on through the last stretch, and nobody falls behind. By the finish, the grogginess from a day in class has lifted."
     },
     {
       "choiceId": "gym_badminton:fridayRun",

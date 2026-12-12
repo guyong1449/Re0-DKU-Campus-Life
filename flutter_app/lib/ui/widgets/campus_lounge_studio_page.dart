@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../domain/engine/campus_catalog.dart' show CampusTask;
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../../domain/models/campus_run.dart';
@@ -10,21 +9,22 @@ import '../language.dart';
 import '../theme.dart';
 import 'campus_event_scene.dart'
     show
+        CampusAmbientCatCoat,
+        CampusAmbientCatSprite,
         CampusContactAvatar,
-        CampusLiveEventViewport,
         CampusNpcStyle,
         CampusPlayerSpritePreview,
         CampusSceneBackdrop,
         CampusSpriteExpression,
         campusPersonStyle;
 import 'campus_lounge_catalog.dart';
+import 'campus_lounge_scene_viewport.dart';
 import 'campus_lounge_stage.dart';
 import 'scene/campus_scene_spec.dart';
 
 enum _StudioSection {
   presets,
   cast,
-  settings,
   activities,
   expressions,
   fx;
@@ -32,7 +32,6 @@ enum _StudioSection {
   String label(bool isZh) => switch (this) {
         presets => isZh ? '场景' : 'Scenes',
         cast => isZh ? '人物' : 'Cast',
-        settings => isZh ? '地点' : 'Places',
         activities => isZh ? '动作' : 'Action',
         expressions => isZh ? '表情' : 'Mood',
         fx => isZh ? '特效' : 'FX',
@@ -46,7 +45,6 @@ class CampusLoungeStudioPage extends StatefulWidget {
     required this.appearance,
     this.initialResidentIds,
     this.initialSceneId,
-    this.initialSettingOverride,
     this.initialActivityOverride,
     this.initialExpressionOverride,
     this.initialFxOverride,
@@ -57,7 +55,6 @@ class CampusLoungeStudioPage extends StatefulWidget {
   final CampusAppearance appearance;
   final List<String>? initialResidentIds;
   final String? initialSceneId;
-  final String? initialSettingOverride;
   final String? initialActivityOverride;
   final String? initialExpressionOverride;
   final String? initialFxOverride;
@@ -70,7 +67,6 @@ class CampusLoungeStudioPage extends StatefulWidget {
 class _CampusLoungeStudioPageState extends State<CampusLoungeStudioPage> {
   late List<String> _residentIds;
   late String _sceneId;
-  late String? _settingOverride;
   late String? _activityOverride;
   late String? _expressionOverride;
   late String? _fxOverride;
@@ -78,10 +74,11 @@ class _CampusLoungeStudioPageState extends State<CampusLoungeStudioPage> {
   late final List<CampusLoungePreset> _presets;
   late final List<CampusPerson> _roster;
   late final PageController _pageController;
+  late final TextEditingController _sceneFilterController;
 
   _StudioSection _section = _StudioSection.presets;
   String _presetCategory = 'all';
-  String _settingFilter = '';
+  String _sceneFilter = '';
   CampusActivityFamily? _activityFamily;
   String _editingActorId = 'all';
 
@@ -91,12 +88,14 @@ class _CampusLoungeStudioPageState extends State<CampusLoungeStudioPage> {
     _presets = buildCampusLoungePresets();
     _roster = buildCampusLoungeRoster(widget.run);
     _pageController = PageController(initialPage: _section.index);
+    _sceneFilterController = TextEditingController();
 
     _sceneId = normalizeCampusLoungeSceneId(widget.initialSceneId);
-    _settingOverride = widget.initialSettingOverride;
-    _activityOverride = widget.initialActivityOverride;
-    _expressionOverride = widget.initialExpressionOverride;
-    _fxOverride = widget.initialFxOverride;
+    _activityOverride =
+        normalizeCampusLoungeActivityId(widget.initialActivityOverride);
+    _expressionOverride =
+        normalizeCampusLoungeExpressionOverride(widget.initialExpressionOverride);
+    _fxOverride = normalizeCampusLoungeFxOverride(widget.initialFxOverride);
 
     final validIds = {for (final p in _roster) p.id};
     final initialIds = widget.initialResidentIds;
@@ -111,6 +110,7 @@ class _CampusLoungeStudioPageState extends State<CampusLoungeStudioPage> {
 
   @override
   void dispose() {
+    _sceneFilterController.dispose();
     _pageController.dispose();
     super.dispose();
   }
@@ -119,7 +119,6 @@ class _CampusLoungeStudioPageState extends State<CampusLoungeStudioPage> {
     widget.onChanged(
       residentIds: List<String>.unmodifiable(_residentIds),
       sceneId: _sceneId,
-      settingOverride: _settingOverride,
       activityOverride: _activityOverride,
       expressionOverride: _expressionOverride,
       fxOverride: _fxOverride,
@@ -129,8 +128,6 @@ class _CampusLoungeStudioPageState extends State<CampusLoungeStudioPage> {
   void _applyPreset(CampusLoungePreset preset) {
     setState(() {
       _sceneId = preset.id;
-      _settingOverride = null;
-      _activityOverride = null;
     });
     _emitChange();
   }
@@ -153,12 +150,13 @@ class _CampusLoungeStudioPageState extends State<CampusLoungeStudioPage> {
   }
 
   void _resetAll() {
+    _sceneFilterController.clear();
     setState(() {
-      _sceneId = campusLoungeDefaultSceneId;
-      _settingOverride = null;
+      _sceneId = normalizeCampusLoungeSceneId(null);
       _activityOverride = null;
       _expressionOverride = null;
       _fxOverride = null;
+      _sceneFilter = '';
       _editingActorId = 'all';
       _residentIds = _roster.isNotEmpty ? [_roster.first.id] : [];
     });
@@ -228,7 +226,6 @@ class _CampusLoungeStudioPageState extends State<CampusLoungeStudioPage> {
               appearance: widget.appearance,
               residentIds: _residentIds,
               sceneId: _sceneId,
-              settingOverride: _settingOverride,
               activityOverride: _activityOverride,
               expressionOverride: _expressionOverride,
               fxOverride: _fxOverride,
@@ -259,7 +256,6 @@ class _CampusLoungeStudioPageState extends State<CampusLoungeStudioPage> {
               children: [
                 _buildPresetsPage(isZh),
                 _buildCastPage(isZh),
-                _buildSettingsPage(isZh),
                 _buildActivitiesPage(isZh),
                 _buildExpressionsPage(isZh),
                 _buildFxPage(isZh),
@@ -272,15 +268,51 @@ class _CampusLoungeStudioPageState extends State<CampusLoungeStudioPage> {
   }
 
   Widget _buildPresetsPage(bool isZh) {
-    final filteredPresets = _presetCategory == 'all'
-        ? _presets
-        : _presets.where((p) => p.categoryKey == _presetCategory).toList();
-    final partnerStyle = _selectedPartnerStyle;
+    final query = _sceneFilter.trim().toLowerCase();
+    final filteredPresets = _presets.where((p) {
+      if (_presetCategory != 'all' && p.categoryKey != _presetCategory) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      return p.titleZh.toLowerCase().contains(query) ||
+          p.titleEn.toLowerCase().contains(query) ||
+          p.id.toLowerCase().contains(query);
+    }).toList();
 
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+          child: TextField(
+            controller: _sceneFilterController,
+            onChanged: (value) => setState(() => _sceneFilter = value),
+            style: const TextStyle(fontSize: 13, color: gameInk),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: isZh ? '搜索场景' : 'Search scenes',
+              hintStyle: const TextStyle(fontSize: 12.5, color: softInk),
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                size: 17,
+                color: softInk,
+              ),
+              filled: true,
+              fillColor: surfaceCard,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: borderSubtle),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: borderSubtle),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
           child: _buildPresetCategoryBar(isZh),
         ),
         Expanded(
@@ -291,29 +323,24 @@ class _CampusLoungeStudioPageState extends State<CampusLoungeStudioPage> {
               crossAxisCount: 2,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: 1.24,
+              childAspectRatio: 1.32,
             ),
             itemCount: filteredPresets.length,
             itemBuilder: (context, index) {
               final preset = filteredPresets[index];
-              final selected = _sceneId == preset.id &&
-                  _settingOverride == null &&
-                  _activityOverride == null;
-              final spec = resolveCampusLoungeSceneSpec(
+              final selected = _sceneId == preset.id;
+              final spec = resolveCampusLoungeScenePlan(
                 sceneId: preset.id,
-                settingOverride: null,
                 activityOverride: null,
-                hasPartner: partnerStyle != null,
+                hasPartner: false,
               );
               return _VisualSelectCard(
+                key: ValueKey('campus-studio-scene-${preset.id}'),
                 label: isZh ? preset.titleZh : preset.titleEn,
                 selected: selected,
                 onTap: () => _applyPreset(preset),
-                preview: _StaticSceneThumbnail(
-                  spec: spec,
-                  run: widget.run,
-                  appearance: widget.appearance,
-                  npc: partnerStyle,
+                preview: RepaintBoundary(
+                  child: CampusSceneBackdrop(spec: spec.backdrop),
                 ),
               );
             },
@@ -400,124 +427,20 @@ class _CampusLoungeStudioPageState extends State<CampusLoungeStudioPage> {
     );
   }
 
-  Widget _buildSettingsPage(bool isZh) {
-    final query = _settingFilter.trim().toLowerCase();
-    final filteredSettings = CampusSetting.values.where((s) {
-      if (query.isEmpty) return true;
-      final zh = loungeSettingLabel(s, isZh: true).toLowerCase();
-      final en = loungeSettingLabel(s, isZh: false).toLowerCase();
-      return zh.contains(query) ||
-          en.contains(query) ||
-          s.name.toLowerCase().contains(query);
-    }).toList();
-
-    final baseSpec = resolveCampusLoungeSceneSpec(
-      sceneId: _sceneId,
-      settingOverride: null,
-      activityOverride: _activityOverride,
-      hasPartner: _selectedPartnerStyle != null,
-    );
-    final includePresetTile = query.isEmpty;
-    final totalCount = (includePresetTile ? 1 : 0) + filteredSettings.length;
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: TextField(
-            onChanged: (value) => setState(() => _settingFilter = value),
-            style: const TextStyle(fontSize: 13, color: gameInk),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: isZh ? '搜索地点' : 'Search places',
-              hintStyle: const TextStyle(fontSize: 12.5, color: softInk),
-              prefixIcon: const Icon(
-                Icons.search_rounded,
-                size: 17,
-                color: softInk,
-              ),
-              filled: true,
-              fillColor: surfaceCard,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: borderSubtle),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: borderSubtle),
-              ),
-            ),
-          ),
-        ),
-        Expanded(
-          child: GridView.builder(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 1.32,
-            ),
-            itemCount: totalCount,
-            itemBuilder: (context, index) {
-              if (includePresetTile && index == 0) {
-                return _VisualSelectCard(
-                  label: isZh ? '跟随预设' : 'Preset',
-                  leadingIcon: Icons.layers_outlined,
-                  selected: _settingOverride == null,
-                  onTap: () {
-                    setState(() => _settingOverride = null);
-                    _emitChange();
-                  },
-                  preview: RepaintBoundary(
-                    child: CampusSceneBackdrop(spec: baseSpec),
-                  ),
-                );
-              }
-              final setting =
-                  filteredSettings[includePresetTile ? index - 1 : index];
-              final spec = resolveCampusLoungeSceneSpec(
-                sceneId: _sceneId,
-                settingOverride: setting.name,
-                activityOverride: _activityOverride,
-                hasPartner: _selectedPartnerStyle != null,
-              );
-              return _VisualSelectCard(
-                label: loungeSettingLabel(setting, isZh: isZh),
-                selected: _settingOverride == setting.name,
-                onTap: () {
-                  setState(() => _settingOverride = setting.name);
-                  _emitChange();
-                },
-                preview: RepaintBoundary(
-                  child: CampusSceneBackdrop(spec: spec),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildActivitiesPage(bool isZh) {
-    final filteredActivities = CampusSceneActivity.values.where((a) {
+    final filteredActivities = campusLoungeActivities.where((a) {
       if (_activityFamily == null) return true;
       return a.family == _activityFamily;
     }).toList();
 
-    final baseSpec = resolveCampusLoungeSceneSpec(
+    final baseSpec = resolveCampusLoungeScenePlan(
       sceneId: _sceneId,
-      settingOverride: _settingOverride,
       activityOverride: null,
       hasPartner: _selectedPartnerStyle != null,
     );
     final partnerStyle = _selectedPartnerStyle;
-    final includePresetTile = _activityFamily == null;
-    final totalCount = (includePresetTile ? 1 : 0) + filteredActivities.length;
+    final includeFreeRoamTile = _activityFamily == null;
+    final totalCount = (includeFreeRoamTile ? 1 : 0) + filteredActivities.length;
 
     return Column(
       children: [
@@ -537,29 +460,68 @@ class _CampusLoungeStudioPageState extends State<CampusLoungeStudioPage> {
             ),
             itemCount: totalCount,
             itemBuilder: (context, index) {
-              if (includePresetTile && index == 0) {
+              if (includeFreeRoamTile && index == 0) {
                 return _VisualSelectCard(
-                  label: isZh ? '跟随预设' : 'Preset',
-                  leadingIcon: Icons.layers_outlined,
+                  key: const ValueKey('campus-studio-action-free-roam'),
+                  label: isZh ? '自由漫步' : 'Free Roam',
+                  leadingIcon: Icons.directions_walk_rounded,
                   selected: _activityOverride == null,
                   onTap: () {
                     setState(() => _activityOverride = null);
                     _emitChange();
                   },
-                  preview: _StaticSceneThumbnail(
-                    spec: baseSpec,
-                    run: widget.run,
-                    appearance: widget.appearance,
-                    npc: partnerStyle,
+                  preview: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      RepaintBoundary(
+                        child: CampusSceneBackdrop(spec: baseSpec.backdrop),
+                      ),
+                      Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              CampusPlayerSpritePreview(
+                                appearance: widget.appearance,
+                                size: 48,
+                                expression: CampusSpriteExpression.smile,
+                                showBag: false,
+                                paintGroundShadow: false,
+                              ),
+                              if (partnerStyle != null)
+                                CampusContactAvatar(
+                                  CampusBond.friendship,
+                                  size: 48,
+                                  npc: partnerStyle,
+                                  facingLeft: true,
+                                  expression: CampusSpriteExpression.smile,
+                                  showBag: false,
+                                  paintGroundShadow: false,
+                                ),
+                              const Padding(
+                                padding: EdgeInsets.only(left: 2, bottom: 3),
+                                child: CampusAmbientCatSprite(
+                                  coat: CampusAmbientCatCoat.orange,
+                                  size: 26,
+                                  paintGroundShadow: false,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 );
               }
 
               final act =
-                  filteredActivities[includePresetTile ? index - 1 : index];
-              final spec = resolveCampusLoungeSceneSpec(
+                  filteredActivities[includeFreeRoamTile ? index - 1 : index];
+              final spec = resolveCampusLoungeScenePlan(
                 sceneId: _sceneId,
-                settingOverride: _settingOverride,
                 activityOverride: act.name,
                 hasPartner: partnerStyle != null,
               );
@@ -570,8 +532,9 @@ class _CampusLoungeStudioPageState extends State<CampusLoungeStudioPage> {
                   setState(() => _activityOverride = act.name);
                   _emitChange();
                 },
-                preview: _StaticSceneThumbnail(
-                  spec: spec,
+                preview: CampusLoungeSceneViewport(
+                  plan: spec,
+                  active: false,
                   run: widget.run,
                   appearance: widget.appearance,
                   npc: partnerStyle,
@@ -820,9 +783,9 @@ class _CampusLoungeStudioPageState extends State<CampusLoungeStudioPage> {
       ('all', isZh ? '全部' : 'All'),
       ('dorm', isZh ? '宿舍' : 'Dorm'),
       ('academic', isZh ? '学业科研' : 'Academic'),
-      ('social', isZh ? '社交互动' : 'Social'),
-      ('daily', isZh ? '校园日常' : 'Daily'),
-      ('special', isZh ? '特殊剧情' : 'Special'),
+      ('social', isZh ? '场馆食宿' : 'Venues'),
+      ('campus', isZh ? '校园户外' : 'Campus'),
+      ('city', isZh ? '城际出行' : 'Travel'),
     ];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -1045,49 +1008,6 @@ class _VisualSelectCard extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StaticSceneThumbnail extends StatelessWidget {
-  const _StaticSceneThumbnail({
-    required this.spec,
-    required this.run,
-    required this.appearance,
-    this.npc,
-  });
-
-  final CampusSceneSpec spec;
-  final CampusRun run;
-  final CampusAppearance appearance;
-  final CampusNpcStyle? npc;
-
-  @override
-  Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: FittedBox(
-        fit: BoxFit.cover,
-        child: SizedBox(
-          width: 300,
-          height: 166,
-          child: CampusLiveEventViewport(
-            task: const CampusTask(
-              'lounge_thumb',
-              ('Scene', '场景'),
-              ('', ''),
-              'academic',
-              0,
-              0,
-            ),
-            appearance: appearance,
-            npc: npc,
-            solo: npc == null,
-            spec: spec,
-            run: run,
-            active: false,
-          ),
         ),
       ),
     );

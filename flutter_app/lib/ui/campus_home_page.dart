@@ -45,20 +45,17 @@ class _CampusHomeState extends State<CampusHome> {
   _CampusMode? _pickedMode;
   bool _hasPendingLoungeResidents = false;
   bool _hasPendingLoungeScene = false;
-  bool _hasPendingLoungeSetting = false;
   bool _hasPendingLoungeActivity = false;
   bool _hasPendingLoungeExpression = false;
   bool _hasPendingLoungeFx = false;
   bool _flushingLounge = false;
   bool _loungeResidentsDirty = false;
   bool _loungeSceneDirty = false;
-  bool _loungeSettingDirty = false;
   bool _loungeActivityDirty = false;
   bool _loungeExpressionDirty = false;
   bool _loungeFxDirty = false;
   List<String>? _pendingLoungeResidentIds;
   String? _pendingLoungeSceneId;
-  String? _pendingLoungeSettingOverride;
   String? _pendingLoungeActivityOverride;
   String? _pendingLoungeExpressionOverride;
   String? _pendingLoungeFxOverride;
@@ -66,7 +63,6 @@ class _CampusHomeState extends State<CampusHome> {
   void _saveLoungePreferences({
     required List<String>? residentIds,
     String? sceneId,
-    String? settingOverride,
     String? activityOverride,
     String? expressionOverride,
     String? fxOverride,
@@ -79,9 +75,6 @@ class _CampusHomeState extends State<CampusHome> {
     _hasPendingLoungeScene = true;
     _pendingLoungeSceneId = sceneId;
     _loungeSceneDirty = true;
-    _hasPendingLoungeSetting = true;
-    _pendingLoungeSettingOverride = settingOverride;
-    _loungeSettingDirty = true;
     _hasPendingLoungeActivity = true;
     _pendingLoungeActivityOverride = activityOverride;
     _loungeActivityDirty = true;
@@ -94,25 +87,21 @@ class _CampusHomeState extends State<CampusHome> {
     unawaited(_flushPendingLounge());
   }
 
+  bool get _hasAnyLoungeDirty =>
+      _loungeResidentsDirty ||
+      _loungeSceneDirty ||
+      _loungeActivityDirty ||
+      _loungeExpressionDirty ||
+      _loungeFxDirty;
+
   Future<void> _flushPendingLounge() async {
     if (_flushingLounge) return;
     _flushingLounge = true;
     var waitCycles = 0;
+    var timedOutWaiting = false;
     try {
-      while ((_loungeResidentsDirty ||
-              _loungeSceneDirty ||
-              _loungeSettingDirty ||
-              _loungeActivityDirty ||
-              _loungeExpressionDirty ||
-              _loungeFxDirty) &&
-          waitCycles < 80) {
+      while (_hasAnyLoungeDirty && waitCycles < 80) {
         if (!mounted) {
-          _loungeResidentsDirty = false;
-          _loungeSceneDirty = false;
-          _loungeSettingDirty = false;
-          _loungeActivityDirty = false;
-          _loungeExpressionDirty = false;
-          _loungeFxDirty = false;
           break;
         }
         if (controller.busy) {
@@ -123,57 +112,68 @@ class _CampusHomeState extends State<CampusHome> {
         waitCycles = 0;
         final includeResidents = _loungeResidentsDirty;
         final includeScene = _loungeSceneDirty;
-        final includeSetting = _loungeSettingDirty;
         final includeActivity = _loungeActivityDirty;
         final includeExpression = _loungeExpressionDirty;
         final includeFx = _loungeFxDirty;
         _loungeResidentsDirty = false;
         _loungeSceneDirty = false;
-        _loungeSettingDirty = false;
         _loungeActivityDirty = false;
         _loungeExpressionDirty = false;
         _loungeFxDirty = false;
         final residentIds = _pendingLoungeResidentIds;
         final sceneId = _pendingLoungeSceneId;
-        final settingOverride = _pendingLoungeSettingOverride;
         final activityOverride = _pendingLoungeActivityOverride;
         final expressionOverride = _pendingLoungeExpressionOverride;
         final fxOverride = _pendingLoungeFxOverride;
         final ok = await controller.dispatch(GameAction.lounge, {
           if (includeResidents && residentIds != null)
             'loungeResidentIds': residentIds,
-          if (includeScene) 'loungeSceneId': sceneId,
-          if (includeSetting) 'loungeSettingOverride': settingOverride,
+          if (includeScene) 'loungeBackdropId': sceneId,
           if (includeActivity) 'loungeActivityOverride': activityOverride,
           if (includeExpression) 'loungeExpressionOverride': expressionOverride,
           if (includeFx) 'loungeFxOverride': fxOverride,
         });
+        if (includeResidents && !_loungeResidentsDirty) {
+          _hasPendingLoungeResidents = false;
+        }
+        if (includeScene && !_loungeSceneDirty) {
+          _hasPendingLoungeScene = false;
+        }
+        if (includeActivity && !_loungeActivityDirty) {
+          _hasPendingLoungeActivity = false;
+        }
+        if (includeExpression && !_loungeExpressionDirty) {
+          _hasPendingLoungeExpression = false;
+        }
+        if (includeFx && !_loungeFxDirty) {
+          _hasPendingLoungeFx = false;
+        }
         if (!mounted || !ok) {
-          _loungeResidentsDirty = false;
-          _loungeSceneDirty = false;
-          _loungeSettingDirty = false;
-          _loungeActivityDirty = false;
-          _loungeExpressionDirty = false;
-          _loungeFxDirty = false;
           break;
         }
       }
+      if (waitCycles >= 80 && _hasAnyLoungeDirty) {
+        timedOutWaiting = true;
+      }
     } finally {
       _flushingLounge = false;
-      _loungeResidentsDirty = false;
-      _loungeSceneDirty = false;
-      _loungeSettingDirty = false;
-      _loungeActivityDirty = false;
-      _loungeExpressionDirty = false;
-      _loungeFxDirty = false;
-      _hasPendingLoungeResidents = false;
-      _hasPendingLoungeScene = false;
-      _hasPendingLoungeSetting = false;
-      _hasPendingLoungeActivity = false;
-      _hasPendingLoungeExpression = false;
-      _hasPendingLoungeFx = false;
+      if (!mounted || timedOutWaiting) {
+        _loungeResidentsDirty = false;
+        _loungeSceneDirty = false;
+        _loungeActivityDirty = false;
+        _loungeExpressionDirty = false;
+        _loungeFxDirty = false;
+        _hasPendingLoungeResidents = false;
+        _hasPendingLoungeScene = false;
+        _hasPendingLoungeActivity = false;
+        _hasPendingLoungeExpression = false;
+        _hasPendingLoungeFx = false;
+      }
       if (mounted) {
         setState(() {});
+        if (!timedOutWaiting && _hasAnyLoungeDirty) {
+          unawaited(_flushPendingLounge());
+        }
       }
     }
   }
@@ -319,10 +319,7 @@ class _CampusHomeState extends State<CampusHome> {
               : save.loungeResidentIds,
           savedSceneId: _hasPendingLoungeScene
               ? _pendingLoungeSceneId
-              : save.loungeSceneId,
-          savedSettingOverride: _hasPendingLoungeSetting
-              ? _pendingLoungeSettingOverride
-              : save.loungeSettingOverride,
+              : save.loungeBackdropId,
           savedActivityOverride: _hasPendingLoungeActivity
               ? _pendingLoungeActivityOverride
               : save.loungeActivityOverride,

@@ -11,7 +11,7 @@
       "encounter": {
         "people": [
           "che",
-          "zhou",
+          "rival",
           "he"
         ],
         "greeting": [
@@ -212,7 +212,7 @@
       "encounter": {
         "people": [
           "maya",
-          "zhou",
+          "rival",
           "yan"
         ],
         "greeting": [
@@ -280,7 +280,7 @@
         "people": [
           "che",
           "he",
-          "zhou"
+          "rival"
         ],
         "greeting": [
           "Want to compare notes next week?",
@@ -345,7 +345,7 @@
       ],
       "encounter": {
         "people": [
-          "zhou",
+          "rival",
           "he",
           "maya"
         ],

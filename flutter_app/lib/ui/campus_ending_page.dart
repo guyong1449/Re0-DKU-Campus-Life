@@ -76,6 +76,18 @@ class _CampusEndingPageState extends State<CampusEndingPage> {
   final _scrollController = ScrollController();
   final _exportController = CampusEndingExportController();
   String? _previewEndingId;
+  bool _submitting = false;
+
+  Future<void> _extendToFull() async {
+    final onExtend = widget.onExtendToFull;
+    if (_submitting || onExtend == null) return;
+    setState(() => _submitting = true);
+    try {
+      await onExtend();
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -95,23 +107,29 @@ class _CampusEndingPageState extends State<CampusEndingPage> {
     }
   }
 
-  void _selectEnding(
+  Future<void> _selectEnding(
     String endingId, {
     required Set<String> selectableIds,
     required String currentPrimaryId,
-  }) {
+  }) async {
+    if (_submitting) return;
     if (selectableIds.contains(endingId) &&
         widget.onSelectPrimaryEnding != null) {
       if (_previewEndingId != null) {
         setState(() => _previewEndingId = null);
       }
       if (endingId != currentPrimaryId) {
-        unawaited(widget.onSelectPrimaryEnding!(endingId));
+        setState(() => _submitting = true);
+        try {
+          await widget.onSelectPrimaryEnding!(endingId);
+        } finally {
+          if (mounted) setState(() => _submitting = false);
+        }
       }
     } else {
       setState(() => _previewEndingId = endingId);
     }
-    if (_scrollController.hasClients) {
+    if (mounted && _scrollController.hasClients) {
       unawaited(
         _scrollController.animateTo(
           0,
@@ -188,11 +206,11 @@ class _CampusEndingPageState extends State<CampusEndingPage> {
                 appearance: widget.appearance,
                 previewEndingId: _previewEndingId,
                 unlockedEndingIds: widget.unlockedEndingIds,
-                onSelectEnding: (id) => _selectEnding(
+                onSelectEnding: (id) => unawaited(_selectEnding(
                   id,
                   selectableIds: selectableIds,
                   currentPrimaryId: composite.primaryEnding.id,
-                ),
+                )),
                 overviewTrailing: _buildOverviewExportButtons(
                   _exportController,
                   widget.appearance,
@@ -233,7 +251,7 @@ class _CampusEndingPageState extends State<CampusEndingPage> {
                     child: FilledButton.icon(
                       key: const ValueKey('campus-finale-extend-24'),
                       style: primaryButtonStyle,
-                      onPressed: widget.onExtendToFull,
+                      onPressed: _submitting ? null : _extendToFull,
                       icon: const Icon(Icons.arrow_forward_rounded, size: 18),
                       label: Text(
                         context.choose(

@@ -61,12 +61,12 @@ const dailyActionSceneSpecs = <String, CampusSceneSpec>{
   'registration:seats': CampusSceneSpec(
       CampusSetting.atrium, CampusSceneActivity.meet, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing, playback: CampusScenePlayback.pingPong),
-  'relationship:zhou:dating': CampusSceneSpec(
+  'relationship:rival:dating': CampusSceneSpec(
       CampusSetting.cafe, CampusSceneActivity.meet, EventAct.date,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.breathing,
       speaker: ('Partner', '恋人'), playback: CampusScenePlayback.pingPong),
-  'relationship:zhou:friends': CampusSceneSpec(
+  'relationship:rival:friends': CampusSceneSpec(
       CampusSetting.academicFront, CampusSceneActivity.part, EventAct.chat,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.walking,

@@ -19,7 +19,6 @@
         "猜灯谜的同学"
       ]
     },
-    "role": null,
     "scene": "midAutumn",
     "choices": [
       {
@@ -95,12 +94,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:festival:earthDay:environment-club-member"
+      "styleKey": "role:festival:earthDay:environment-club-member",
+      "name": [
+        "Environmental club member",
+        "环保社同学"
+      ]
     },
-    "role": [
-      "Environmental club member",
-      "环保社同学"
-    ],
     "scene": "earthDay",
     "choices": [
       {
@@ -177,12 +176,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:festival:springPicnic:picnic-friend"
+      "styleKey": "role:festival:springPicnic:picnic-friend",
+      "name": [
+        "Friend",
+        "朋友"
+      ]
     },
-    "role": [
-      "Friend",
-      "朋友"
-    ],
     "scene": "springPicnic",
     "choices": [
       {
@@ -256,12 +255,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:festival:mayDayTrip:trip-friend"
+      "styleKey": "role:festival:mayDayTrip:trip-friend",
+      "name": [
+        "Travel companion",
+        "同行同学"
+      ]
     },
-    "role": [
-      "Travel companion",
-      "同行同学"
-    ],
     "scene": "mayDayTripScene",
     "choices": [
       {
@@ -338,12 +337,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:outing:galleryTour:student-guide"
+      "styleKey": "role:outing:galleryTour:student-guide",
+      "name": [
+        "Student curator",
+        "策展同学"
+      ]
     },
-    "role": [
-      "Student curator",
-      "策展同学"
-    ],
     "scene": "galleryTalk",
     "choices": [
       {
@@ -419,12 +418,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:outing:kunquOpera:opera-club-member"
+      "styleKey": "role:outing:kunquOpera:opera-club-member",
+      "name": [
+        "Kunqu club member",
+        "戏曲社同学"
+      ]
     },
-    "role": [
-      "Kunqu club member",
-      "戏曲社同学"
-    ],
     "scene": "kunquSinging",
     "choices": [
       {
@@ -499,12 +498,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:outing:theatreBackstage:theatre-club-member"
+      "styleKey": "role:outing:theatreBackstage:theatre-club-member",
+      "name": [
+        "Theatre club member",
+        "剧社同学"
+      ]
     },
-    "role": [
-      "Theatre club member",
-      "剧社同学"
-    ],
     "scene": "theatreNight",
     "choices": [
       {
@@ -580,12 +579,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:outing:podcastLive:host"
+      "styleKey": "role:outing:podcastLive:host",
+      "name": [
+        "Podcast host",
+        "播客主播"
+      ]
     },
-    "role": [
-      "Podcast host",
-      "播客主播"
-    ],
     "scene": "podcastLive",
     "choices": [
       {
@@ -662,12 +661,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:outing:cultureFest:booth-host"
+      "styleKey": "role:outing:cultureFest:booth-host",
+      "name": [
+        "Booth volunteer",
+        "展位同学"
+      ]
     },
-    "role": [
-      "Booth volunteer",
-      "展位同学"
-    ],
     "scene": "cultureFestBooth",
     "choices": [
       {
@@ -827,12 +826,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:outing:nyuQiantan:visiting-student"
+      "styleKey": "role:outing:nyuQiantan:visiting-student",
+      "name": [
+        "Exchange student",
+        "交流同学"
+      ]
     },
-    "role": [
-      "Exchange student",
-      "交流同学"
-    ],
     "scene": "nyuQiantan",
     "choices": [
       {
@@ -1076,12 +1075,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:outing:mammamiaPizza:meal-friend"
+      "styleKey": "role:outing:mammamiaPizza:meal-friend",
+      "name": [
+        "Friend",
+        "朋友"
+      ]
     },
-    "role": [
-      "Friend",
-      "朋友"
-    ],
     "scene": "mammamiaPizza",
     "tags": [
       "mealOuting"
@@ -1162,12 +1161,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:outing:goobneChicken:meal-friend"
+      "styleKey": "role:outing:goobneChicken:meal-friend",
+      "name": [
+        "Classmate",
+        "同学"
+      ]
     },
-    "role": [
-      "Classmate",
-      "同学"
-    ],
     "scene": "goobneChicken",
     "tags": [
       "mealOuting"
@@ -1332,12 +1331,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:festival:hauntedHouse:friend"
+      "styleKey": "role:festival:hauntedHouse:friend",
+      "name": [
+        "Friend",
+        "朋友"
+      ]
     },
-    "role": [
-      "Friend",
-      "朋友"
-    ],
     "scene": "halloween",
     "choices": [
       {
@@ -1412,12 +1411,12 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:festival:baySpringFireworks:friend"
+      "styleKey": "role:festival:baySpringFireworks:friend",
+      "name": [
+        "Friend",
+        "朋友"
+      ]
     },
-    "role": [
-      "Friend",
-      "朋友"
-    ],
     "scene": "baySpringFireworks",
     "choices": [
       {

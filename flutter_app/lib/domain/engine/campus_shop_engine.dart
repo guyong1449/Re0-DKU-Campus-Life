@@ -17,6 +17,7 @@ class CampusShopEngine {
   static const shopLockPrice = CampusBalanceConfig.shopLockPrice;
   static const shopRestockPrice = CampusModifierCaps.shopRestockPrice;
   static const _lockedOfferPrefix = 'lockedShopOffer:';
+  static const _stockInitializedKey = 'shopStockInitialized';
 
   static CampusItem _requireItem(String domain, String itemId) =>
       campusItemsById[itemId] ??
@@ -135,20 +136,27 @@ class CampusShopEngine {
   }
 
   static List<CampusItem> offersForWeek(CampusRun run) {
-    final saved = [
-      for (final id in run.weeklyShopOfferIds.toSet())
-        if (_requireItem('shop.weeklyOffer', id) case final item when
-            item.price > 0 && _isActionPointUpgradeAvailable(run, id))
-          item,
-    ];
-    if (saved.isEmpty || saved.length > CampusModifierCaps.shopMaxOffersPerRefresh) {
+    final savedIds = run.weeklyShopOfferIds.toSet();
+    final uninitialized = savedIds.isEmpty &&
+        run.roguelikeCounters[_stockInitializedKey] != 1;
+    if (uninitialized ||
+        savedIds.length > CampusModifierCaps.shopMaxOffersPerRefresh) {
       return _drawOffers(run, Random(run.seed * 31 + run.totalWeekPlayed));
     }
+    final saved = [
+      for (final id in savedIds)
+        if (_requireItem('shop.weeklyOffer', id) case final item when
+            item.price > 0 &&
+                _isActionPointUpgradeAvailable(run, id) &&
+                (item.isConsumable || !run.ownedItemIds.contains(id)))
+          item,
+    ];
     return List.unmodifiable(saved);
   }
 
-  static void _recordOffers(CampusRun run, List<CampusItem> offers) {
+  static void _recordOffers(CampusRun run, Iterable<CampusItem> offers) {
     run.weeklyShopOfferIds = [for (final item in offers) item.id];
+    run.roguelikeCounters[_stockInitializedKey] = 1;
   }
 
   static List<CampusItem> refreshWeeklyOffers(
@@ -291,7 +299,7 @@ class CampusShopEngine {
         item.isConsumable ? _nextConsumableCount(run, itemId) : null;
     if (item.isConsumable && nextCount == null) return false;
     if (!CampusActionRules.spendMoney(run, price)) return false;
-    _recordOffers(run, offers);
+    _recordOffers(run, offers.where((offer) => offer.id != itemId));
     _clearOfferLock(run, itemId);
     if (price < item.price) {
       run.roguelikeCounters.update(
@@ -400,12 +408,15 @@ class CampusShopEngine {
     }
     final energyCap = CampusActionRules.energyMaxForRun(run);
     run
-      ..academic += item.statModifiers['academic'] ?? 0
+      ..academic = (run.academic + (item.statModifiers['academic'] ?? 0))
+          .clamp(0, CampusBalanceConfig.maxCoreStat)
       ..energy = energyDelta > 0
           ? max(run.energy, min(energyCap, run.energy + energyDelta))
           : max(0, run.energy + energyDelta)
-      ..tech += item.statModifiers['tech'] ?? 0
-      ..social += item.statModifiers['social'] ?? 0;
+      ..tech = (run.tech + (item.statModifiers['tech'] ?? 0))
+          .clamp(0, CampusBalanceConfig.maxCoreStat)
+      ..social = (run.social + (item.statModifiers['social'] ?? 0))
+          .clamp(0, CampusBalanceConfig.maxCoreStat);
     CampusActionRules.applyMoneyDelta(
       run,
       item.statModifiers['money'] ?? 0,

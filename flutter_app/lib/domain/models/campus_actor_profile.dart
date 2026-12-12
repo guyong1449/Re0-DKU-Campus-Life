@@ -510,7 +510,7 @@ CampusPortraitLook _resolveNamedPeerPortrait(
   int seed, {
   required bool isWoman,
 }) {
-  const peerSlots = ['peer:maya', 'peer:yan', 'peer:che', 'peer:he', 'peer:zhou'];
+  const peerSlots = ['peer:maya', 'peer:yan', 'peer:che', 'peer:he'];
   final slotIndex = peerSlots.indexOf(key);
   final pool =
       isWoman ? _studentWomanSelectableLooks : _studentManSelectableLooks;
@@ -595,6 +595,7 @@ int _defaultNpcHairHex({
 }
 
 String canonicalCampusActorKey(String key) {
+  if (isCampusSceneOnlyActorKey(key)) return key;
   if (key == 'contact-romance') {
     return 'contact-${CampusClassmateRoster.primaryCrushSlot}';
   }
@@ -681,13 +682,19 @@ CampusActorProfile resolveCampusActorProfile(
   }
 
   final canonicalKey = canonicalCampusActorKey(key);
-  final faculty = canonicalKey.startsWith('professor:');
+  final sceneOnly = isCampusSceneOnlyActorKey(canonicalKey);
+  final professorKey = canonicalKey.startsWith('professor:')
+      ? canonicalKey.substring(10)
+      : null;
+  final faculty = professorKey != null || canonicalKey.startsWith('role:faculty:');
   final isTa = canonicalKey.startsWith('ta:');
   final isAdHocRole = canonicalKey.startsWith('role:');
   final classmateId = classmateSlotIdFromActorKey(canonicalKey);
 
-  final index = faculty
-      ? run?.facultyAppearanceSlot(canonicalKey.substring(10)) ?? -1
+  final index = sceneOnly
+      ? -1
+      : professorKey != null
+      ? run?.facultyAppearanceSlot(professorKey) ?? -1
       : canonicalKey.startsWith('peer:')
           ? campusPeers.keys.toList().indexOf(canonicalKey.substring(5))
           : canonicalKey.startsWith('contact-')
@@ -721,7 +728,8 @@ CampusActorProfile resolveCampusActorProfile(
     _ => null,
   };
 
-  final contactLookupKey = classmateId ?? (faculty ? canonicalKey : null);
+  final contactLookupKey =
+      sceneOnly ? null : classmateId ?? (faculty ? canonicalKey : null);
   final customLook =
       contactLookupKey == null ? null : run?.customLookFor(contactLookupKey);
   final CampusContactSpriteOverride? spriteOverride = contactLookupKey == null ? null : run?.customSpriteFor(contactLookupKey);
@@ -738,19 +746,22 @@ CampusActorProfile resolveCampusActorProfile(
       ? run.playerIsWoman
       : null;
   final genderOverride =
-      enforcedRoommateWoman ?? run?.contactGenderOverrideIsWoman(canonicalKey);
+      enforcedRoommateWoman ??
+          (contactLookupKey == null
+              ? null
+              : run?.contactGenderOverrideIsWoman(canonicalKey));
   final authoredWoman = genderOverride ??
       (faculty
           ? customLook?.isWoman ??
               customPortrait?.generatedSprite?.isWoman ??
-              CampusRun.builtInFacultyIsWoman(canonicalKey.substring(10))
+              (professorKey == null ? null : CampusRun.builtInFacultyIsWoman(professorKey))
           : customLook?.isWoman ??
               customPortrait?.generatedSprite?.isWoman ??
           (classmateId == 'roommate' && run?.playerIsWoman == null
               ? roommateIsWoman ?? roster?.isWoman
               : roster?.isWoman));
-  final heritage = faculty
-      ? CampusFacultyRoster.heritageFor(canonicalKey.substring(10))
+  final heritage = professorKey != null
+      ? CampusFacultyRoster.heritageFor(professorKey)
       : isAdHocRole
           ? CampusNpcHeritage.eastAsian
           : roster?.heritage;
@@ -774,7 +785,6 @@ CampusActorProfile resolveCampusActorProfile(
         'professor:mock-interviewer' || 'npc:clerk' => null,
         'peer:maya' ||
         'peer:he' ||
-        'peer:zhou' ||
         'peer:yan' ||
         'peer:che' =>
           _resolveNamedPeerPortrait(

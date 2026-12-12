@@ -8,7 +8,7 @@ final ifStageSceneSpecs = <(String, int), CampusSceneSpec>{
   ('pride', 2): defaultCampusSceneSpec(CampusSetting.dorm, CampusSceneActivity.compute, CampusScenePlayback.forward,
       EventAct.homework, true, null, CampusSceneLighting.evening),
   ('pride', 3): defaultCampusSceneSpec(CampusSetting.redLightCrossing, CampusSceneActivity.leaveCrossing, CampusScenePlayback.forward,
-      EventAct.walk, false, ('Project teammate', '同组同学'), CampusSceneLighting.evening),
+      EventAct.walk, false, ('Project teammate', '同组同学'), CampusSceneLighting.evening, 'role:if_pride:project-teammate'),
   // Greed (强欲)
   ('greed', 1): defaultCampusSceneSpec(CampusSetting.library, CampusSceneActivity.write, CampusScenePlayback.pingPong,
       EventAct.homework, true, null, CampusSceneLighting.evening),
@@ -41,14 +41,14 @@ final ifStageSceneSpecs = <(String, int), CampusSceneSpec>{
       EventAct.homework, true, null, CampusSceneLighting.midnight),
   // Wrath (愤怒)
   ('wrath', 1): defaultCampusSceneSpec(CampusSetting.teamStudy, CampusSceneActivity.compute, CampusScenePlayback.pingPong,
-      EventAct.homework, false, ('Teammate', '同组同学'), CampusSceneLighting.daylight),
+      EventAct.homework, false, ('Teammate', '同组同学'), CampusSceneLighting.daylight, 'role:if_wrath:teammate'),
   ('wrath', 2): defaultCampusSceneSpec(CampusSetting.coveredWalk, CampusSceneActivity.drink, CampusScenePlayback.forward,
-      EventAct.chat, false, ('Teammate', '同组同学'), CampusSceneLighting.evening),
+      EventAct.chat, false, ('Teammate', '同组同学'), CampusSceneLighting.evening, 'role:if_wrath:teammate'),
   ('wrath', 3): defaultCampusSceneSpec(CampusSetting.seminarRoom, CampusSceneActivity.phone, CampusScenePlayback.pingPong,
-      EventAct.talk, false, ('Teammate', '同组同学'), CampusSceneLighting.daylight),
+      EventAct.talk, false, ('Teammate', '同组同学'), CampusSceneLighting.daylight, 'role:if_wrath:teammate'),
   // Envy (嫉妒)
   ('envy', 1): defaultCampusSceneSpec(CampusSetting.coveredWalk, CampusSceneActivity.meet, CampusScenePlayback.forward,
-      EventAct.walk, false, ('Classmate', '同伴'), CampusSceneLighting.evening),
+      EventAct.walk, false, ('Classmate', '同伴'), CampusSceneLighting.evening, 'role:if_envy:classmate'),
   ('envy', 2): const CampusSceneSpec(
       CampusSetting.dining, CampusSceneActivity.microwave, EventAct.repair,
       isSolo: true,
@@ -56,7 +56,7 @@ final ifStageSceneSpecs = <(String, int), CampusSceneSpec>{
       lighting: CampusSceneLighting.midnight,
       playback: CampusScenePlayback.pingPong),
   ('envy', 3): defaultCampusSceneSpec(CampusSetting.dining, CampusSceneActivity.eat, CampusScenePlayback.pingPong,
-      EventAct.meal, false, ('Classmate', '同伴'), CampusSceneLighting.evening),
+      EventAct.meal, false, ('Classmate', '同伴'), CampusSceneLighting.evening, 'role:if_envy:classmate'),
   // Advent (降临)
   ('advent', 1): defaultCampusSceneSpec(CampusSetting.digitalHub, CampusSceneActivity.compute, CampusScenePlayback.pingPong,
       EventAct.lab, true, null, CampusSceneLighting.midnight),
@@ -77,7 +77,7 @@ final ifStageSceneSpecs = <(String, int), CampusSceneSpec>{
   ('esports', 2): defaultCampusSceneSpec(CampusSetting.dormGaming, CampusSceneActivity.arcadePlay, CampusScenePlayback.pingPong,
       EventAct.game, true, null, CampusSceneLighting.midnight),
   ('esports', 3): defaultCampusSceneSpec(CampusSetting.dormGaming, CampusSceneActivity.compute, CampusScenePlayback.pingPong,
-      EventAct.game, false, ('Roommate', '室友'), CampusSceneLighting.midnight),
+      EventAct.game, false, ('Roommate', '室友'), CampusSceneLighting.midnight, 'roommate'),
   // Wanderer (漫游)
   ('wanderer', 1): defaultCampusSceneSpec(CampusSetting.railStation, CampusSceneActivity.boardTrain, CampusScenePlayback.forward,
       EventAct.walk, true, null, CampusSceneLighting.evening),

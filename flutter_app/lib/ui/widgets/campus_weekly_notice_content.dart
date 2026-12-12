@@ -83,16 +83,18 @@ Widget buildCampusWeekNoticeContent(
                             color: gameInk,
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            label == 'item-drop-strip'
-                                ? context.choose('ITEM OBTAINED', '获得新物品')
-                                : context.choose(
-                                    'ACHIEVEMENT UNLOCKED', '成就达成'),
-                            style: campusHeading.copyWith(
-                              color: gameInk,
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: .4,
+                          Flexible(
+                            child: Text(
+                              label == 'item-drop-strip'
+                                  ? context.choose('ITEM OBTAINED', '获得新物品')
+                                  : context.choose(
+                                      'ACHIEVEMENT UNLOCKED', '成就达成'),
+                              style: campusHeading.copyWith(
+                                color: gameInk,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: .4,
+                              ),
                             ),
                           ),
                         ],

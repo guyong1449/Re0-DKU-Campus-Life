@@ -34,22 +34,14 @@ class _ShopOfferCard extends StatelessWidget {
     final item = campusItemsById[itemId]!;
     final isEpic = item.rarity == CampusItemRarity.epic;
     final rarityColor = campusItemRarityAccent(item.rarity);
-    final rarityAccent = Color.lerp(panelInk, rarityColor, .22)!;
     final flavor = context.choose(item.flavorTextEn, item.flavorTextZh);
     final locked = CampusShopEngine.isOfferLocked(run, itemId);
-    final bgColor = expanded
-        ? Color.lerp(panelInk, rarityColor, .12)!
-        : isEpic
-            ? campusEpicCardFill()
-            : panelInk;
     final borderColor = expanded
         ? rarityColor
-        : isEpic
-            ? moneyAccent.withValues(alpha: .55)
-            : cardLine;
+        : Color.lerp(cardLine, rarityColor, isEpic ? .55 : .30)!;
     return Card(
       key: ValueKey('shop-item-$itemId'),
-      color: bgColor,
+      color: campusItemFlatSurface(item.rarity),
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -60,26 +52,24 @@ class _ShopOfferCard extends StatelessWidget {
       ),
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      child: Stack(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-          child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        onTap: onExpand,
-                        borderRadius: BorderRadius.circular(8),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            CampusProductIcon(item: item, size: 42),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: onExpand,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      CampusProductIcon(item: item, size: 42),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -120,8 +110,7 @@ class _ShopOfferCard extends StatelessWidget {
                                         padding: EdgeInsets.symmetric(
                                             horizontal:
                                                 statMark != null ? 4 : 5,
-                                            vertical:
-                                                statMark != null ? 2 : 1),
+                                            vertical: statMark != null ? 2 : 1),
                                         decoration: BoxDecoration(
                                           color: surfaceCardMuted,
                                           borderRadius:
@@ -162,10 +151,13 @@ class _ShopOfferCard extends StatelessWidget {
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 6, vertical: 1.5),
                                       decoration: BoxDecoration(
-                                        color: moneyAccent.withValues(alpha: .12),
-                                        borderRadius: BorderRadius.circular(999),
+                                        color:
+                                            moneyAccent.withValues(alpha: .12),
+                                        borderRadius:
+                                            BorderRadius.circular(999),
                                         border: Border.all(
-                                          color: moneyAccent.withValues(alpha: .42),
+                                          color: moneyAccent.withValues(
+                                              alpha: .42),
                                         ),
                                       ),
                                       child: Text(
@@ -186,165 +178,136 @@ class _ShopOfferCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                          ],
-                        ),
-                      ),
-                    ),
-                      const SizedBox(width: 8),
-                      if (!owned) ...[
-                        Tooltip(
-                          message: locked
-                              ? context.choose(
-                                  'Locked for next week (tap to unlock)',
-                                  '已锁定到下周（点击解锁）',
-                                )
-                              : run.money >= CampusShopEngine.shopLockPrice
-                                  ? context.choose(
-                                      'Lock for next week (¥${CampusShopEngine.shopLockPrice})',
-                                      '锁定到下周（¥${CampusShopEngine.shopLockPrice}）',
-                                    )
-                                  : context.choose(
-                                      'Lock for next week (¥${CampusShopEngine.shopLockPrice}, insufficient funds)',
-                                      '锁定到下周（¥${CampusShopEngine.shopLockPrice}，余额不足）',
-                                    ),
-                          child: SizedBox(
-                            width: 32,
-                            height: 32,
-                            child: IconButton(
-                              key: ValueKey('lock-$itemId'),
-                              padding: EdgeInsets.zero,
-                              style: IconButton.styleFrom(
-                                backgroundColor: locked
-                                    ? moneyAccent.withValues(alpha: .10)
-                                    : surfaceCard,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                  side: BorderSide(
-                                    color: locked
-                                        ? moneyAccent.withValues(alpha: .48)
-                                        : borderSubtle,
-                                  ),
-                                ),
-                              ),
-                              onPressed: locked ||
-                                      run.money >=
-                                          CampusShopEngine.shopLockPrice
-                                  ? onToggleLock
-                                  : null,
-                              icon: Icon(
-                                locked
-                                    ? Icons.lock_rounded
-                                    : Icons.lock_open_rounded,
-                                size: 15.5,
-                                color: locked ? moneyAccent : softInk,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      Tooltip(
-                        message: owned
-                            ? context.choose('Owned: $name', '已拥有：$name')
-                            : run.money < price
-                                ? context.choose(
-                                    'Need ¥${price - run.money} more',
-                                    '还差 ¥${price - run.money}')
-                                : awaitingConfirm
-                                    ? context.choose(
-                                        'Confirm purchase: $name', '确认购买：$name')
-                                    : context.choose('Buy $name', '购买$name'),
-                        child: FilledButton.tonal(
-                          key: ValueKey('buy-$itemId'),
-                          onPressed: owned || !canAfford ? null : onBuy,
-                          style: FilledButton.styleFrom(
-                            backgroundColor:
-                                awaitingConfirm ? eventGold : moneySandMist,
-                            foregroundColor: awaitingConfirm ? eventInk : sand,
-                            disabledBackgroundColor: surfaceCardMuted,
-                            disabledForegroundColor: softInk,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(9),
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            minimumSize: const Size(56, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: owned
-                              ? const Icon(Icons.check_rounded, size: 17)
-                              : Row(mainAxisSize: MainAxisSize.min, children: [
-                                  if (awaitingConfirm) ...[
-                                    const Icon(Icons.check_rounded, size: 14),
-                                    const SizedBox(width: 3),
-                                  ],
-                                  Text(
-                                    '¥$price',
-                                    style: const TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ]),
-                        ),
-                      ),
                     ],
                   ),
-                  if (expanded) ...[
-                    const SizedBox(height: 8),
-                    const Divider(color: borderDefault, thickness: .9, height: 1, indent: 8, endIndent: 8),
-                    Padding(
-                      key: ValueKey('shop-item-detail-$itemId'),
-                      padding: const EdgeInsets.only(top: 7),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (flavor.isNotEmpty)
-                            Text(
-                              flavor,
-                              key: ValueKey('shop-item-flavor-$itemId'),
-                              style: const TextStyle(
-                                color: eventInk,
-                                fontSize: 12,
-                                height: 1.4,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ]),
-        ),
-        Positioned(
-            left: 0,
-            right: 0,
-            bottom: -1,
-            height: 6,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                key: ValueKey('shop-rarity-stripe-$itemId'),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      rarityAccent.withValues(alpha: .24),
-                      rarityAccent.withValues(alpha: .06),
-                      Colors.transparent,
-                    ],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: rarityAccent.withValues(alpha: .12),
-                      blurRadius: 7,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
                 ),
               ),
+              const SizedBox(width: 8),
+              if (!owned) ...[
+                Tooltip(
+                  message: locked
+                      ? context.choose(
+                          'Locked for next week (tap to unlock)',
+                          '已锁定到下周（点击解锁）',
+                        )
+                      : run.money >= CampusShopEngine.shopLockPrice
+                          ? context.choose(
+                              'Lock for next week (¥${CampusShopEngine.shopLockPrice})',
+                              '锁定到下周（¥${CampusShopEngine.shopLockPrice}）',
+                            )
+                          : context.choose(
+                              'Lock for next week (¥${CampusShopEngine.shopLockPrice}, insufficient funds)',
+                              '锁定到下周（¥${CampusShopEngine.shopLockPrice}，余额不足）',
+                            ),
+                  child: SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: IconButton(
+                      key: ValueKey('lock-$itemId'),
+                      padding: EdgeInsets.zero,
+                      style: IconButton.styleFrom(
+                        backgroundColor: locked
+                            ? moneyAccent.withValues(alpha: .10)
+                            : surfaceCard,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          side: BorderSide(
+                            color: locked
+                                ? moneyAccent.withValues(alpha: .48)
+                                : borderSubtle,
+                          ),
+                        ),
+                      ),
+                      onPressed:
+                          locked || run.money >= CampusShopEngine.shopLockPrice
+                              ? onToggleLock
+                              : null,
+                      icon: Icon(
+                        locked ? Icons.lock_rounded : Icons.lock_open_rounded,
+                        size: 15.5,
+                        color: locked ? moneyAccent : softInk,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Tooltip(
+                message: owned
+                    ? context.choose('Owned: $name', '已拥有：$name')
+                    : run.money < price
+                        ? context.choose('Need ¥${price - run.money} more',
+                            '还差 ¥${price - run.money}')
+                        : awaitingConfirm
+                            ? context.choose(
+                                'Confirm purchase: $name', '确认购买：$name')
+                            : context.choose('Buy $name', '购买$name'),
+                child: FilledButton.tonal(
+                  key: ValueKey('buy-$itemId'),
+                  onPressed: owned || !canAfford ? null : onBuy,
+                  style: FilledButton.styleFrom(
+                    backgroundColor:
+                        awaitingConfirm ? eventGold : moneySandMist,
+                    foregroundColor: awaitingConfirm ? eventInk : sand,
+                    disabledBackgroundColor: surfaceCardMuted,
+                    disabledForegroundColor: softInk,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    minimumSize: const Size(56, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: owned
+                      ? const Icon(Icons.check_rounded, size: 17)
+                      : Row(mainAxisSize: MainAxisSize.min, children: [
+                          if (awaitingConfirm) ...[
+                            const Icon(Icons.check_rounded, size: 14),
+                            const SizedBox(width: 3),
+                          ],
+                          Text(
+                            '¥$price',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ]),
+                ),
+              ),
+            ],
+          ),
+          if (expanded) ...[
+            const SizedBox(height: 8),
+            const Divider(
+                color: borderDefault,
+                thickness: .9,
+                height: 1,
+                indent: 8,
+                endIndent: 8),
+            Padding(
+              key: ValueKey('shop-item-detail-$itemId'),
+              padding: const EdgeInsets.only(top: 7),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (flavor.isNotEmpty)
+                    Text(
+                      flavor,
+                      key: ValueKey('shop-item-flavor-$itemId'),
+                      style: const TextStyle(
+                        color: eventInk,
+                        fontSize: 12,
+                        height: 1.4,
+                      ),
+                    ),
+                ],
+              ),
             ),
-        ),
-      ]),
+          ],
+        ]),
+      ),
     );
   }
 }

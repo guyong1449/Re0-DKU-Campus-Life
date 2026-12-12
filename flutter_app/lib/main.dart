@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -19,6 +20,13 @@ import 'ui/widgets/campus_save_backup_controls.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    debugPrint('Unhandled platform error: $error\n$stack');
+    return true;
+  };
   runApp(const DkuAmcsApp());
 }
 
@@ -84,8 +92,18 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
     _ownsController = widget.controller == null;
     WidgetsBinding.instance.addObserver(this);
     _controller.addListener(_changed);
-    if (_controller.save == null) unawaited(_controller.boot());
-    unawaited(CampusAudio.ensureBgmStarted());
+    if (_controller.save == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _controller.save == null) {
+          unawaited(_controller.boot());
+        }
+      });
+    }
+    unawaited(
+      CampusAudio.ensureBgmStarted().catchError((Object e, StackTrace st) {
+        debugPrint('CampusAudio.ensureBgmStarted failed: $e\n$st');
+      }),
+    );
   }
 
   void _changed() {
@@ -113,7 +131,12 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final active = state == AppLifecycleState.resumed;
     _controller.foreground = active;
-    unawaited(CampusAudio.setAppForeground(active));
+    unawaited(
+      CampusAudio.setAppForeground(active)
+          .catchError((Object e, StackTrace st) {
+        debugPrint('CampusAudio.setAppForeground failed: $e\n$st');
+      }),
+    );
   }
 
   void _showHome() {
@@ -331,8 +354,6 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
               catalog: _controller.catalog,
               onHome: _showHome,
               onNewRun: _startNewRoguelike,
-              onAction: (taskId) =>
-                  _campusAction('roguelikeAction', {'taskId': taskId}),
               onSettleAction: _controller.dispatchCampusSettlement,
               onDiscoverScene: (id, source, event, key, week) =>
                   _campusAction('roguelikeDiscoverScene', {'actionId': id,

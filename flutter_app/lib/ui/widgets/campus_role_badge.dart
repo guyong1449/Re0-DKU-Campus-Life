@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/campus_character_rosters.dart'
+    show CampusClassmateRoster;
 import '../language.dart';
 import '../theme.dart';
 import 'campus_stat_value.dart';
@@ -107,9 +109,10 @@ class CampusRoleBadge extends StatelessWidget {
     if (trimmed.isNotEmpty) {
       final base = isCrush
           ? CampusRoleKind.crush
-          : id == 'roommate'
-              ? CampusRoleKind.roommate
-              : (defaultKind ?? CampusRoleKind.classmate);
+          : defaultKind ??
+              (CampusClassmateRoster.isRoommateSlot(id)
+                  ? CampusRoleKind.roommate
+                  : CampusRoleKind.classmate);
       return CampusRoleBadge(
         key: key,
         kind: CampusRoleKind.custom,
@@ -124,7 +127,7 @@ class CampusRoleBadge extends StatelessWidget {
     final kind = defaultKind ??
         (isCrush
             ? CampusRoleKind.crush
-            : id == 'roommate'
+            : CampusClassmateRoster.isRoommateSlot(id)
                 ? CampusRoleKind.roommate
                 : CampusRoleKind.classmate);
     return CampusRoleBadge(

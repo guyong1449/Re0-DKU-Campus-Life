@@ -155,6 +155,7 @@ Future<void> showCampusDroppedItemsDialog(
       ),
       actions: [
         TextButton(
+          key: const ValueKey('campus-item-drop-continue'),
           onPressed: () => Navigator.of(dialog).pop(),
           child: const Text(CampusTerms.gotIt),
         ),

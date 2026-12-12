@@ -83,7 +83,9 @@ class _CampusEndingSceneState extends State<CampusEndingScene> {
     final partnerId = endingId == 'meeting_you'
         ? (partners.contains(_selectedPartner)
             ? _selectedPartner
-            : partners.firstOrNull ?? run.crushIds.firstOrNull)
+            : partners.firstOrNull ??
+                run.crushIds.firstOrNull ??
+                run.activeCrushId)
         : spec.visualContactId;
     if (!spec.isSolo && partnerId == null) {
       CampusFallbackPolicy.failMissingConfig(
@@ -91,10 +93,7 @@ class _CampusEndingSceneState extends State<CampusEndingScene> {
         'No resolved partner for non-solo ending "$endingId".',
       );
     }
-    final npc = partnerId == null
-        ? null
-        : campusPersonStyle(run, partnerId,
-        );
+    final npc = partnerId == null ? null : campusPersonStyle(run, partnerId);
     final exporting = CampusExportScope.isExporting(context);
     final scene = ClipRRect(
       key: ValueKey('ending-scene-$endingId'),
@@ -138,6 +137,7 @@ class _CampusEndingSceneState extends State<CampusEndingScene> {
               ),
           ],
         ),
+        const SizedBox(height: 8),
         scene,
       ],
     );

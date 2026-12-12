@@ -90,25 +90,55 @@ class CampusRelationshipEpisode {
   final int affinity;
   final String? romanticOutcome;
 
+  bool get isPeerInvitation =>
+      id.startsWith('peerInvite:') ||
+      (id.startsWith('encounter:') && id.endsWith(':regular:peerInvite'));
+
   static CampusRelationshipEpisode? fromJson(Object? value) {
     if (value is! Map) return null;
+    final id = value['id'];
     final bond = CampusBond.values.asNameMap()[value['bond']];
-    if (bond == null) return null;
-    RelationshipCopy copy(String key) {
-      final pair = value[key] as List;
-      return (pair[0] as String, pair[1] as String);
+    final affinity = value['affinity'];
+    final romanticOutcome = value['romanticOutcome'];
+    if (id is! String ||
+        id.isEmpty ||
+        bond == null ||
+        affinity is! int ||
+        (romanticOutcome != null && romanticOutcome is! String)) {
+      return null;
+    }
+    RelationshipCopy? copy(String key) {
+      final pair = value[key];
+      if (pair is! List || pair.length < 2) return null;
+      final en = pair[0];
+      final zh = pair[1];
+      if (en is! String || zh is! String) return null;
+      return (en, zh);
+    }
+
+    final contact = copy('contact');
+    final title = copy('title');
+    final message = copy('message');
+    final action = copy('action');
+    final success = copy('success');
+    if (contact == null ||
+        title == null ||
+        message == null ||
+        action == null ||
+        success == null) {
+      return null;
     }
 
     return CampusRelationshipEpisode(
-        id: value['id'] as String,
+        id: id,
         bond: bond,
-        contact: copy('contact'),
-        title: copy('title'),
-        message: copy('message'),
-        action: copy('action'),
-        success: copy('success'),
-        affinity: value['affinity'] as int,
-        romanticOutcome: value['romanticOutcome'] as String?);
+        contact: contact,
+        title: title,
+        message: message,
+        action: action,
+        success: success,
+        affinity: affinity,
+        romanticOutcome: romanticOutcome as String?);
   }
 
   Map<String, Object> toJson() => {
@@ -136,14 +166,17 @@ class CampusRelationships {
   CampusRelationships();
 
   factory CampusRelationships.fromJson(Object? value) {
+    if (value == null) return CampusRelationships();
     final json = value as Map;
     final result = CampusRelationships();
-    final enabled = json['enabled'] as List;
-    result.enabled = {
-      for (final name in enabled) CampusBond.values.byName(name as String),
-    };
-    final contacts = json['contacts'] as Map;
-    final points = json['affinity'] as Map;
+    final enabled = json['enabled'] as List?;
+    if (enabled != null) {
+      result.enabled = {
+        for (final name in enabled) CampusBond.values.byName(name as String),
+      };
+    }
+    final contacts = (json['contacts'] as Map?) ?? const {};
+    final points = (json['affinity'] as Map?) ?? const {};
     for (final bond in CampusBond.values) {
       final name = relationshipText(contacts[bond.name], 24);
       if (name != null) result.contacts[bond] = name;
@@ -153,10 +186,10 @@ class CampusRelationships {
       }
     }
     result.custom = CustomCampusRelationshipEvent.fromJson(json['custom']);
-    result.customRevision = json['customRevision'] as int;
+    result.customRevision = json['customRevision'] as int? ?? 0;
     result.facultyCustom =
         CustomCampusRelationshipEvent.fromJson(json['facultyCustom']);
-    result.facultyRevision = json['facultyRevision'] as int;
+    result.facultyRevision = json['facultyRevision'] as int? ?? 0;
     return result;
   }
 

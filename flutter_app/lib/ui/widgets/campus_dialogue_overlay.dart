@@ -23,13 +23,11 @@ import 'campus_role_badge.dart';
 export 'campus_dialogue_drop_dialog.dart' show showCampusDroppedItemsDialog;
 export 'campus_dialogue_settlement_view_data.dart' show CampusDialogueSettlement;
 
-/// Derives the display [CampusRoleKind] for a resolved [CampusEventContact]
-/// in the context of [run].
-CampusRoleKind campusContactRoleKind(
+CampusRoleKind _contactRoleKind(
   CampusRun run,
   CampusEventContact contact,
+  CampusPerson person,
 ) {
-  final person = run.person(contact.id);
   final isRoommate = run.isCurrentRoommate(contact.id);
   final isCrush = person.isCrush || contact.bond == CampusBond.romance;
   return switch (contact.bond) {
@@ -54,7 +52,6 @@ class CampusDialogueOverlay extends StatefulWidget {
     required this.appearance,
     required this.onChoice,
     this.onContinue,
-    this.resultMotionPending = false,
     this.title,
     this.intro,
     this.contact,
@@ -62,6 +59,7 @@ class CampusDialogueOverlay extends StatefulWidget {
     this.castResolved = false,
     this.previewForChoice,
     this.canChoose,
+    this.showChoices = true,
     this.settlement,
     this.onUseItem,
     this.sparkSuppliesAvailable = false,
@@ -72,12 +70,12 @@ class CampusDialogueOverlay extends StatefulWidget {
   final CampusAppearance appearance;
   final String? title, intro;
   final VoidCallback? onContinue;
-  final bool resultMotionPending;
   final CampusEventContact? contact;
   final CampusNpcStyle? contactStyle;
   final bool castResolved;
   final CampusChoicePreview Function(DialogueChoice)? previewForChoice;
   final bool Function(DialogueChoice)? canChoose;
+  final bool showChoices;
   final CampusDialogueSettlement? settlement;
   final Future<bool> Function(String)? onUseItem;
   final bool sparkSuppliesAvailable;
@@ -91,7 +89,6 @@ class CampusDialogueOverlay extends StatefulWidget {
 
 class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
   bool _visible = false;
-  DialogueChoice? _selectedChoice;
   CampusDialogueSettlement? _settlement;
   bool _saveFailed = false;
   bool _submitting = false;
@@ -119,7 +116,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
 
   void _scheduleInitialUnlockReveal() {
     _entryUnlockTimer?.cancel();
-    if (_effectiveSettlement != null) return;
+    if (_effectiveSettlement != null || !widget.showChoices) return;
     final actorContactId = _resolvedContact?.id;
     final unlocked = {
       for (final choice in widget.scene.choices)
@@ -144,14 +141,9 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
   @override
   void didUpdateWidget(covariant CampusDialogueOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.resultMotionPending && !widget.resultMotionPending) {
-      _scrollToOutcome();
-    } else if (!oldWidget.resultMotionPending && widget.resultMotionPending) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !widget.resultMotionPending) return;
-        final position = Scrollable.maybeOf(context)?.position;
-        if (position != null) position.jumpTo(position.minScrollExtent);
-      });
+    if (oldWidget.scene != widget.scene) {
+      _settlement = null;
+      _saveFailed = false;
     }
     if (oldWidget.scene.sceneId != widget.scene.sceneId) {
       _unlockPulseChoices = const {};
@@ -175,6 +167,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
       if (mounted) {
         setState(() => _visible = true);
         _scheduleInitialUnlockReveal();
+        if (_effectiveSettlement != null) _scrollToOutcome();
       }
     });
   }
@@ -184,7 +177,6 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
     CampusAudio.playChoiceTap();
     setState(() {
       _submitting = true;
-      _selectedChoice = choice;
       _saveFailed = false;
     });
     try {
@@ -202,7 +194,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
 
   void _scrollToOutcome() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || widget.resultMotionPending) return;
+      if (!mounted) return;
       final result = _outcomeAnchor.currentContext;
       if (result != null && Scrollable.maybeOf(result) != null) {
         Scrollable.ensureVisible(result, alignment: .18);
@@ -218,7 +210,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
             widget.scene.speakerNameEn,
             widget.scene.speakerNameZh,
           )
-        : campusContactDisplayName(contact.name, context.isChinese);
+        : contact.displayName(context.isChinese);
     final visible = _visible;
     final lines =
         context.isChinese ? widget.scene.linesZh : widget.scene.linesEn;
@@ -235,15 +227,16 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
         intro.isNotEmpty &&
         intro != firstLine &&
         intro.replaceFirst(RegExp(r'[。！？.!?]$'), '').trim() != firstSentence;
-    if (_effectiveSettlement case final settlement?
-        when _selectedChoice != null) {
-      final choice = _selectedChoice!;
+    if (_effectiveSettlement case final settlement?) {
+      final choice = widget.scene.choices
+          .where((choice) => choice.choiceId == settlement.choiceId)
+          .firstOrNull;
       final risk = settlement.risk;
       return CampusDialogueOutcome(
         key: _outcomeAnchor,
         message: context.choose(
-          risk?.feedbackEn ?? choice.resultTextEn,
-          risk?.feedbackZh ?? choice.resultTextZh,
+          risk?.feedbackEn ?? choice?.resultTextEn ?? '',
+          risk?.feedbackZh ?? choice?.resultTextZh ?? '',
         ),
         settlement: settlement,
         contact: contact,
@@ -278,10 +271,17 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Builder(builder: (context) {
-                      final person = widget.run.person(contact.id);
+                      final name = Text(
+                        speaker,
+                        key: const ValueKey('campus-dialogue-speaker-name'),
+                        style: campusHeading.copyWith(
+                            color: eventInk, fontSize: 16),
+                      );
+                      final person = contact.person;
+                      if (person == null) return name;
                       final customRole = person.customRole;
                       final hasCustomRole = customRole != null;
-                      final roleKind = campusContactRoleKind(widget.run, contact);
+                      final roleKind = _contactRoleKind(widget.run, contact, person);
                       final roleLabel = hasCustomRole
                           ? customRole.trim()
                           : roleKind.defaultLabel;
@@ -320,14 +320,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                                     ),
                                   ),
                                 ),
-                          if (showNamedRole)
-                            Text(
-                              speaker,
-                              key: const ValueKey(
-                                  'campus-dialogue-speaker-name'),
-                              style: campusHeading.copyWith(
-                                  color: eventInk, fontSize: 16),
-                            ),
+                          if (showNamedRole) name,
                         ],
                       );
                     }),
@@ -376,9 +369,11 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
             style: const TextStyle(color: alert),
           ),
         ),
-      for (final choice in widget.scene.choices)
+      for (final choice in widget.showChoices
+          ? widget.scene.choices
+          : const <DialogueChoice>[])
         Builder(builder: (context) {
-          final choiceAllowed = (widget.canChoose?.call(choice) ?? true) &&
+          final choiceAllowed = widget.canChoose?.call(choice) ??
               choiceMeetsStatRequirements(
                 widget.run,
                 choice,

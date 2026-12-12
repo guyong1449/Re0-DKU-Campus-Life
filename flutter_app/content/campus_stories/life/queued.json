@@ -15,6 +15,7 @@
       "kind": "solo"
     },
     "actionId": "club",
+    "activityTab": "rest",
     "sceneSource": "piano_room_open_slot",
     "pool": "opportunity",
     "dialogue": {
@@ -97,12 +98,11 @@
       ]
     },
     "actionId": "meal",
+    "activityTab": "food",
     "sceneSource": "canteen_last_dumplings",
     "pool": "opportunity",
     "dialogue": {
       "sceneId": "canteen_last_dumplings",
-      "speakerNameZh": "朋友",
-      "speakerNameEn": "Friend",
       "expressionTag": "competitive",
       "linesZh": [
         "晚饭快收摊了，CCTW 食堂自选窗口的招牌肉菜只剩最后一份。阿姨刚抬起勺子，身后就气喘吁吁跑进来一个熟面孔。"
@@ -180,6 +180,7 @@
       "kind": "solo"
     },
     "actionId": "life",
+    "activityTab": "outings",
     "sceneSource": "bike_bell_repair_shift",
     "pool": "opportunity",
     "dialogue": {
@@ -258,7 +259,8 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "friends",
+    "actionId": "social",
+    "activityTab": "social",
     "sceneSource": "dormCoop",
     "pool": "opportunity",
     "dialogue": {
@@ -325,6 +327,7 @@
       "kind": "dialogue"
     },
     "actionId": "meal",
+    "activityTab": "food",
     "sceneSource": "roommate_late_night_takeout",
     "pool": "pressure",
     "dialogue": {
@@ -406,17 +409,20 @@
       "谈好价后你约了昆山本地卖家在校门外自提二手显示器。到了现场一看外箱比闲置图旧了两圈，好在通上电屏幕倒是能正常亮。"
     ],
     "cast": {
-      "kind": "dialogue"
+      "kind": "role",
+      "styleKey": "npc:seller",
+      "name": [
+        "Seller",
+        "卖家"
+      ]
     },
     "actionId": "life",
+    "activityTab": "outings",
     "sceneSource": "fair",
     "pool": "pressure",
     "choiceOnlyRewards": true,
     "dialogue": {
       "sceneId": "used_monitor_meetup",
-      "contactId": "npc:seller",
-      "speakerNameZh": "卖家",
-      "speakerNameEn": "Seller",
       "expressionTag": "awkward",
       "linesZh": [
         "谈好价后你约了昆山本地卖家在校门外自提二手显示器。到了现场一看外箱比闲置图旧了两圈，好在通上电屏幕倒是能正常亮。"
@@ -473,6 +479,7 @@
       "styleKey": "professor:@active"
     },
     "actionId": "meal",
+    "activityTab": "food",
     "sceneSource": "profCoffee",
     "pool": "turnaround",
     "dialogue": {
@@ -559,6 +566,7 @@
       "kind": "solo"
     },
     "actionId": "life",
+    "activityTab": "outings",
     "sceneSource": "friendPhoto",
     "pool": "turnaround",
     "dialogue": {
@@ -642,6 +650,7 @@
       "kind": "solo"
     },
     "actionId": "meal",
+    "activityTab": "food",
     "sceneSource": "canteenMicrowaveRewind",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -707,6 +716,7 @@
       "kind": "solo"
     },
     "actionId": "class",
+    "activityTab": "study",
     "sceneSource": "adventGlowingScreen",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -792,6 +802,7 @@
       "kind": "solo"
     },
     "actionId": "rest",
+    "activityTab": "rest",
     "sceneSource": "lateNightMicStream",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -889,6 +900,7 @@
       "kind": "solo"
     },
     "actionId": "life",
+    "activityTab": "outings",
     "sceneSource": "phoneStorageAlbum",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -979,6 +991,7 @@
       "kind": "solo"
     },
     "actionId": "meal",
+    "activityTab": "food",
     "sceneSource": "canteenNight",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -1063,6 +1076,7 @@
       "kind": "dialogue"
     },
     "actionId": "life",
+    "activityTab": "food",
     "sceneSource": "familyMartOden",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -1152,6 +1166,7 @@
       "kind": "solo"
     },
     "actionId": "meal",
+    "activityTab": "food",
     "sceneSource": "noodlePickup",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -1233,6 +1248,7 @@
       "kind": "solo"
     },
     "actionId": "life",
+    "activityTab": "rest",
     "sceneSource": "ac",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -1316,7 +1332,8 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "friends",
+    "actionId": "social",
+    "activityTab": "social",
     "sceneSource": "dormCoop",
     "pool": "turnaround",
     "anchorRouteIds": [

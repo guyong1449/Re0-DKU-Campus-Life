@@ -117,6 +117,11 @@ extension _PianoRoom on _EventPainter {
     }
     line(c, 40, 117, 260, 117, const Color(0xff506d66), 1.6);
 
+    _drawPianoInstrument(c);
+    c.restore();
+  }
+
+  void _drawPianoInstrument(Canvas c) {
     // Upright piano body, keyboard, music stand, and open score.
     box(c, 143, 78, 91, 43, 4, const Color(0xff523b32));
     box(c, 148, 84, 81, 31, 2, const Color(0xff76523e));
@@ -138,7 +143,6 @@ extension _PianoRoom on _EventPainter {
     for (final leg in [x - 11.5, x + 9.5]) {
       box(c, leg, 133, 3, 11, 1, const Color(0xff493a34));
     }
-    c.restore();
   }
 
   void _drawPianoScore(Canvas c, double? phase) {

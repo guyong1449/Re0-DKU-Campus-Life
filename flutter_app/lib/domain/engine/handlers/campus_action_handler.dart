@@ -2,6 +2,7 @@ import '../../events/event_registry.dart';
 import '../../models/campus_action_error.dart';
 import '../../models/campus_run.dart';
 import '../../models/game.dart';
+import '../campus_action_coordinator.dart';
 import '../campus_gameplay_action_settlement.dart';
 import '../campus_gameplay_models.dart';
 import '../campus_weekly_class.dart';
@@ -65,7 +66,16 @@ class CampusActionHandler {
             week != run.totalWeekPlayed || run.courseSelectionOpen) {
           throw const CampusActionError("The scene refreshed, please choose again", "场景已刷新，请重新选择");
         }
-        recordApprovedCampusVisit(run, event, actionId!, key!);
+        final minimum = CampusActionCoordinator.minimumMoneyForScene(
+          run,
+          event.dialogueFor(run),
+          actionId: actionId!,
+          sceneSource: key!,
+        );
+        if (run.money < minimum) {
+          throw CampusActionError('Needs ¥$minimum', '需 ¥$minimum');
+        }
+        recordApprovedCampusVisit(run, event, actionId, key);
       case SettleCampusClass(:final taskId, :final week):
         final buff = taskId != null ? CampusWeeklyClassEngine.choiceFor(taskId) : null;
         if (buff == null || week != run.totalWeekPlayed ||
@@ -78,7 +88,7 @@ class CampusActionHandler {
         recordWeeklyBreakthroughs(run);
       case SettleCampusAction(:final task, :final settlement):
         if (run.enrolledCourseIds.isEmpty) {
-          throw const CampusActionError("This save is not in the 24-week campus mode", "当前存档不是 24 周校园模式");
+          throw const CampusActionError("This save is not in campus mode", "当前存档未进入校园模式");
         }
         if (run.courseSelectionOpen) {
           throw const CampusActionError("Choose your courses for this session first", "请先选好本期课程");
@@ -86,12 +96,14 @@ class CampusActionHandler {
         if (task == null) {
           throw const CampusActionError("Select a valid action", "请选择有效行动");
         }
+        final prepared = settlement();
+        if (prepared.storyProgressOnly) return false;
         ensureWeeklyExtraEventsScheduled(run);
         prepareWeeklyRewardTracking(run);
         final advance = performCampusAction(
           run,
           task.wireId,
-          settlement: settlement(),
+          settlement: prepared,
         );
         recordWeeklyBreakthroughs(run);
         onActionSettled?.call(advance.metrics);

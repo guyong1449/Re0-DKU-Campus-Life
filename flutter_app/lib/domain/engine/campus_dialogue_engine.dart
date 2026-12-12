@@ -30,16 +30,10 @@ DialogueScene resolvePostAnimationDialogue(
   CampusRun run,
   String actionId, {
   String? sceneSource,
-  bool forceIfOpportunity = false,
   bool suppressStoryMilestone = false,
-  bool includeIfRoutes = true,
   bool includeMilestones = true,
   bool allowApproved = false,
-  bool includeStageOne = true,
   void Function(CampusStoryEffect effect)? onStoryEffect,
-  Random? rng,
-  double sparkMultiplier = 1,
-  CampusSparkContext? sparkContext,
 }) {
   // Canonical action IDs select their own authored scene when no scene was
   // specified. An explicit unknown scene must still fail, not be substituted.
@@ -54,10 +48,6 @@ DialogueScene resolvePostAnimationDialogue(
         'life' => 'baySunset',
         _ => actionId,
       };
-  final matchIds = campusIfActionMatchIds(actionId, sceneSource: source);
-  final random =
-      rng ?? Random(_stableChoiceSeed(run, 'dialogue:$actionId:$source'));
-  recordCampusPlannerExtraApUse(run, actionId);
 
   if (source.startsWith('network_milestone:')) {
     final explicitMilestone = CampusMilestoneCopyCatalog.parseSceneId(source);
@@ -95,10 +85,10 @@ DialogueScene resolvePostAnimationDialogue(
   }
 
   if (source.startsWith('approved:')) {
-    final approvedId = source.substring('approved:'.length);
-    final approvedEvent = approvedCampusEventsById[approvedId];
+    final approvedEvent =
+        selectApprovedCampusEvent(run, actionId, sceneSource: source);
     if (approvedEvent == null) {
-      throw StateError('Unknown approved scene source "$source".');
+      throw StateError('Unknown or unavailable approved scene "$source".');
     }
     return approvedEvent.dialogueFor(run);
   }
@@ -130,19 +120,10 @@ DialogueScene resolvePostAnimationDialogue(
   }
 
   if (source.startsWith('if_route:')) {
-    if (suppressStoryMilestone || !includeIfRoutes) {
-      throw StateError(
-        'IF route scene "$source" requires includeIfRoutes without suppression.',
-      );
-    }
-    final parts = source.split(':');
-    if (parts.length != 3) {
-      throw StateError('Invalid IF route scene source "$source".');
-    }
-    final route = campusIfRoutesById[parts[1]];
-    final stage = int.tryParse(parts[2]);
-    if (route == null || stage == null || stage < 1 || stage > 3) {
-      throw StateError('Unknown IF route scene source "$source".');
+    final (:routeId, :stage) = parseIfRouteSceneSource(source);
+    final route = campusIfRoutesById[routeId]!;
+    if (campusNextIfStage(run, routeId) != stage) {
+      throw StateError('IF route scene "$source" is no longer available.');
     }
     return switch (stage) {
       3 => route.stage3SceneFor(run, showHintTag: run.endingHintsEnabled),
@@ -150,34 +131,6 @@ DialogueScene resolvePostAnimationDialogue(
       1 => route.stage1SceneFor(run),
       _ => throw StateError('Invalid IF stage "$stage" for "$source".'),
     };
-  }
-
-  final allowIf = !suppressStoryMilestone && includeIfRoutes;
-  final stage3Route =
-      allowIf ? _eligibleStage3Route(run, actionId, matchIds) : null;
-  if (stage3Route != null) {
-    return stage3Route.stage3SceneFor(
-      run,
-      showHintTag: run.endingHintsEnabled,
-    );
-  }
-
-  final stage2Route =
-      allowIf ? _eligibleStage2Route(run, actionId, matchIds) : null;
-  if (stage2Route != null) {
-    final chance = campusPlannerIfBoost(run, stage2Route.id)
-        ? CampusIfRouteBalance.stage2PlannerTriggerChance
-        : run.currentSeasonPlan == 'bored_of_routine'
-            ? (campusSeasonPlanConfigs['bored_of_routine']
-                    ?.activeIfStage2Chance ??
-                CampusFallbackPolicy.failMissingConfig(
-                  'ifRoute.stage2Chance',
-                  'Missing activeIfStage2Chance for season plan "bored_of_routine"',
-                ))
-            : CampusIfRouteBalance.stage2BaseTriggerChance;
-    if (forceIfOpportunity || random.nextDouble() < chance) {
-      return stage2Route.stage2SceneFor(run);
-    }
   }
 
   final milestone = suppressStoryMilestone || !includeMilestones
@@ -193,7 +146,7 @@ DialogueScene resolvePostAnimationDialogue(
   }
 
   DialogueScene? approvedScene() {
-    if (!allowApproved || forceIfOpportunity) return null;
+    if (!allowApproved) return null;
     final event =
         selectApprovedCampusEvent(run, actionId, sceneSource: sceneSource);
     final scene = event?.dialogueFor(run);
@@ -201,50 +154,6 @@ DialogueScene resolvePostAnimationDialogue(
             scene.choices.any((choice) => choiceMeetsStatRequirements(run, choice))
         ? scene
         : null;
-  }
-
-  final stage1Route = !allowIf || !includeStageOne
-      ? null
-      : _eligibleStage1Route(run, actionId, matchIds, random);
-  if (stage1Route != null) {
-    final progress = run.ifProgress[stage1Route.id] ?? IfRouteProgress();
-    final lowEnergyBoost =
-        run.energy <= CampusBalanceConfig.lowEnergyWarningThreshold &&
-                const {'sloth', 'galaxy_railway', 'wrath'}
-                    .contains(stage1Route.id)
-            ? CampusIfRouteBalance.stage1LowEnergyTriggerBonus
-            : 0.0;
-    final plannerBoost = campusPlannerIfBoost(run, stage1Route.id)
-        ? CampusIfRouteBalance.stage1PlannerTriggerBonus
-        : 0.0;
-    final affinity =
-        ItemModifierPipeline.forRun(run).ifAffinityMultiplier(stage1Route.id);
-    final chance = min(
-      1.0,
-      (CampusIfRouteBalance.stage1BaseTriggerChance +
-              progress.pityCount *
-                  CampusIfRouteBalance.stage1PityTriggerBonus +
-              lowEnergyBoost +
-              plannerBoost) *
-          affinity,
-    );
-    if (forceIfOpportunity || random.nextDouble() < chance) {
-      return stage1Route.stage1SceneFor(run);
-    }
-    void miss(CampusRun draft, double _, CampusSparkContext? __) {
-      final current = draft.ifProgress[stage1Route.id] ?? IfRouteProgress();
-      if (current.stage != 0) return;
-      draft.ifProgress[stage1Route.id] = IfRouteProgress(
-        stage: 0,
-        pityCount: current.pityCount + 1,
-        declinedStage3: current.declinedStage3,
-      );
-    }
-    if (onStoryEffect == null) {
-      miss(run, sparkMultiplier, sparkContext);
-    } else {
-      onStoryEffect(miss);
-    }
   }
 
   return _ensureMetSocialPeerScene(
@@ -262,21 +171,22 @@ DialogueScene _ensureMetSocialPeerScene(
   DialogueScene scene,
 ) {
   if (actionId != 'social' || source != 'peerMeal') return scene;
-  if (scene.isIfScene || scene.isMilestoneScene) return scene;
+  if (scene.isSpecialStoryScene ||
+      campusEventRegistry.byId.containsKey(scene.sceneId)) {
+    return scene;
+  }
   final existingId = scene.contactId;
   if (existingId != null &&
       existingId.isNotEmpty &&
-      !existingId.startsWith('role:')) {
+      !isCampusSceneOnlyActorKey(existingId)) {
     if (existingId.startsWith('professor:')) return scene;
     final normalized = campusRelationshipContactId(run, existingId);
     if (normalized == run.activeRoommateId || normalized == 'roommate' || (normalized != null && run.hasMetClassmate(normalized))) {
       return scene;
     }
   }
-  final pickedId =
-      scene.sceneId == 'outing:parcelKit' && run.hasMetClassmate('mentor_club')
-          ? 'mentor_club'
-          : campusPickMetClassmateId(run, scene.sceneId);
+  if (existingId != null && isCampusSceneOnlyActorKey(existingId)) return scene;
+  final pickedId = campusPickMetClassmateId(run, scene.sceneId);
   final name = run.classmateName(pickedId);
   return scene.withContact(
     pickedId,

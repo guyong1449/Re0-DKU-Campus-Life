@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/campus_action_coordinator.dart';
 import '../../domain/engine/campus_catalog_content.dart' show CampusTask;
-import '../../domain/engine/campus_dialogue_engine.dart';
 import '../../domain/engine/campus_gameplay_models.dart';
 import '../../domain/engine/campus_social.dart'
     show campusFriendExtraEventContactId, resolveCampusStoryNames;
@@ -12,7 +12,6 @@ import '../../domain/models/campus_run.dart';
 import '../campus_dashboard_nav_fx.dart';
 import '../campus_dashboard_session.dart';
 import '../language.dart';
-import 'campus_event_contact.dart';
 import 'campus_weekly_routine_intro.dart';
 
 sealed class _WeeklyOpeningStep {
@@ -73,27 +72,22 @@ class CampusDashboardWeeklyRoutine {
   bool get _busy => _getBusy();
   bool get _courseSelectionRequired => _getCourseSelectionRequired();
   CampusRun? Function()? get _readSettledRun => _getReadSettledRun();
-  CampusRun get run => _getRun();
+  CampusRun get run => _readSettledRun?.call() ?? _getRun();
 
   CampusDashboardSceneScope _sceneScope(CampusRun run) =>
       campusDashboardSceneScope(run, slotId: _readActiveCampusSlot?.call());
 
-  bool _hasAffordableChoice(List<dynamic> choices) {
-    for (final choice in choices) {
-      if (!choiceMeetsStatRequirements(run, choice)) continue;
-      final cost = dialogueChoiceMoneyCost(run, choice);
-      final energyDelta = (choice.statDeltas['energy'] as int?) ?? 0;
-      if (cost <= run.money && -energyDelta <= run.energy) return true;
-    }
-    return false;
-  }
-
-  List<ScheduledCampusStory> get _availableFestivals {
+  Iterable<ScheduledCampusStory> get _availableFestivals {
     if (_courseSelectionRequired) return const [];
-    return [
-      for (final scheduled in autoFestivalsForWeek(run))
-        if (_hasAffordableChoice(scheduled.dialogueFor(run).choices)) scheduled,
-    ];
+    final source = run;
+    return autoFestivalsForWeek(source).where((story) =>
+        source.money >=
+        CampusActionCoordinator.minimumMoneyForScene(
+          source,
+          story.dialogueFor(source),
+          actionId: 'life',
+          sceneSource: story.sceneKeyFor(source),
+        ));
   }
 
   List<_WeeklyOpeningStep> get _openingQueue => [
@@ -172,10 +166,7 @@ class CampusDashboardWeeklyRoutine {
         1,
         sceneSource: sceneKey,
       ),
-      dialogue: campusPersonalizeGenericClassmateScene(
-        source,
-        festival.dialogueFor(source),
-      ),
+      dialogue: festival.dialogueFor(source),
       // Record the marker with the committed event settlement.
       storyEffect: (draft, _, __) => draft.markSceneSeen(festival.id),
       occurrence: (source.sceneSeenCount(festival.id) + 1).clamp(1, 1 << 30),
@@ -203,6 +194,9 @@ class CampusDashboardWeeklyRoutine {
   }
 
   bool openNextWeeklyScene() {
+    if (_sceneSession.active != null || _busy || _weekendBlocksEntry) {
+      return false;
+    }
     final queue = _openingQueue;
     if (queue.isEmpty) return false;
     _updateDashboard(() => _openOpeningStep(queue.first));

@@ -1,5 +1,7 @@
+import '../engine/campus_activity_tab_map.dart';
 import '../models/campus_content_tag.dart';
 import '../models/campus_dialogue.dart';
+import '../models/campus_person.dart' show isCampusSceneOnlyActorKey;
 import 'campus_story_event.dart';
 import 'queued_story.dart';
 import 'scheduled_story.dart';
@@ -22,20 +24,43 @@ AuthoredCampusStories decodeCampusStories(List<Map<String, dynamic>> rows) {
     final title = _copy(row['title']);
     final opening = _copy(row['opening']);
     final cast = _cast(row['cast'] as Map<String, dynamic>);
+    final temporary =
+        cast is CampusRoleStoryCast && isCampusSceneOnlyActorKey(cast.styleKey);
+    if (temporary &&
+        (cast.name == null ||
+            cast.name!.$1.trim().isEmpty ||
+            cast.name!.$2.trim().isEmpty ||
+            row['role'] != null)) {
+      throw FormatException('Temporary actor must declare its bilingual name in cast for $id');
+    }
     final tags = Set<CampusContentTag>.unmodifiable(
         _strings(row['tags']).map(CampusContentTag.values.byName));
     switch ((row['kind'], row['order'])) {
       case ('queued', int index) when index == queued.length:
-        final dialogue =
-            DialogueScene.fromJson(row['dialogue'] as Map<String, dynamic>);
+        final source = row['dialogue'] as Map<String, dynamic>;
+        if (temporary &&
+            const ['contactId', 'speakerNameEn', 'speakerNameZh']
+                .any(source.containsKey)) {
+          throw FormatException('Temporary actor has a second speaker definition for $id');
+        }
+        final dialogue = DialogueScene.fromJson({
+          ...source,
+          if (cast case CampusRoleStoryCast(name: (final en, final zh))) ...{
+            'speakerNameEn': en,
+            'speakerNameZh': zh,
+          },
+        });
         if (dialogue.sceneId != id ||
             dialogue.choices.isEmpty ||
             dialogue.choices.map((choice) => choice.choiceId).toSet().length !=
                 dialogue.choices.length) {
           throw FormatException('Invalid scene or choice keys for $id');
         }
-        if (cast is CampusDialogueStoryCast && dialogue.contactId == null) {
-          throw FormatException('Missing dialogue contact for $id');
+        if (cast is CampusDialogueStoryCast &&
+            (dialogue.contactId == null ||
+                dialogue.contactId!.trim().isEmpty ||
+                isCampusSceneOnlyActorKey(dialogue.contactId!))) {
+          throw FormatException('Dialogue cast must refer to a roster contact for $id');
         }
         final deadline = row['deadlineWeeks'] as int? ?? 1;
         if (deadline != 1 && deadline != 2) {
@@ -49,6 +74,7 @@ AuthoredCampusStories decodeCampusStories(List<Map<String, dynamic>> rows) {
           lineZh: opening.$2,
           cast: cast,
           actionId: row['actionId'] as String,
+          activityTab: CampusActivityTab.requireQueuedTab(row['activityTab'], id),
           sceneSource: row['sceneSource'] as String,
           pool: CampusEventPool.values.byName(row['pool'] as String),
           majorIds: List.unmodifiable(_strings(row['majorIds'])),

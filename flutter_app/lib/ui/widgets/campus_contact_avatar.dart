@@ -186,22 +186,28 @@ class _ContactSpritePainter extends CustomPainter
 
   @override
   void paint(Canvas c, Size size) {
+    if (size.isEmpty) return;
     const localHeight = _localBottom - _localTop;
     final fit =
         math.min(size.width / (_localHalfWidth * 2), size.height / localHeight);
-    c.translate(size.width / 2, size.height / 2);
-    c.scale(fit);
-    // Center the sprite bounding box in the card instead of anchoring feet.
-    c.translate(0, -(_localTop + _localBottom) / 2);
-    runner(c, Offset(0, -jump), true, !facingLeft, stride, false, character,
-        bond: bond,
-        expression: expression,
-        authoredExpression: true,
-        isBlinking: isBlinking,
-        headTilt: headTilt,
-        frontHand: frontHand,
-        handMotion: handMotion,
-        paintGroundShadow: paintGroundShadow);
+    c.save();
+    try {
+      c.translate(size.width / 2, size.height / 2);
+      c.scale(fit);
+      // Center the sprite bounding box in the card instead of anchoring feet.
+      c.translate(0, -(_localTop + _localBottom) / 2);
+      runner(c, Offset(0, -jump), true, !facingLeft, stride, false, character,
+          bond: bond,
+          expression: expression,
+          authoredExpression: true,
+          isBlinking: isBlinking,
+          headTilt: headTilt,
+          frontHand: frontHand,
+          handMotion: handMotion,
+          paintGroundShadow: paintGroundShadow);
+    } finally {
+      c.restore();
+    }
   }
 
   @override
@@ -240,6 +246,8 @@ class CampusPlayerSpritePreview extends StatelessWidget {
     this.handMotion = 0,
     this.showBag = true,
     this.paintGroundShadow = true,
+    this.showBackdropFx = false,
+    this.backdropColors,
   });
 
   final CampusAppearance appearance;
@@ -256,6 +264,8 @@ class CampusPlayerSpritePreview extends StatelessWidget {
   final double handMotion;
   final bool showBag;
   final bool paintGroundShadow;
+  final bool showBackdropFx;
+  final List<Color>? backdropColors;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -276,6 +286,8 @@ class CampusPlayerSpritePreview extends StatelessWidget {
             handMotion: handMotion,
             showBag: showBag,
             paintGroundShadow: paintGroundShadow,
+            showBackdropFx: showBackdropFx,
+            backdropColors: backdropColors,
           ),
         ),
       );
@@ -297,6 +309,8 @@ class _PlayerSpritePreviewPainter extends CustomPainter
     this.handMotion = 0,
     this.showBag = true,
     this.paintGroundShadow = true,
+    this.showBackdropFx = false,
+    this.backdropColors,
   });
 
   final CampusAppearance appearance;
@@ -312,6 +326,8 @@ class _PlayerSpritePreviewPainter extends CustomPainter
   final double handMotion;
   final bool showBag;
   final bool paintGroundShadow;
+  final bool showBackdropFx;
+  final List<Color>? backdropColors;
 
   @override
   CampusPortraitLook get playerLook => appearance.look;
@@ -331,28 +347,44 @@ class _PlayerSpritePreviewPainter extends CustomPainter
 
   @override
   void paint(Canvas c, Size size) {
+    if (size.isEmpty) return;
     const localHeight = _localBottom - _localTop;
     final fit =
         math.min(size.width / (_localHalfWidth * 2), size.height / localHeight);
-    c.translate(size.width / 2, size.height / 2);
-    c.scale(fit);
-    c.translate(0, -(_localTop + _localBottom) / 2);
-    runner(
-      c,
-      Offset(0, -jump),
-      false,
-      !facingLeft,
-      stride != 0 ? stride : walkPhase,
-      false,
-      appearance.character,
-      expression: expression,
-      authoredExpression: true,
-      isBlinking: isBlinking || expression == CampusSpriteExpression.blink,
-      headTilt: headTilt,
-      frontHand: frontHand,
-      handMotion: handMotion,
-      paintGroundShadow: paintGroundShadow,
-    );
+    c.save();
+    try {
+      c.translate(size.width / 2, size.height / 2);
+      c.scale(fit);
+      c.translate(0, -(_localTop + _localBottom) / 2);
+      if (showBackdropFx) {
+        _drawChibiBackdropFx(
+          c,
+          const Offset(0, -28),
+          backdropColors ?? campusAppearanceFxTriad(appearance),
+          radius: 17.5,
+          phase: walkPhase * math.pi * 2,
+          boost: 0.25,
+        );
+      }
+      runner(
+        c,
+        Offset(0, -jump),
+        false,
+        !facingLeft,
+        stride != 0 ? stride : walkPhase,
+        false,
+        appearance.character,
+        expression: expression,
+        authoredExpression: true,
+        isBlinking: isBlinking || expression == CampusSpriteExpression.blink,
+        headTilt: headTilt,
+        frontHand: frontHand,
+        handMotion: handMotion,
+        paintGroundShadow: paintGroundShadow,
+      );
+    } finally {
+      c.restore();
+    }
   }
 
   @override
@@ -369,6 +401,8 @@ class _PlayerSpritePreviewPainter extends CustomPainter
       old.frontHand != frontHand ||
       old.handMotion != handMotion ||
       old.showBag != showBag ||
-      old.paintGroundShadow != paintGroundShadow;
+      old.paintGroundShadow != paintGroundShadow ||
+      old.showBackdropFx != showBackdropFx ||
+      old.backdropColors != backdropColors;
 }
 

@@ -449,15 +449,17 @@ extension _FeaturedSocialEventArt on _EventPainter {
         seated: true, scale: .82,
         frontHand: CampusHandPose.chest, blocking: CampusActorBlocking.fixedMark);
     if (id == 'esports_scrim_invite') {
-      runner(c, const Offset(264, 122), true, false, 0, false,
-          _partner, scale: .82,
-          actorStyle: hasScenePartner ? null : campusPersonStyle(null, 'roommate'),
-          expression: pulse > 0
-              ? CampusSpriteExpression.talk
-              : CampusSpriteExpression.smile,
-          frontHand: CampusHandPose.raise,
-          handMotion: .5 + .5 * pulse,
-          blocking: CampusActorBlocking.fixedMark);
+      if (hasScenePartner) {
+        runner(c, const Offset(264, 122), true, false, 0, false,
+            _partner,
+            scale: .82,
+            expression: pulse > 0
+                ? CampusSpriteExpression.talk
+                : CampusSpriteExpression.smile,
+            frontHand: CampusHandPose.raise,
+            handMotion: .5 + .5 * pulse,
+            blocking: CampusActorBlocking.fixedMark);
+      }
     } else if (withRoommate && hasScenePartner) {
       runner(c, const Offset(265, 122), true, false, 0, false,
           _partner, scale: .82,

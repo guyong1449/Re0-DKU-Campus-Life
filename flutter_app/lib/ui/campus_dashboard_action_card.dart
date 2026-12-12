@@ -82,7 +82,8 @@ class CampusWeeklyActionCard extends StatelessWidget {
   final VoidCallback? onInviteFriend;
 
   Color get _cardColor {
-    if (option.entryKind == CampusDashboardEntryKind.ifOpportunity) {
+    if (option.entryKind == CampusDashboardEntryKind.ifOpportunity ||
+        option.entryKind == CampusDashboardEntryKind.queued) {
       return option.color;
     }
     return switch (option.actionId) {
@@ -220,17 +221,16 @@ class CampusWeeklyActionCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Expanded(
-                      child: Text(
-                        _description.title(context.isChinese),
-                        style: campusAction,
-                      ),
+                    Text(
+                      _description.title(context.isChinese),
+                      style: campusAction,
                     ),
-                    if (lockedLabel case final label?) ...[
-                      const SizedBox(width: 8),
+                    if (lockedLabel case final label?)
                       CampusTag(
                         style: CampusTagStyle.fromColors(
                           ink: softInk,
@@ -244,20 +244,20 @@ class CampusWeeklyActionCard extends StatelessWidget {
                             const Icon(Icons.lock_outline_rounded,
                                 size: 11, color: softInk),
                             const SizedBox(width: 3),
-                            Text(
-                              label,
-                              style: const TextStyle(
-                                color: softInk,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
+                            Flexible(
+                              child: Text(
+                                label,
+                                style: const TextStyle(
+                                  color: softInk,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ],
-                    if (deadlineLabel case final label?) ...[
-                      const SizedBox(width: 8),
+                    if (deadlineLabel case final label?)
                       CampusTag(
                         key: ValueKey('weekly-deadline-${option.eventId}'),
                         style: CampusTagStyle.fromColors(
@@ -275,7 +275,6 @@ class CampusWeeklyActionCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                    ],
                   ],
                 ),
                 if (lowEnergy)

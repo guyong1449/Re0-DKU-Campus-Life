@@ -82,13 +82,12 @@ class CampusDashboardScenePresentation {
   }
 
   /// Resolves the scene contact in canonical precedence order:
-  /// 1. Explicit [CampusSceneSpec.visualContactId] override.
+  /// 1. Explicit [CampusSceneSpec.visualContactId] override (including non-solo IF scenes).
   /// 2. Registered story cast (`campusEventRegistry.byId[sceneId].cast`).
-  /// 3. IF-route visual cast.
-  /// 4. Weekly class or enrolled course instructor.
-  /// 5. Tracked invited/target contact for non-special, non-solo scenes.
-  /// 6. Milestone node contact.
-  /// 7. Solo gate, then [campusAuthoredEventContact] with `spec.speaker`.
+  /// 3. Weekly class or enrolled course instructor.
+  /// 4. Tracked invited/target contact for non-special, non-solo scenes.
+  /// 5. Milestone node contact.
+  /// 6. Solo gate, then [campusAuthoredEventContact] with `spec.speaker`.
   CampusEventContact? _activeEventContact(CampusRun activeRun,
       CampusDashboardActiveScene active, CampusSceneSpec spec, String? course) {
     final scene = active.dialogue;
@@ -99,11 +98,6 @@ class CampusDashboardScenePresentation {
     if (cast != null) {
       return campusResolveStoryCast(activeRun, scene, cast,
           isSolo: spec.isSolo);
-    }
-    if (scene.isIfScene) {
-      return spec.isSolo
-          ? null
-          : campusIfVisualContact(activeRun, scene.sceneId, spec.speaker);
     }
     final instructor = active.weeklyClass?.professor ??
         (course == null ? null : activeRun.instructor(course));
