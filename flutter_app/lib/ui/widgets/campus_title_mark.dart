@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../language.dart';
+import '../theme.dart' show campusTitleFallback;
 
 class CampusTitleMark extends StatelessWidget {
   const CampusTitleMark({super.key});
@@ -28,6 +29,7 @@ class CampusTitleMark extends StatelessWidget {
                   style: TextStyle(
                     color: _ink,
                     fontFamily: 'CampusTitle',
+                    fontFamilyFallback: campusTitleFallback,
                     fontSize: 78,
                     fontWeight: FontWeight.w900,
                     height: 1,
@@ -70,6 +72,7 @@ class CampusTitleMark extends StatelessWidget {
                     style: TextStyle(
                       color: _ink,
                       fontFamily: 'CampusTitle',
+                      fontFamilyFallback: campusTitleFallback,
                       fontSize: context.isChinese ? 24 : 27,
                       fontWeight: FontWeight.w900,
                       height: 1.12,

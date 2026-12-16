@@ -11,11 +11,15 @@ import 'domain/engine/game_engine.dart';
 import 'domain/models/campus_run.dart';
 import 'domain/models/game.dart';
 import 'platform/portrait_io.dart' show initializePortraitStorage;
+import 'platform/web_fonts.dart';
 import 'platform/site_language_stub.dart'
     if (dart.library.js_interop) 'platform/site_language_web.dart';
 import 'ui/campus_audio.dart';
 import 'ui/campus_onboarding_flow.dart';
-import 'ui/campus_pages.dart';
+import 'ui/campus_dashboard_nav_fx.dart' show CampusBottomNavigation, CampusTab;
+import 'ui/campus_home_page.dart';
+import 'ui/campus_roguelike_dashboard.dart' deferred as dashboard;
+import 'workers/scheduler_isolate.dart';
 import 'ui/game_controller.dart';
 import 'ui/language.dart';
 import 'ui/theme.dart';
@@ -31,14 +35,6 @@ Future<void> main() async {
     debugPrint('Unhandled platform error: $error\n$stack');
     return true;
   };
-  if (kIsWeb) {
-    try {
-      await initializePortraitStorage();
-    } catch (error) {
-      // A blocked portrait database must not keep the game from opening.
-      debugPrint('Cannot open the local portrait library: $error');
-    }
-  }
   runApp(kIsWeb
       ? Listener(
           onPointerDown: (_) => unawaited(CampusAudio.ensureBgmStarted()),
@@ -106,6 +102,9 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
   late final GameController _controller;
   late final bool _ownsController;
   bool _playing = false;
+  bool _openingGame = false;
+  bool _startingWeb = kIsWeb;
+  Future<void>? _playModules;
   (String, String)? _lastError;
 
   @override
@@ -114,8 +113,11 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
     _controller = widget.controller ?? GameController();
     _ownsController = widget.controller == null;
     WidgetsBinding.instance.addObserver(this);
+    if (kIsWeb) {
+      unawaited(_startWeb());
+    }
     _controller.addListener(_changed);
-    if (_controller.save == null) {
+    if (!kIsWeb && _controller.save == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _controller.save == null) {
           unawaited(_controller.boot());
@@ -128,6 +130,43 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
         debugPrint('CampusAudio.ensureBgmStarted failed: $e\n$st');
       }),
     );
+  }
+
+  Future<void> _startWeb() async {
+    final binding = WidgetsBinding.instance;
+    binding.deferFirstFrame();
+    try {
+      await Future.wait([
+        initializePortraitStorage().catchError((Object error) {
+          debugPrint('Cannot open the local portrait library: $error');
+        }),
+        if (_controller.save == null) _controller.boot(),
+      ]);
+      if (!mounted) return;
+      setState(() => _startingWeb = false);
+      binding.addPostFrameCallback((_) {
+        if (!mounted || _controller.save == null) return;
+        unawaited(ensureGameFonts().catchError((Object _) {}));
+        if (_controller.save!.campus != null) _prefetchPlay();
+      });
+    } finally {
+      binding.allowFirstFrame();
+    }
+  }
+
+  // A fresh player can choose a name and appearance while play code loads.
+  // A failed prefetch is silent. An explicit attempt can retry the same load.
+  Future<void> _loadPlay() => _playModules ??= Future.wait([
+        dashboard.loadLibrary(),
+        SchedulerWorker.loadCampusEngine(),
+        ensureGameFonts(),
+      ]).then<void>((_) {}).onError((Object error, StackTrace stack) {
+        _playModules = null;
+        Error.throwWithStackTrace(error, stack);
+      });
+
+  void _prefetchPlay() {
+    unawaited(_loadPlay().catchError((Object _) {}));
   }
 
   void _changed() {
@@ -176,14 +215,27 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
 
   bool _editCoursesOnOpen = false;
 
-  void _showGame({CampusTab? tab, bool editCourses = false}) {
-    if (_controller.save?.campus == null) return;
-    _controller.playVisible = true;
-    setState(() {
+  Future<void> _showGame({CampusTab? tab, bool editCourses = false}) async {
+    if (_openingGame || _controller.save?.campus == null) return;
+    setState(() => _openingGame = true);
+    try {
+      await _loadPlay();
+      if (!mounted || _controller.save?.campus == null) return;
+      _controller.playVisible = true;
       _requestedTab = tab;
       _editCoursesOnOpen = editCourses;
       _playing = true;
-    });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(context.choose(
+          'Could not load the game. Check your connection and try again.',
+          '游戏加载失败，请检查网络后重试。',
+        )),
+      ));
+    } finally {
+      if (mounted) setState(() => _openingGame = false);
+    }
   }
 
   Future<void> _editActiveProfile() async {
@@ -317,6 +369,9 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final save = _controller.save;
+    if (_startingWeb || _openingGame) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     if (save == null) {
       return Scaffold(
         body: SafeArea(
@@ -327,6 +382,10 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
                   ? const CircularProgressIndicator()
                   : Column(mainAxisSize: MainAxisSize.min, children: [
                       Text(switch (_controller.loadError!) {
+                        GameLoadFailure.resources => context.choose(
+                          'Game files could not be loaded. Check your connection and try again.',
+                          '游戏资源加载失败，请检查网络后重试。',
+                        ),
                         GameLoadFailure.newerSave => context.choose(
                           'This save was created by a newer version. Open it with that version.',
                           '此存档由较新的版本创建。请用对应版本打开。',
@@ -367,7 +426,7 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
     final run = save.campus;
     final playing = _playing && run != null;
     return playing
-        ? CampusRoguelikeDashboard(
+        ? dashboard.CampusRoguelikeDashboard(
               key: ValueKey(run.achievementRunId ?? (save.activeCampusSlot, run.seed)),
               run: run,
               initialTab: _requestedTab,
@@ -441,6 +500,7 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
               child: CampusHome(
                 controller: _controller,
                 onPlay: (_) => _showGame(),
+                onPreparePlay: kIsWeb ? _prefetchPlay : null,
                 onEditProfile: _editActiveProfile,
                 onEditCourses: () => _showGame(
                   tab: CampusTab.courses,

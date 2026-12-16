@@ -24,6 +24,8 @@ import 'campus_sprite_editor_tabs.dart';
 import 'campus_idle_face_picker.dart';
 import 'campus_npc_style.dart';
 import 'campus_portrait.dart';
+import 'campus_portrait_thumbnail.dart'
+    if (dart.library.js_interop) 'campus_portrait_thumbnail_web.dart';
 import 'campus_sprite_hair_picker.dart';
 import 'scene/campus_sprite_palette.dart';
 
@@ -455,10 +457,13 @@ class _CampusStudioLookPickerState extends State<CampusStudioLookPicker> {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(7),
-                  child: CampusPortrait(
-                    size: 72,
-                    appearance: CampusAppearance(portraitLook: look),
-                    frame: look.welcomeSmileFrame,
+                  child: studioThumbnail(
+                    look,
+                    CampusPortrait(
+                      size: 72,
+                      appearance: CampusAppearance(portraitLook: look),
+                      frame: look.welcomeSmileFrame,
+                    ),
                   ),
                 ),
               ),

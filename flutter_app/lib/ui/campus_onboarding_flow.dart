@@ -12,9 +12,10 @@ import '../domain/models/campus_appearance.dart';
 import '../domain/models/campus_relationship.dart';
 import '../domain/models/campus_run.dart';
 import '../domain/models/major_pack.dart';
+import '../platform/web_fonts.dart';
 import 'campus_tree.dart';
 import 'campus_audio.dart';
-import 'campus_orientation_week.dart';
+import 'campus_orientation_week.dart' deferred as orientation;
 import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_character_studio.dart';
@@ -128,6 +129,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   @override
   void initState() {
     super.initState();
+    unawaited(orientation.loadLibrary().catchError((Object _) {}));
     final initial = widget.initialPronouns?.trim() ?? '';
     final lookDefault = _appearance.look.isWoman ? 'she' : 'he';
     if (initial == 'he' || initial == 'she') {
@@ -253,7 +255,21 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
           return;
         }
         setState(() => _showingCharacterGreeting = true);
-        _greetingTimer = Timer(const Duration(milliseconds: 1100), () {
+        _greetingTimer = Timer(const Duration(milliseconds: 1100), () async {
+          if (!mounted) return;
+          try {
+            await Future.wait([orientation.loadLibrary(), ensureGameFonts()]);
+          } catch (_) {
+            if (!mounted) return;
+            setState(() => _showingCharacterGreeting = false);
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(context.choose(
+                'Could not load game files. Please try again.',
+                '游戏资源加载失败，请重试。',
+              )),
+            ));
+            return;
+          }
           if (!mounted) return;
           setState(() {
             _showingCharacterGreeting = false;
@@ -305,7 +321,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
 
   @override
   Widget build(BuildContext context) => _orientationOpen
-      ? CampusOrientationWeek(
+      ? orientation.CampusOrientationWeek(
           appearance: _appearance,
           onBack: () => setState(() {
             _orientationOpen = false;

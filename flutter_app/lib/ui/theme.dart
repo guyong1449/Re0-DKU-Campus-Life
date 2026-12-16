@@ -299,6 +299,7 @@ class CampusChoiceChip extends StatelessWidget {
 // Explicit button styles bypass the Material text theme. Give CanvasKit
 // the bundled CJK family there too, avoiding fallback downloads on each tap.
 const campusFontFallback = kIsWeb ? ['Roboto'] : null;
+const campusTitleFallback = kIsWeb ? ['CampusTitleStart', 'Roboto'] : null;
 
 ButtonStyle campusSegmentedButtonStyle({
   Color accent = seafoam,
@@ -339,6 +340,7 @@ const selectedCourseFill = Color(0xffe3eddf);
 
 const campusHeading = TextStyle(
   fontFamily: 'CampusTitle',
+  fontFamilyFallback: campusTitleFallback,
   fontWeight: FontWeight.w900,
   letterSpacing: 0,
   height: 1.32,

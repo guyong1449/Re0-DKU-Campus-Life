@@ -25,14 +25,9 @@ import 'scene_registry/weekly_class_and_holiday_specs.dart';
 import 'scene_registry/approved_and_core.dart';
 import 'scene_registry/workshop_specs.dart';
 
-/// Each occurrence resolves one visual contract; named events never follow a
-/// narrative sceneSource into a different event's visuals.
-bool campusUsesScientificPosters(String id, String? source) {
-  final authored = (campusSceneRegistry[id] ??
-          campusSceneRegistry[approvedCampusEventsById[id]?.scene])
-      ?.posterStyle;
-  if (authored == CampusPosterStyle.scientific) return true;
-  // Classrooms are the only dynamic route allowed to inherit poster styling.
+/// Named scenes already resolved their own styling in _resolveScene. A
+/// dynamic classroom inherits its venue's posters without loading stories.
+bool _classroomUsesScientificPosters(String id, String? source) {
   return (id.startsWith('classroom:') || id.startsWith('weekly_class:')) &&
       campusSceneRegistry[source]?.posterStyle == CampusPosterStyle.scientific &&
       source != 'conference';
@@ -507,7 +502,7 @@ CampusSceneSpec _resolveScene(
       isSolo: false, ambientLoop: CampusAmbientLoop.working,
       speaker: ('Instructor', '老师'),
       cueMode: CampusSceneCueMode.classroom,
-      posterStyle: campusUsesScientificPosters(id, source)
+      posterStyle: _classroomUsesScientificPosters(id, source)
           ? CampusPosterStyle.scientific
           : CampusPosterStyle.exhibition,
       playback: CampusScenePlayback.pingPong,

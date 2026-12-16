@@ -6,17 +6,18 @@ import 'package:flutter/services.dart';
 import '../domain/engine/game_engine.dart';
 import '../domain/engine/campus_weekly_rewards.dart';
 import '../domain/engine/campus_gameplay_models.dart';
-import '../domain/events/event_registry.dart';
+import '../domain/events/queued_story_rules.dart' deferred as stories;
 import '../domain/models/campus_action_error.dart';
 import '../domain/models/campus_run.dart';
 import '../domain/models/game.dart';
+import '../platform/web_fonts.dart';
 import '../workers/clock_irq_isolate.dart';
 import '../workers/scheduler_isolate.dart';
 import '../workers/save_repository.dart';
 import '../workers/storage_isolate.dart';
 import 'widgets/campus_lounge_catalog.dart';
 
-enum GameLoadFailure { newerSave, unreadableData }
+enum GameLoadFailure { newerSave, unreadableData, resources }
 
 class GameController extends ChangeNotifier {
   GameController({SaveRepository? repository})
@@ -62,16 +63,28 @@ class GameController extends ChangeNotifier {
     loadError = null;
     notifyListeners();
     try {
-      final content = await Future.wait([
-        rootBundle.loadString('assets/curriculum.json'),
-        rootBundle.loadString('assets/events.json'),
-      ]);
-      catalog = GameCatalog(content[0], content[1]);
-      _catalogReady = true;
+      if (!_catalogReady) {
+        try {
+          // A cached failed Future would make every retry fail immediately.
+          final content = await Future.wait([
+            rootBundle.loadString('assets/curriculum.json', cache: !kIsWeb),
+            rootBundle.loadString('assets/events.json', cache: !kIsWeb),
+          ]);
+          catalog = GameCatalog(content[0], content[1]);
+          _catalogReady = true;
+        } catch (_) {
+          loadError = GameLoadFailure.resources;
+          return;
+        }
+      }
       final loaded = await _measureStorage(_repository.load);
       if (_disposed) return;
       final loungeUpdated = _normalizeLoungeSelections(loaded);
-      _scheduleMissingEvents(loaded);
+      if (!await _prepareSave(loaded)) {
+        loadError = GameLoadFailure.resources;
+        return;
+      }
+      if (_disposed) return;
       final previousAchievements = jsonEncode(loaded.campusAchievementState);
       reconcileSavedAchievements(loaded, catalog);
       if (loungeUpdated ||
@@ -121,18 +134,31 @@ class GameController extends ChangeNotifier {
     return true;
   }
 
-  static void _scheduleMissingEvents(GameSave save) {
-    for (final run in {
+  // Wait for dependencies before displaying user-supplied text or mutating
+  // the loaded save. Download failures and invalid saves have different UI.
+  static Future<bool> _prepareSave(GameSave save) async {
+    final runs = {
       ...save.campusSlots.values,
       if (save.campus case final active?) active,
-    }) {
-      if (!run.demo &&
-          run.enrolledCourseIds.isNotEmpty &&
-          run.phase != CampusPhase.finale &&
-          run.roguelikeCounters['campaignComplete'] != 1) {
-        ensureWeeklyExtraEventsScheduled(run);
-      }
+    };
+    final toSchedule = runs.where((run) =>
+        !run.demo &&
+        run.enrolledCourseIds.isNotEmpty &&
+        run.phase != CampusPhase.finale &&
+        run.roguelikeCounters['campaignComplete'] != 1).toList();
+    try {
+      await Future.wait([
+        if (toSchedule.isNotEmpty) stories.loadLibrary(),
+        if (kIsWeb && (runs.isNotEmpty || save.campusSlotNames.isNotEmpty ||
+            save.studentName.isNotEmpty)) ensureGameFonts(),
+      ]);
+    } catch (_) {
+      return false;
     }
+    for (final run in toSchedule) {
+      stories.ensureWeeklyExtraEventsScheduled(run);
+    }
+    return true;
   }
 
   Future<void> _startClock() async {
@@ -197,7 +223,14 @@ class GameController extends ChangeNotifier {
     notifyListeners();
     try {
       _normalizeLoungeSelections(incoming);
-      _scheduleMissingEvents(incoming);
+      if (!await _prepareSave(incoming)) {
+        actionError = (
+          'Could not load game files. Check your connection and try again.',
+          '游戏资源加载失败，请检查网络后重试。',
+        );
+        return false;
+      }
+      if (_disposed) return false;
       reconcileSavedAchievements(incoming, catalog);
       await _measureStorage(() => _repository.save(incoming));
       if (_disposed) return false;

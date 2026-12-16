@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Re:0">
+  <defs>
+    <linearGradient id="violet" x2=".8" y2="1">
+      <stop stop-color="#896ccc"/>
+      <stop offset="1" stop-color="#47347f"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#violet)"/>
+  <g fill="#fffaf2" fill-rule="evenodd">
+    <path d="M6 13h16c10 0 15 4 15 11 0 6-4 10-10 11 6 2 7 8 10 13l4 1v3H30c-4-4-5-14-9-15h-2v11l5 1v3H6v-3l4-1V17l-4-1Zm13 4v16h2c5 0 7-3 7-9 0-5-2-7-7-7Z"/>
+    <path d="M59 42H45c.5 7 6 8 12 3l2 3c-3 4-6 5-11 5-7 0-11-5-11-12 0-8 5-13 12-13 7 0 10 5 10 14Zm-14-4h7c0-4-1-6-3-6-3 0-4 2-4 6Z"/>
+  </g>
+  <ellipse cx="49" cy="16.5" rx="6.3" ry="7.7" fill="none" stroke="#e2d5ff" stroke-width="4.2"/>
+</svg>

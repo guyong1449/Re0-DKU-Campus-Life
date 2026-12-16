@@ -11,7 +11,7 @@ import 'game_controller.dart';
 import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_home_profile.dart';
-import 'widgets/campus_lounge_stage.dart';
+import 'widgets/campus_lounge_stage.dart' deferred as lounge;
 import 'widgets/campus_title_mark.dart';
 import 'widgets/campus_save_slots_card.dart';
 import 'widgets/campus_save_backup_controls.dart';
@@ -26,12 +26,14 @@ class CampusHome extends StatefulWidget {
       {super.key,
       required this.controller,
       required this.onPlay,
+      this.onPreparePlay,
       this.onEditProfile,
       this.onEditCourses,
       this.onToggleLanguage,
       VoidCallback? onSession});
   final GameController controller;
   final ValueChanged<CampusStart?> onPlay;
+  final VoidCallback? onPreparePlay;
   final VoidCallback? onEditProfile;
   final VoidCallback? onEditCourses;
   final VoidCallback? onToggleLanguage;
@@ -200,6 +202,7 @@ class _CampusHomeState extends State<CampusHome> {
   }) async {
     if (!await _showAiNotice()) return;
     if (!context.mounted) return;
+    widget.onPreparePlay?.call();
     await Navigator.of(context).push<void>(MaterialPageRoute(
       builder: (routeContext) => CampusOnboardingFlow(
         initialStudentName: controller.save!.studentName,
@@ -266,6 +269,45 @@ class _CampusHomeState extends State<CampusHome> {
     if (controller.save!.seenAiNotice) return true;
     return controller.dispatch(GameAction.aiNotice);
   }
+
+  // Loading a new game should not require the animated lounge or its studio.
+  late Future<void> _loungeReady = lounge.loadLibrary();
+
+  Widget _loungeSection(CampusRun run, GameSave save) => FutureBuilder<void>(
+        future: _loungeReady,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return OutlinedButton.icon(
+              onPressed: () => setState(() => _loungeReady = lounge.loadLibrary()),
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(context.choose('Reload lounge', '重新加载休息室')),
+            );
+          }
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const LinearProgressIndicator();
+          }
+          return lounge.CampusLoungeCard(
+            run: run,
+            appearance: save.appearance,
+            savedResidentIds: _hasPendingLoungeResidents
+                ? _pendingLoungeResidentIds
+                : save.loungeResidentIds,
+            savedSceneId: _hasPendingLoungeScene
+                ? _pendingLoungeSceneId
+                : save.loungeBackdropId,
+            savedActivityOverride: _hasPendingLoungeActivity
+                ? _pendingLoungeActivityOverride
+                : save.loungeActivityOverride,
+            savedExpressionOverride: _hasPendingLoungeExpression
+                ? _pendingLoungeExpressionOverride
+                : save.loungeExpressionOverride,
+            savedFxOverride: _hasPendingLoungeFx
+                ? _pendingLoungeFxOverride
+                : save.loungeFxOverride,
+            onLoungeChanged: _saveLoungePreferences,
+          );
+        },
+      );
 
   Widget _buildMasthead() {
     const title = CampusTitleMark();
@@ -436,26 +478,7 @@ class _CampusHomeState extends State<CampusHome> {
       ],
       if (run != null) ...[
         const SizedBox(height: 12),
-        CampusLoungeCard(
-          run: run,
-          appearance: save.appearance,
-          savedResidentIds: _hasPendingLoungeResidents
-              ? _pendingLoungeResidentIds
-              : save.loungeResidentIds,
-          savedSceneId: _hasPendingLoungeScene
-              ? _pendingLoungeSceneId
-              : save.loungeBackdropId,
-          savedActivityOverride: _hasPendingLoungeActivity
-              ? _pendingLoungeActivityOverride
-              : save.loungeActivityOverride,
-          savedExpressionOverride: _hasPendingLoungeExpression
-              ? _pendingLoungeExpressionOverride
-              : save.loungeExpressionOverride,
-          savedFxOverride: _hasPendingLoungeFx
-              ? _pendingLoungeFxOverride
-              : save.loungeFxOverride,
-          onLoungeChanged: _saveLoungePreferences,
-        ),
+        _loungeSection(run, save),
       ],
       const SizedBox(height: 12),
       CampusSaveSlotsCard(

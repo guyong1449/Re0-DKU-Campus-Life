@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 const careerReportTitleFamily = 'CampusTitle';
@@ -12,6 +13,7 @@ const careerReportSerifFallback = <String>[
   'Source Han Serif SC',
   'Georgia',
   'serif',
+  if (kIsWeb) 'Roboto',
 ];
 
 const careerReportInk = Color(0xff23332a);

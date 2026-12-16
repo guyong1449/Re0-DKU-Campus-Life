@@ -6,13 +6,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f4ee">
   <meta name="description" content="从零开始的 DKU CS 生活。选课、交朋友、解锁校园故事，体验 7 周快局或 24 周长线模式。">
-  <link rel="preload" href="flutter_bootstrap.js" as="script" fetchpriority="high">
-  <link rel="preload" href="main.dart.js" as="script">
+  <link rel="preload" href="assets/fonts/MaterialIcons-Regular.otf" as="fetch" crossorigin>
   <link rel="preload" href="assets/FontManifest.json" as="fetch" crossorigin>
   <link rel="preload" href="assets/assets/fonts/CampusTitle-Black.otf" as="fetch" crossorigin>
   <link rel="preload" href="assets/assets/curriculum.json" as="fetch" crossorigin>
   <link rel="preload" href="assets/assets/events.json" as="fetch" crossorigin>
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="re-zero.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="re-zero.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="re-zero-touch.png">
   <link rel="stylesheet" href="campus-sides.css">
   <title>Re:DKU · 从零开始的 DKU CS 生活</title>
 </head>
@@ -112,7 +113,7 @@
       loading.remove();
     }, { once:true });
   </script>
-  <script src="flutter_bootstrap.js" async onerror="loadFailed()"></script>
+  <script id="campus-loader">{{flutter_bootstrap_js}}</script>
   <script defer src="campus-sides.js"></script>
 </body>
 </html>

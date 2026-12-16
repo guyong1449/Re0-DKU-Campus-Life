@@ -2,8 +2,7 @@ import '../models/campus_action_error.dart';
 import '../models/campus_appearance.dart';
 import '../models/campus_run.dart';
 import '../models/game.dart';
-import 'campus_engine.dart';
-import 'campus_invariants.dart';
+import 'campus_execution.dart';
 import 'campus_gameplay_models.dart';
 
 enum GameAction {
@@ -23,13 +22,16 @@ class GameEngine {
   GameSave apply(GameSave save, GameAction action,
       [Json args = const {},
       void Function(CampusActionMetrics)? onActionSettled]) {
+    if (action == GameAction.campus) {
+      return applyCampusAction(catalog, nowMs, save, args, onActionSettled);
+    }
+    return applySettings(save, action, args);
+  }
+
+  static GameSave applySettings(GameSave save, GameAction action, Json args) {
     switch (action) {
       case GameAction.campus:
-        final next = CampusEngine(catalog, nowMs)
-            .apply(save, args, onActionSettled: onActionSettled);
-        final run = args['demo'] == true ? next.campusDemo : next.campus;
-        if (run != null) assertCampusRunInvariants(run);
-        return next;
+        throw ArgumentError.value(action, 'action');
       case GameAction.aiNotice:
         save.seenAiNotice = true;
       case GameAction.studentName:
