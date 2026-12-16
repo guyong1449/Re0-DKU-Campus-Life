@@ -107,7 +107,7 @@ class CampusBalanceConfig {
   static const int canteenMealPrice = 15;
   static const int friendsMealPrice = 25;
   static const int mealRecoveryEnergy = 10;
-  static const int mealRecoveryHintThreshold = 45;
+  static const int mealRecoveryHintThreshold = 25;
   static const int lowEnergyWarningThreshold =
       CampusSparkAndTaskBalance.lowEnergyAdrenalineThreshold;
   static const int weeklyRecoveryMeals = 2;
@@ -240,7 +240,6 @@ class CampusTraitConfig {
   const CampusTraitConfig({
     required this.id,
     required this.nameEn,
-    required this.nameZh,
     required this.initialAcademic,
     required this.initialTech,
     required this.initialSocial,
@@ -258,7 +257,6 @@ class CampusTraitConfig {
 
   final String id;
   final String nameEn;
-  final String nameZh;
   final int initialAcademic;
   final int initialEnergy;
   final int initialTech;
@@ -351,7 +349,6 @@ const campusTraitConfigs = <String, CampusTraitConfig>{
   'perfect_gpa': CampusTraitConfig(
     id: 'perfect_gpa',
     nameEn: 'GPA Focused',
-    nameZh: '满绩梦',
     initialAcademic: 70,
     initialTech: 20,
     initialSocial: 30,
@@ -361,7 +358,6 @@ const campusTraitConfigs = <String, CampusTraitConfig>{
   'tech_lover': CampusTraitConfig(
     id: 'tech_lover',
     nameEn: 'Tech Enthusiast',
-    nameZh: '技术党',
     initialAcademic: 60,
     initialTech: 30,
     initialSocial: 30,
@@ -371,7 +367,6 @@ const campusTraitConfigs = <String, CampusTraitConfig>{
   'have_fun': CampusTraitConfig(
     id: 'have_fun',
     nameEn: 'Enjoy Campus Life',
-    nameZh: '耍起耍起',
     initialAcademic: 55,
     initialEnergy: CampusBalanceConfig.defaultStartingEnergy + 8,
     initialTech: 20,
@@ -383,7 +378,6 @@ const campusTraitConfigs = <String, CampusTraitConfig>{
   'popular_maybe': CampusTraitConfig(
     id: 'popular_maybe',
     nameEn: 'People Person',
-    nameZh: '好像很受欢迎？',
     initialAcademic: 60,
     initialTech: 20,
     initialSocial: 40,
@@ -395,12 +389,23 @@ const campusTraitConfigs = <String, CampusTraitConfig>{
 const campusDefaultTraitConfig = CampusTraitConfig(
   id: 'default',
   nameEn: 'Balanced',
-  nameZh: '均衡',
   initialAcademic: 60,
   initialTech: 20,
   initialSocial: 30,
   initialMoney: CampusBalanceConfig.defaultStartingMoney,
 );
+
+/// Legacy goal IDs and current trait IDs share the same route labels.
+CampusTraitConfig? campusRouteTrait(String goal, String traitId) =>
+    switch (goal) {
+      'gpa' => campusTraitConfigs['perfect_gpa'],
+      'research' => campusTraitConfigs['tech_lover'],
+      'life' => campusTraitConfigs['have_fun'],
+      'romance' => null,
+      _ => traitId == campusDefaultTraitConfig.id
+          ? campusDefaultTraitConfig
+          : campusTraitConfigs[traitId],
+    };
 
 CampusTraitConfig campusTraitConfigFor(String traitId) {
   if (traitId == campusDefaultTraitConfig.id) return campusDefaultTraitConfig;

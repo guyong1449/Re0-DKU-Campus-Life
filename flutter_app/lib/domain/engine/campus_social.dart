@@ -65,6 +65,7 @@ String? campusNetworkContactForAction(CampusRun run, String actionId,
 String? campusRelationshipContactId(CampusRun run, String? id) {
   if (id == null || isCampusSceneOnlyActorKey(id)) return null;
   if (id == 'crush') return run.activeCrushId;
+  if (id.startsWith('professor:')) return CampusRun.canonicalContactId(id);
   if (id.startsWith('peer:')) {
     final peer = id.substring(5);
     if (campusPeers.containsKey(peer)) return peer;

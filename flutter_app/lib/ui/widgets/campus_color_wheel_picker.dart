@@ -113,6 +113,14 @@ const campusSpriteClothesOptions = <(String, String, String)>[
   ('hoodieDress', 'Hoodie Dress', '卫衣裙'),
   ('sailor', 'Sailor', '学院水手领'),
   ('scarf', 'Scarf Knit', '围巾毛衣'),
+  ('rugby', 'Rugby', '条纹球衫'),
+  ('varsity', 'Varsity', '棒球夹克'),
+  ('track', 'Track', '运动外套'),
+  ('argyle', 'Argyle', '菱格背心'),
+  ('overalls', 'Overalls', '背带裤'),
+  ('daisyDress', 'Daisy', '雏菊裙'),
+  ('trench', 'Trench', '双排风衣'),
+  ('labCoat', 'Lab coat', '实验服'),
 ];
 
 const campusSpriteBagOptions = <(String, String, String)>[

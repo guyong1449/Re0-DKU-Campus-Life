@@ -101,14 +101,21 @@ class CampusDashboardScenePresentation {
     if (spec.visualContactId case final id?) {
       return campusContactById(activeRun, id, fallbackName: spec.speaker);
     }
+    // An invited Q&A uses the selected professor. The standalone lecture
+    // retains its authored host.
+    if (scene.sceneId == 'acad:guestLecture' &&
+        active.targetContactId == scene.contactId &&
+        active.targetContactId?.startsWith('professor:') == true) {
+      return campusTrackedTargetContact(activeRun, active.targetContactId);
+    }
     final cast = campusEventRegistry.byId[scene.sceneId]?.cast;
     if (cast != null) {
       return campusResolveStoryCast(activeRun, scene, cast,
           isSolo: spec.isSolo);
     }
-    final instructor = active.weeklyClass?.professor ??
-        (course == null ? null : activeRun.instructor(course));
-    if (instructor != null) {
+    final courseId = active.weeklyClass?.courseId ?? course;
+    if (courseId != null) {
+      final instructor = activeRun.instructor(courseId);
       return campusContactById(activeRun, 'professor:${instructor.$2}',
           fallbackName: instructor);
     }

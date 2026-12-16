@@ -21,197 +21,12 @@ List<String> _courseMapIds(String majorId) {
   }.toList();
 }
 
-Future<({bool clear, String? name, CampusCustomPortrait? pack})?>
-    showCampusCourseInstructorPicker(
+Future<CampusFacultyChoice?> showCampusCourseInstructorPicker(
   BuildContext context, {
   required CampusRun run,
   required String courseId,
-}) async {
-  final library = await CampusCustomPortraitService.loadPortraitLibrary();
-  if (!context.mounted) return null;
-  final packItems = [
-    for (final item in library)
-      if (item.isValid && (item.label?.trim().isNotEmpty ?? false)) item,
-  ];
-  final known = run.knownProfessors();
-  final builtInNames = <String>[
-    for (final sur in CampusFacultyRoster.chineseSurnames)
-      for (final giv in CampusFacultyRoster.chineseGivenNames)
-        CampusFacultyRoster.bilingualName('$sur$giv').$1,
-    for (final giv in CampusFacultyRoster.internationalGivenGender.keys)
-      for (final sur in CampusFacultyRoster.internationalSurnames)
-        '$giv $sur',
-  ];
-  var query = '';
-  return showDialog<({bool clear, String? name, CampusCustomPortrait? pack})>(
-    context: context,
-    builder: (dialogContext) => StatefulBuilder(
-      builder: (dialogContext, setDialogState) {
-        final q = query.trim().toLowerCase();
-        final filteredKnown = [
-          for (final entry in known.entries)
-            if (q.isEmpty ||
-                entry.key.toLowerCase().contains(q) ||
-                run
-                    .professorDisplayName('professor:${entry.key}')
-                    .$1
-                    .toLowerCase()
-                    .contains(q))
-              entry.key,
-        ];
-        final filteredPack = [
-          for (final item in packItems)
-            if (q.isEmpty ||
-                (item.label ?? '').toLowerCase().contains(q) ||
-                (item.packName ?? '').toLowerCase().contains(q))
-              item,
-        ];
-        final filteredBuiltIn = [
-          for (final name in builtInNames)
-            if (q.isEmpty || name.toLowerCase().contains(q)) name,
-        ].take(40).toList(growable: false);
-        return AlertDialog(
-          title: Text(
-            context.choose(
-              'Assign Instructor · ${courseCode(courseId)}',
-              '指定授课教授 · ${courseCode(courseId)}',
-            ),
-          ),
-          content: SizedBox(
-            width: 360,
-            height: 380,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  key: const ValueKey('course-prof-search'),
-                  onChanged: (v) => setDialogState(() => query = v),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                    hintText: packItems.isEmpty
-                        ? context.choose('Search faculty', '搜索教授')
-                        : context.choose(
-                            'Search faculty or portrait pack...',
-                            '搜索内置教授或角色包教授...',
-                          ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: ListView(
-                    children: [
-                      ListTile(
-                        key: const ValueKey('course-prof-default'),
-                        dense: true,
-                        leading: const Icon(Icons.shuffle_rounded, size: 18),
-                        title: Text(
-                          context.choose('Default (Random)', '恢复默认随机分配'),
-                        ),
-                        onTap: () => Navigator.of(dialogContext).pop(
-                          (clear: true, name: null, pack: null),
-                        ),
-                      ),
-                      if (filteredPack.isNotEmpty) ...[
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                          child: Text(
-                            context.choose(
-                              'Portrait Library (.campuspack)',
-                              '已导入角色包教授',
-                            ),
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: softInk,
-                            ),
-                          ),
-                        ),
-                        for (final item in filteredPack)
-                          ListTile(
-                            dense: true,
-                            leading: const Icon(Icons.badge_outlined, size: 18),
-                            title: Text(
-                              preferredProfessorPackName(item.label) ??
-                                  item.label!.trim(),
-                            ),
-                            subtitle: (item.packName ?? '').isEmpty
-                                ? null
-                                : Text(
-                                    item.packName!,
-                                    style: const TextStyle(fontSize: 11),
-                                  ),
-                            onTap: () => Navigator.of(dialogContext).pop((
-                              clear: false,
-                              name: preferredProfessorPackName(item.label) ??
-                                  item.label!.trim(),
-                              pack: item,
-                            )),
-                          ),
-                      ],
-                      if (filteredKnown.isNotEmpty) ...[
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                          child: Text(
-                            context.choose('Current Run Faculty', '当前存档教授'),
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: softInk,
-                            ),
-                          ),
-                        ),
-                        for (final key in filteredKnown)
-                          ListTile(
-                            dense: true,
-                            leading: const Icon(Icons.school_outlined, size: 18),
-                            title: Text(
-                              run.professorDisplayName('professor:$key').$1,
-                            ),
-                            onTap: () => Navigator.of(dialogContext).pop(
-                              (clear: false, name: key, pack: null),
-                            ),
-                          ),
-                      ],
-                      if (filteredBuiltIn.isNotEmpty) ...[
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                          child: Text(
-                            context.choose('Built-in Faculty', '游戏内置教授'),
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: softInk,
-                            ),
-                          ),
-                        ),
-                        for (final name in filteredBuiltIn)
-                          ListTile(
-                            dense: true,
-                            leading: const Icon(Icons.person_outline_rounded, size: 18),
-                            title: Text(name),
-                            onTap: () => Navigator.of(dialogContext).pop(
-                              (clear: false, name: name, pack: null),
-                            ),
-                          ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(context.choose('Cancel', '取消')),
-            ),
-          ],
-        );
-      },
-    ),
-  );
-}
+}) =>
+    showCampusFacultyPicker(context, run: run, course: courseCode(courseId));
 
 class CampusCourseSelectionPanel extends StatefulWidget {
   const CampusCourseSelectionPanel({
@@ -667,9 +482,8 @@ class _CampusCourseSelectionPanelState
                   instructorLabelForCourse: (id) {
                     final key = widget.run.assignedFacultyKey(id);
                     if (key == null) return null;
-                    return widget.run
-                        .professorDisplayName('professor:$key')
-                        .$1;
+                    final name = widget.run.professorDisplayName('professor:$key');
+                    return context.choose(name.$1, name.$2);
                   },
                   onAssignInstructor: widget.onAssignInstructor != null && _editable
                       ? _pickCourseInstructor

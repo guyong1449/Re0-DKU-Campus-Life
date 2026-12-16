@@ -112,23 +112,10 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
   Widget build(BuildContext context) {
     final bonds =
         CampusBond.values.where((b) => b != CampusBond.mentor && _met(b));
-    final professors = <RelationshipCopy, String?>{};
-    final courseIds = {
-      if (run.hasResearchMentor && run.mentorCourse != null) run.mentorCourse!,
-      ...run.enrolledCourseIds,
-      ...run.completedCourseIds,
-      ...run.courses,
-      ...run.transcript.keys
+    final professors = <RelationshipCopy, String?>{
+      for (final prof in run.metProfessors().values)
+        prof.name: prof.courses.firstOrNull,
     };
-    for (final course in courseIds) {
-      professors[run.instructor(course)] = course;
-    }
-    if (run.hasResearchMentor && run.mentorCourse == null) {
-      professors[run.contact(CampusBond.mentor)] = null;
-    }
-    for (final entry in run.knownProfessors().entries) {
-      professors.putIfAbsent(entry.value.name, () => entry.value.courses.firstOrNull);
-    }
     final faculty = _faculty ??
         (professors.isNotEmpty && bonds.isEmpty && run.studentHistory.isEmpty);
     final meetings = campusSharedEpisodes(run, CampusBond.mentor).toList();

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_achievement_engine.dart';
-import '../domain/engine/campus_balance_config.dart' show campusTraitConfigs;
+import '../domain/engine/campus_balance_config.dart' show campusRouteTrait;
 import '../domain/engine/campus_weekly_rewards.dart';
 import '../domain/models/campus_appearance.dart';
 import '../domain/models/campus_run.dart';
@@ -283,21 +283,7 @@ class CampusDashboardTabs {
     return 'S${run.sessionIndex} · Week ${run.totalWeekPlayed}/${run.campaignWeeks}';
   }
 
-  String routeLabel() {
-    final route = switch (run.goal) {
-      'gpa' => 'perfect_gpa',
-      'research' => 'tech_lover',
-      'romance' => 'romance',
-      'life' => 'have_fun',
-      _ => run.traitId,
-    };
-    final trait = campusTraitConfigs[route];
-    if (trait != null) {
-      return context.choose(trait.nameEn, trait.nameZh);
-    }
-    return switch (route) {
-      'romance' => context.choose('Romance', '恋爱线'),
-      _ => context.choose('Open exploration', '自由探索'),
-    };
-  }
+  String routeLabel() =>
+      campusRouteTrait(run.goal, run.traitId)?.nameEn ??
+      (run.goal == 'romance' ? 'Romance' : 'Open exploration');
 }

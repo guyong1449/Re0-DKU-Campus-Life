@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/campus_balance_config.dart' show campusRouteTrait;
 import '../../domain/engine/campus_requirements.dart';
 import '../../domain/engine/major_catalog.dart';
 import '../../domain/models/campus_appearance.dart';
@@ -39,6 +40,7 @@ class CampusHomeProfile extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = run;
     final inGame = activityRoute != null;
+    final route = campusRouteTrait(state.goal, state.traitId);
     final chineseLabels = context.isChinese;
     final session = state.sessionIndex;
     final year = state.campusActivityYear;
@@ -148,10 +150,36 @@ class CampusHomeProfile extends StatelessWidget {
                                 fontWeight: FontWeight.w800, height: 1.25),
                           ),
                           const SizedBox(height: 4),
-                          Text(activityRoute!,
-                            key: const ValueKey('campus-status-route'),
-                            style: const TextStyle(
-                                color: softInk, fontSize: 11.5),
+                          InkWell(
+                            onTap: route == null
+                                ? null
+                                : () => showDialog<void>(
+                                      context: context,
+                                      builder: (dialog) => AlertDialog(
+                                        title: Text(route.nameEn, style: campusHeading),
+                                        content: Text(context.choose(
+                                            route.effectSummaryEn, route.effectSummaryZh)),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(dialog),
+                                            child: Text(context.choose('Close', '关闭')),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Text(activityRoute!,
+                                key: const ValueKey('campus-status-route'),
+                                style: TextStyle(
+                                  color: route == null ? softInk : seafoam,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12,
+                                  decoration: route == null ? null : TextDecoration.underline,
+                                  decorationColor: seafoam,
+                                ),
+                              ),
+                            ),
                           ),
                         ] else ...[
                           Text(

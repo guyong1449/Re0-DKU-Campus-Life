@@ -520,10 +520,7 @@ class CampusDashboardActionsTab {
               catalog: _catalog,
               name: run.studentName,
               appearance: _appearance,
-              activityRoute: context.choose(
-                'Route · ${_routeLabel()}',
-                '路线 · ${_routeLabel()}',
-              ),
+              activityRoute: 'Route · ${_routeLabel()}',
               onEdit: _busy ? null : _editProfile,
               onEditCourses: _busy || !run.canEditCurrentCourses
                   ? null

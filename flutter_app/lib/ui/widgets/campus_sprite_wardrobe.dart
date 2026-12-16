@@ -56,17 +56,37 @@ enum _SpriteClothes {
   yukata,
   standCollar,
   tailoredSuit,
+  rugby.patterned(),
+  varsity.patterned(),
+  track.patterned(),
+  argyle.patterned(),
+  overalls.patterned(),
+  daisyDress.patterned(),
+  trench.patterned(),
+  labCoat.patterned();
+
+  const _SpriteClothes() : patterned = false;
+  const _SpriteClothes.patterned() : patterned = true;
+  final bool patterned;
 }
 
 enum _SpriteBag { none, backpack, sling, tote, satchel, drawstring }
 
 extension _SpriteLowerWear on _SpriteClothes {
   (Color legs, Color shoes) get lowerWear => switch (this) {
+        _SpriteClothes.rugby || _SpriteClothes.varsity || _SpriteClothes.track => (
+            const Color(0xff37455e),
+            const Color(0xffefeee8)
+          ),
+        _SpriteClothes.overalls => (
+            const Color(0xff475b7a),
+            const Color(0xffb6784e)
+          ),
         _SpriteClothes.casualShirt => (
             const Color(0xff475165),
             const Color(0xff4b505c)
           ),
-        _SpriteClothes.dress => (
+        _SpriteClothes.dress || _SpriteClothes.daisyDress => (
             const Color(0xffbbb2be),
             const Color(0xff806e81)
           ),
@@ -78,7 +98,7 @@ extension _SpriteLowerWear on _SpriteClothes {
             const Color(0xff484150),
             const Color(0xffded5d8)
           ),
-        _SpriteClothes.parka => (
+        _SpriteClothes.parka || _SpriteClothes.trench => (
             const Color(0xff5b564d),
             const Color(0xff4b524d)
           ),
@@ -86,7 +106,7 @@ extension _SpriteLowerWear on _SpriteClothes {
             const Color(0xff68595d),
             const Color(0xff64606d)
           ),
-        _SpriteClothes.knit => (
+        _SpriteClothes.knit || _SpriteClothes.argyle => (
             const Color(0xff565372),
             const Color(0xff785c50)
           ),
@@ -110,7 +130,7 @@ extension _SpriteLowerWear on _SpriteClothes {
             const Color(0xff907b8c),
             const Color(0xffdfbbc6)
           ),
-        _SpriteClothes.loopTie => (
+        _SpriteClothes.loopTie || _SpriteClothes.labCoat => (
             const Color(0xff475165),
             const Color(0xff535f73)
           ),
@@ -654,7 +674,11 @@ extension _SpriteWardrobeArt on _CampusBrushes {
         .withSaturation(tone.saturation * .72)
         .withLightness(tone.lightness - math.min(.13, tone.lightness * .30))
         .toColor();
-    final hem = shape == _SpriteClothes.dress ? -8.0 : -9.3;
+    final hem = switch (shape) {
+      _SpriteClothes.dress || _SpriteClothes.daisyDress => -8.0,
+      _SpriteClothes.labCoat || _SpriteClothes.trench => -7.5,
+      _ => -9.3,
+    };
     final body = Path()
       ..moveTo(-5.2, -24)
       ..lineTo(5.2, -24)
@@ -680,7 +704,12 @@ extension _SpriteWardrobeArt on _CampusBrushes {
             ..close(),
           Color.lerp(shirt, edge, .62)!);
     }
-    if (fineStripes) {
+    if (shape.patterned) {
+      c.save();
+      c.clipPath(body);
+      _drawCampusOutfit(c, shape, shirt, accent, edge, hem);
+      c.restore();
+    } else if (fineStripes) {
       c.save();
       c.clipPath(body);
       final stripe = Color.lerp(shirt, cream, .44)!;
@@ -690,6 +719,7 @@ extension _SpriteWardrobeArt on _CampusBrushes {
       c.restore();
     }
     outline(c, body, edge, casual ? 1.05 : 1.25);
+    if (shape.patterned) return;
     switch (shape) {
       case _SpriteClothes.casualShirt:
         final trim = Color.lerp(edge, accent, .52)!;
@@ -820,6 +850,121 @@ extension _SpriteWardrobeArt on _CampusBrushes {
           line(c, -4, -12, -4.5, -9, accent, .78);
           line(c, 3.2, -12, 3.5, -9, accent, .78);
         }
+      default:
+        throw StateError('Missing outfit: $shape');
+    }
+  }
+
+  void _drawCampusOutfit(Canvas c, _SpriteClothes shape, Color shirt,
+      Color accent, Color edge, double hem) {
+    const ivory = Color(0xfffff4dd);
+    const navy = Color(0xff253651);
+    const brass = Color(0xffefb95f);
+    final contrast = HSLColor.fromColor(shirt).lightness > .63 ? navy : ivory;
+    final trim = Color.lerp(accent, contrast, .40)!;
+    switch (shape) {
+      case _SpriteClothes.rugby:
+        for (final y in [-18.2, -12.9]) {
+          line(c, -11, y, 10, y, trim, 2.8);
+          line(c, -11, y + 1.4, 10, y + 1.4, contrast, .55);
+        }
+        for (final side in [-1.0, 1.0]) {
+          fill(c, Path()
+            ..moveTo(0, -22.4)
+            ..lineTo(side * 5, -24)
+            ..lineTo(side * 3.8, -19.1)
+            ..close(), ivory);
+        }
+        dot(c, 0, -20.3, .55, navy);
+      case _SpriteClothes.varsity:
+        line(c, 0, -23, 0, hem, trim, 1.2);
+        for (final y in [-20.0, -16.6, -13.2]) {
+          dot(c, 0, y, .65, brass);
+        }
+        for (final side in [-1.0, 1.0]) {
+          line(c, side * 6, -23, side * 9, -15, trim, 3.5);
+          line(c, side * 6.2, -14.5, side * 3.6, -12.8, contrast, .9);
+        }
+        line(c, -11, -11, 10, -11, trim, 2.3);
+        line(c, -11, -11, 10, -11, shirt, .7);
+        // A stitched D patch stays legible at thumbnail size.
+        final patch = Path()
+          ..moveTo(2.5, -20)
+          ..lineTo(2.5, -16)
+          ..cubicTo(7, -16, 7, -20, 2.5, -20);
+        outline(c, patch, edge, 1.9);
+        outline(c, patch, contrast, 1.1);
+      case _SpriteClothes.track:
+        for (final side in [-1.0, 1.0]) {
+          line(c, side * 9, -21, 0, -15.5, trim, 3);
+          line(c, side * 9, -17.8, 0, -12.3, contrast, .85);
+        }
+        line(c, 0, -24, 0, hem, edge, 1.8);
+        line(c, 0, -24, 0, hem, contrast, .6);
+        box(c, -.8, -21.5, 1.6, 2.8, .5, accent);
+      case _SpriteClothes.argyle:
+        for (final x in [-6.0, 0.0, 6.0]) {
+          fill(c, Path()
+            ..moveTo(x, -19)
+            ..lineTo(x + 3, -15.4)
+            ..lineTo(x, -11.8)
+            ..lineTo(x - 3, -15.4)
+            ..close(), x == 0 ? trim : Color.lerp(shirt, contrast, .32)!);
+          line(c, x - 3, -19, x + 3, -11.8, contrast, .48);
+          line(c, x + 3, -19, x - 3, -11.8, contrast, .48);
+        }
+        line(c, -5, -24, 0, -19.8, trim, 1.6);
+        line(c, 5, -24, 0, -19.8, trim, 1.6);
+        line(c, -11, -10.9, 10, -10.9, trim, 1.1);
+      case _SpriteClothes.overalls:
+        for (final x in [-4.0, 4.0]) {
+          line(c, x, -24, x, -17, trim, 2.2);
+          dot(c, x, -18.5, 1.1, brass);
+        }
+        box(c, -5.7, -18, 11.4, 10, 1.3, trim);
+        line(c, -10, -11, 10, -11, trim, 3.8);
+        outline(c, Path()
+          ..moveTo(-2.8, -16)
+          ..lineTo(2.8, -16)
+          ..lineTo(2.8, -13)
+          ..lineTo(0, -12)
+          ..lineTo(-2.8, -13)
+          ..close(), shirt, .75);
+      case _SpriteClothes.daisyDress:
+        line(c, -9, -18, 9, -18, trim, 2.2);
+        for (final (x, y) in [(-5.6, -12.3), (0.0, -14.3), (5.3, -11.8)]) {
+          for (final (dx, dy) in const [(1.3, 0.0), (-1.3, 0.0), (0.0, 1.3), (0.0, -1.3)]) {
+            dot(c, x + dx, y + dy, 1, contrast);
+          }
+          dot(c, x, y, .9, brass);
+        }
+      case _SpriteClothes.trench:
+        for (final side in [-1.0, 1.0]) {
+          line(c, side * 6, -23, 0, -18.5, trim, 2.6);
+          for (final y in [-17.5, -14.8, -9.8]) {
+            dot(c, side * 2.6, y, .85, contrast);
+          }
+        }
+        line(c, -11, -12.3, 10, -12.3, trim, 2);
+        box(c, -2, -13.7, 4, 2.8, .45, brass);
+        box(c, -1.2, -13, 2.4, 1.4, .2, edge);
+      case _SpriteClothes.labCoat:
+        fill(c, Path()
+          ..moveTo(-4, -24)
+          ..lineTo(4, -24)
+          ..lineTo(1.3, hem)
+          ..lineTo(-1.3, hem)
+          ..close(), accent);
+        for (final side in [-1.0, 1.0]) {
+          line(c, side * 5, -23, side * 2, -16, trim, 1.5);
+          box(c, side * 5.3 - 2, -12.7, 4, 3.2, .5, edge);
+        }
+        line(c, 4.5, -19.5, 4.5, -16, navy, .95);
+        line(c, 6, -19, 6, -16, const Color(0xffbc514a), .95);
+        box(c, 3.2, -17.5, 4, 2.9, .4, trim);
+        line(c, 4, -16.5, 6.4, -16.5, shirt, .6);
+      default:
+        throw StateError('Missing pattern: $shape');
     }
   }
 }

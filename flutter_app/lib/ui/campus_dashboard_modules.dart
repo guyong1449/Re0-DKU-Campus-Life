@@ -70,6 +70,7 @@ final class CampusDashboardModules {
     required VoidCallback startCourseEditor,
     required int Function(String, String?) mealPrice,
     required ValueGetter<int> mealRecoveryPreview,
+    required this.dismissLowEnergyHint,
     VoidCallback? onDismissSparkIntro,
   })  : _context = context,
         _sceneSession = sceneSession,
@@ -107,6 +108,7 @@ final class CampusDashboardModules {
         _mealRecoveryPreview = mealRecoveryPreview,
         _onDismissSparkIntro = onDismissSparkIntro;
 
+  final VoidCallback dismissLowEnergyHint;
   final BuildContext _context;
   final CampusDashboardSceneSession _sceneSession;
   final CampusDashboardChromeSession _chromeSession;
@@ -244,6 +246,7 @@ final class CampusDashboardModules {
     areaHasUsefulBackpackItem: backpack.areaHasUsefulBackpackItem,
     campusPeopleInvitePanel: _people.campusPeopleInvitePanel,
     context: _context,
+    dismissLowEnergyHint: dismissLowEnergyHint,
     recoveryPanel: recovery.recoveryPanel,
     run: _readRun,
     selectActivityArea: _selectActivityArea,
@@ -292,6 +295,7 @@ final class CampusDashboardModules {
   );
 
   late final CampusDashboardNotices notices = CampusDashboardNotices(
+    dismissLowEnergyHint: dismissLowEnergyHint,
     actionSlot: () => _readRun().counters.actionSlot,
     activeCampusSlot: _readActiveCampusSlot,
     busy: _readBusy,
@@ -388,7 +392,4 @@ final class CampusDashboardModules {
     shopAction: _shopActions.shopAction,
   );
 
-  void dispose() {
-    _areas.dispose();
-  }
 }

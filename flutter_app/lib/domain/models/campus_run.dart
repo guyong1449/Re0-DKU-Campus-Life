@@ -11,6 +11,7 @@ import 'campus_action_error.dart';
 import '../engine/campus_task_board.dart' show campusTaskTemplates;
 import 'campus_actor_profile.dart';
 import 'campus_appearance.dart';
+import 'campus_faculty_directory.dart';
 import 'campus_person.dart';
 import 'campus_relationship.dart';
 import 'campus_career.dart';
@@ -387,7 +388,8 @@ class CampusRun {
     final trimmed = id.trim();
     if (trimmed.isEmpty) return '';
     if (trimmed.startsWith('professor:')) {
-      return 'professor:${trimmed.substring(10).trim()}';
+      final key = trimmed.substring(10).trim();
+      return 'professor:${CampusFacultyDirectory.find(key)?.nameZh ?? key}';
     }
     if (trimmed.startsWith('contact-')) {
       return canonicalContactId(trimmed.substring(8));
@@ -470,11 +472,32 @@ class CampusRun {
 
   CampusContactSpriteOverride? customSpriteFor(String id) {
     final canonical = canonicalContactId(id);
-    return contactSprites[canonical] ??
+    final manual = contactSprites[canonical] ??
         contactSprites[id] ??
         (canonical == CampusClassmateRoster.primaryCrushSlot
             ? contactSprites['crush']
             : null);
+    if (!canonical.startsWith('professor:')) return manual;
+    final base = CampusFacultyDirectory.find(canonical)?.sprite;
+    if (base == null) return manual;
+    if (manual == null) return base;
+    return base.copyWith(
+      hairStyle: manual.hairStyle,
+      hairColorHex: manual.hairColorHex,
+      clothes: manual.clothes,
+      outfitIndex: manual.outfitIndex,
+      bag: manual.bag,
+      glasses: manual.glasses,
+      glassesShape: manual.glassesShape,
+      facialHair: manual.facialHair,
+      skinColorHex: manual.skinColorHex,
+      shirtColorHex: manual.shirtColorHex,
+      collarColorHex: manual.collarColorHex,
+      irisColorHex: manual.irisColorHex,
+      bagColorHex: manual.bagColorHex,
+      clearCustomShirt: manual.outfitIndex != null &&
+          manual.shirtColorHex == null && manual.collarColorHex == null,
+    );
   }
 
   CampusCustomPortrait? customPortraitFor(String id) {
@@ -502,13 +525,23 @@ class CampusRun {
         customPortraitFor(canonical) != null;
   }
 
-  /// Single source of truth for all professors the player has met across terms.
-  Map<String, ({RelationshipCopy name, Set<String> courses})>
-      knownProfessors() {
+  /// Includes legacy course and customization candidates used by gameplay.
+  Map<String, ({RelationshipCopy name, Set<String> courses})> knownProfessors() =>
+      _professors(metOnly: false);
+
+  /// The people page requires attendance, an interaction or a mentorship.
+  Map<String, ({RelationshipCopy name, Set<String> courses})> metProfessors() =>
+      _professors(metOnly: true);
+
+  Map<String, ({RelationshipCopy name, Set<String> courses})> _professors({
+    required bool metOnly,
+  }) {
     final result = <String, ({RelationshipCopy name, Set<String> courses})>{};
 
     void addProfessor(String key, RelationshipCopy name, [String? course]) {
-      final trimmedKey = key.trim();
+      final faculty = CampusFacultyDirectory.find(key);
+      final trimmedKey = faculty?.nameZh ?? key.trim();
+      if (faculty != null) name = (faculty.nameEn, faculty.nameZh);
       if (trimmedKey.isEmpty ||
           isCampusSceneOnlyActorKey('professor:$trimmedKey')) {
         return;
@@ -522,14 +555,24 @@ class CampusRun {
       }
     }
 
-    for (final course in {
-      ...enrolledCourseIds,
-      ...completedCourseIds,
-      ...courses,
-      ...transcript.keys,
-    }) {
-      final name = instructor(course);
-      addProfessor(name.$2, name, course);
+    if (!metOnly) {
+      for (final course in {
+        ...enrolledCourseIds,
+        ...completedCourseIds,
+        ...courses,
+        ...transcript.keys,
+      }) {
+        final name = instructor(course);
+        if (CampusFacultyDirectory.find(name.$2) != null) continue;
+        addProfessor(name.$2, name, course);
+      }
+    }
+    for (final entry in _attendedFacultyCourses.entries) {
+      if (!metOnly && CampusFacultyDirectory.find(entry.key) == null) continue;
+      final name = CampusFacultyRoster.bilingualName(entry.key);
+      for (final course in entry.value) {
+        addProfessor(name.$2, name, course);
+      }
     }
     for (final entry in studentHistory.entries) {
       if (!entry.key.startsWith('professor:') || entry.value.isEmpty) continue;
@@ -557,6 +600,7 @@ class CampusRun {
       final name = CampusFacultyRoster.bilingualName(profKey);
       addProfessor(name.$2, name);
     }
+    if (metOnly) return result;
     for (final id in {
       ...contactNames.keys,
       ...contactRoles.keys,
@@ -567,6 +611,7 @@ class CampusRun {
     }) {
       if (!id.startsWith('professor:')) continue;
       final profKey = id.substring('professor:'.length).trim();
+      if (CampusFacultyDirectory.find(profKey) != null) continue;
       if (profKey.isEmpty) continue;
       final name = CampusFacultyRoster.bilingualName(profKey);
       addProfessor(name.$2, name);
@@ -575,7 +620,8 @@ class CampusRun {
   }
 
   String _normalizeProfessorKey(String profKey) =>
-      profKey.startsWith('professor:') ? profKey.substring(10) : profKey;
+      CampusFacultyDirectory.find(profKey)?.nameZh ??
+      (profKey.startsWith('professor:') ? profKey.substring(10) : profKey);
 
   /// Single source of truth for whether the player has started research.
   bool get hasStartedResearch =>
@@ -688,12 +734,13 @@ class CampusRun {
     final key = _normalizeProfessorKey(contactId);
     final raw = knownProfessors()[key]?.name ??
         CampusFacultyRoster.bilingualName(key);
-    return contactDisplayName('professor:$key', (raw.$1, raw.$1));
+    return contactDisplayName('professor:$key',
+        CampusFacultyDirectory.find(key) == null ? (raw.$1, raw.$1) : raw);
   }
 
   /// Single source of truth for whether the player has already met a professor.
   bool hasMetProfessor(String profKey) =>
-      knownProfessors().containsKey(
+      metProfessors().containsKey(
         _normalizeProfessorKey(profKey),
       );
 
@@ -799,6 +846,13 @@ class CampusRun {
   final Map<String, RelationshipCopy> professorEncounters = {};
 
   final Map<String, String> _facultyNames = {};
+  final Map<String, Set<String>> _attendedFacultyCourses = {};
+
+  void recordClassAttendance(String course) {
+    final key = instructor(course).$2;
+    _attendedFacultyCourses.putIfAbsent(key, () => <String>{}).add(course);
+  }
+
   // Insertion order is preserved in the saved faculty roster.
   int facultyAppearanceSlot(String name) {
     final values = _facultyNames.values.toList();

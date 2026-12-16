@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:io' as io show Process;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -7,8 +7,11 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../platform/browser_files.dart';
+import '../../platform/portrait_io.dart';
 import '../models/campus_actor_profile.dart';
 import '../models/campus_appearance.dart';
+import 'campus_photo_outfit.dart';
 import 'campus_photo_white_balance.dart';
 import 'campus_portrait_pack.dart';
 
@@ -87,9 +90,6 @@ class CampusCustomPortraitService {
 
   /// Resolves a persistent directory for storing imported and cropped portraits.
   static Future<Directory> resolveStorageDirectory() async {
-    if (kIsWeb) {
-      throw UnsupportedError('Local portraits require a file system.');
-    }
     final testOverride = testStorageDirectoryOverride;
     if (testOverride != null) {
       if (!testOverride.existsSync()) {
@@ -97,6 +97,7 @@ class CampusCustomPortraitService {
       }
       return testOverride;
     }
+    if (kIsWeb) return Directory('/portraits');
     String? basePath;
     if (!kIsWeb && Platform.isAndroid) {
       try {
@@ -129,11 +130,56 @@ class CampusCustomPortraitService {
     return dir;
   }
 
+  // A cancelled crop or a chibi-only preview should not leave a permanent
+  // source image. Keep at most the latest picker result of each kind.
+  static Directory? _singleSelection;
+  static Directory? _batchSelection;
+
+  static Future<List<String>> _pickBrowserImages({required bool multiple}) async {
+    final files = await pickBrowserFiles(
+      accept: 'image/*',
+      maxBytes: 16 * 1024 * 1024,
+      maxFiles: multiple ? CampusPortraitPack.maxEntries : 1,
+    );
+    if (files.isEmpty) return const [];
+    final dir = await Directory.systemTemp.createTemp('pick_');
+    final paths = <String>[];
+    try {
+      for (final file in files) {
+        if (file.bytes.isEmpty) continue;
+        final name = file.name.replaceAll(RegExp(r'[\x00-\x1f/\\:*?"<>|]'), '_');
+        final path = '${dir.path}/${paths.length}_$name';
+        await File(path).writeAsBytes(file.bytes);
+        paths.add(path);
+      }
+      if (paths.isEmpty) throw const FormatException('Empty image.');
+      final previous = multiple ? _batchSelection : _singleSelection;
+      if (previous != null) await previous.delete(recursive: true);
+      if (multiple) {
+        _batchSelection = dir;
+      } else {
+        _singleSelection = dir;
+      }
+      return paths;
+    } catch (_) {
+      await dir.delete(recursive: true);
+      rethrow;
+    }
+  }
+
+  static Future<String> _retainSource(String path) async {
+    if (!kIsWeb || !path.startsWith('${Directory.systemTemp.path}/')) {
+      return path;
+    }
+    return _copyIntoStorage(path, suffix: '_${_exportSequence++}');
+  }
+
   /// Opens the platform image picker and copies the chosen file into persistent
   /// storage. Returns `null` if the user cancels.
   static Future<String?> pickImageFile() async {
     if (kIsWeb) {
-      throw UnsupportedError('Custom portrait import is not supported on web.');
+      final paths = await _pickBrowserImages(multiple: false);
+      return paths.isEmpty ? null : paths.single;
     }
     if (Platform.isAndroid) {
       final picked = await _importChannel.invokeMethod<String>('pickImage');
@@ -154,7 +200,7 @@ class CampusCustomPortraitService {
   /// chosen images into persistent storage.
   static Future<List<String>> pickMultipleImageFiles() async {
     if (kIsWeb) {
-      throw UnsupportedError('Custom portrait import is not supported on web.');
+      return _pickBrowserImages(multiple: true);
     }
     if (Platform.isAndroid) {
       try {
@@ -197,7 +243,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
   foreach ($f in $dialog.FileNames) { Write-Output $f }
 }
 ''';
-    final result = await Process.run(
+    final result = await io.Process.run(
       'powershell',
       ['-NoProfile', '-STA', '-Command', script],
     );
@@ -228,7 +274,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
   Write-Output $dialog.FileName
 }
 ''';
-    final result = await Process.run(
+    final result = await io.Process.run(
       'powershell',
       ['-NoProfile', '-STA', '-Command', script],
     );
@@ -261,7 +307,7 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
   Write-Output \$dialog.FileName
 }
 ''';
-    final result = await Process.run(
+    final result = await io.Process.run(
       'powershell',
       ['-NoProfile', '-STA', '-Command', script],
       stdoutEncoding: utf8,
@@ -272,7 +318,21 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
   }
 
   static Future<int?> pickAndImportPortraitPack() async {
-    if (kIsWeb) return null;
+    if (kIsWeb) {
+      final bytes = await pickBrowserFile(
+        accept: '.${CampusPortraitPack.extension}',
+        maxBytes: CampusPortraitPack.maxBytes,
+      );
+      if (bytes == null) return null;
+      final dir = await Directory.systemTemp.createTemp('pack_');
+      try {
+        final file = File('${dir.path}/import.campuspack');
+        await file.writeAsBytes(bytes);
+        return await importPortraitPack(file);
+      } finally {
+        await dir.delete(recursive: true);
+      }
+    }
     if (Platform.isWindows) {
       final path = await _pickPackWindows(save: false);
       return path == null ? null : importPortraitPack(File(path));
@@ -296,7 +356,7 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     required String name,
     required List<CampusCustomPortrait> portraits,
   }) async {
-    if (kIsWeb || (!Platform.isWindows && !Platform.isAndroid)) {
+    if (!kIsWeb && !Platform.isWindows && !Platform.isAndroid) {
       throw UnsupportedError(
           'Portrait packs are supported on Android and Windows.');
     }
@@ -305,6 +365,11 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
       final file =
           File('${dir.path}${Platform.pathSeparator}portraits.campuspack');
       await CampusPortraitPack.write(file, name: name, portraits: portraits);
+      final fileName = '${name.replaceAll(RegExp(r'[<>:"/\\|?*]'), '_')}.campuspack';
+      if (kIsWeb) {
+        downloadBrowserFile(await file.readAsBytes(), fileName, 'application/octet-stream');
+        return true;
+      }
       if (Platform.isWindows) {
         final path = await _pickPackWindows(save: true);
         if (path == null) return false;
@@ -313,8 +378,7 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
       }
       return await _importChannel.invokeMethod<bool>('savePortraitPack', {
             'path': file.path,
-            'name':
-                '${name.replaceAll(RegExp(r'[<>:"/\\|?*]'), '_')}.campuspack',
+            'name': fileName,
           }) ??
           false;
     } finally {
@@ -492,9 +556,6 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
       whiteBalance: whiteBalance,
     );
 
-    await File(avatarPath).writeAsBytes(avatarBytes, flush: true);
-    await File(bustPath).writeAsBytes(bustBytes, flush: true);
-
     final normalizedPalette = paletteColors.length >= 3
         ? List<int>.unmodifiable(paletteColors.take(3))
         : defaultEditorialPalette;
@@ -508,10 +569,22 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
           whiteBalance: whiteBalance,
         );
 
+    final avatar = File(avatarPath);
+    final bust = File(bustPath);
+    final String savedSource;
+    try {
+      await avatar.writeAsBytes(avatarBytes, flush: true);
+      await bust.writeAsBytes(bustBytes, flush: true);
+      savedSource = await _retainSource(sourcePath);
+    } catch (_) {
+      if (await avatar.exists()) await avatar.delete();
+      if (await bust.exists()) await bust.delete();
+      rethrow;
+    }
     return CampusCustomPortrait(
       avatarPath: avatarPath,
       bustPath: bustPath,
-      sourcePath: sourcePath,
+      sourcePath: savedSource,
       paletteColors: normalizedPalette,
       generatedSprite: sprite,
     );
@@ -1379,7 +1452,14 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
 
     // 6. Choose a campus outfit from the sampled colours.
     final String clothes;
-    if (!photoMode && (targetIsWoman ?? hasLongSilhouette)) {
+    final outfit = photoMode && bustBytes != null
+        ? detectPhotoOutfit(bustBytes)
+        : null;
+    if (outfit != null) {
+      clothes = outfit.clothes;
+      shirtHex = outfit.shirt;
+      collarHex = outfit.collar;
+    } else if (!photoMode && (targetIsWoman ?? hasLongSilhouette)) {
       clothes = shirtHsl.lightness > 0.62
           ? 'cardigan'
           : (shirtHsl.lightness < 0.34 ? 'sailor' : 'knit');
@@ -1578,7 +1658,6 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
 
   /// Loads previously imported custom portraits & auto-generated chibis.
   static Future<List<CampusCustomPortrait>> loadPortraitLibrary() async {
-    if (kIsWeb) return const [];
     try {
       return await _readPortraitLibraryStrict();
     } catch (_) {
@@ -1603,7 +1682,7 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
       if (match != null) return null;
       match = item;
     }
-    return match?.copyWith(sourcePath: sourcePath);
+    return match?.copyWith(sourcePath: await _retainSource(sourcePath));
   }
 
   static Future<void> _writePortraitLibrary(
@@ -1762,6 +1841,12 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
       } finally {
         onProgress?.call(i + 1, sourcePaths.length);
       }
+    }
+    final selection = _batchSelection;
+    if (selection != null &&
+        sourcePaths.any((path) => path.startsWith('${selection.path}/'))) {
+      _batchSelection = null;
+      await selection.delete(recursive: true);
     }
     if (imported.isNotEmpty) {
       await _updateLibrary(() async {

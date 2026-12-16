@@ -541,10 +541,11 @@ class CampusWeeklyClassEngine {
       ..[buff.key] = buff.uses;
 
     counters.update('studyActionCount', (n) => n + 1, ifAbsent: () => 1);
+    run.recordClassAttendance(session.courseId);
     run.addMemory('roguelike:class');
     run.markSceneSeen(sceneKey(session.courseId));
     if (buff == WeeklyClassBuff.ask) {
-      final teacher = 'professor:${session.professor.$2}';
+      final teacher = session.dialogue.contactId!;
       final choice = _choice(
         run,
         WeeklyClassBuff.ask,

@@ -11,7 +11,6 @@ import '../domain/models/campus_appearance.dart';
 
 import '../domain/models/campus_relationship.dart';
 import '../domain/models/campus_run.dart';
-import '../domain/services/campus_custom_portrait_service.dart';
 import '../domain/models/major_pack.dart';
 import 'campus_tree.dart';
 import 'campus_audio.dart';
@@ -22,6 +21,7 @@ import 'widgets/campus_character_studio.dart';
 import 'widgets/campus_course_picker_list.dart';
 import 'widgets/campus_course_toolbar.dart';
 import 'widgets/campus_event_scene.dart';
+import 'widgets/campus_faculty_picker.dart';
 import 'widgets/campus_portrait.dart';
 import 'widgets/campus_stat_value.dart';
 import 'widgets/campus_step_progress.dart';
@@ -267,6 +267,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         return;
       }
       setState(() => _step++);
+      if (_step == 3) await explainFacultyPortraits(context, once: true);
       return;
     }
     if (_validCourses) {

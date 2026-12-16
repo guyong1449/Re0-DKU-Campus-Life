@@ -15,6 +15,7 @@ import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_dashboard_people_crush_picker.dart';
 import 'widgets/campus_friend_activity_picker.dart';
+import 'widgets/campus_faculty_picker.dart';
 import 'widgets/campus_dashboard_people_invite_sheet.dart';
 import 'widgets/campus_dashboard_people_invite_rows.dart'
     show CampusInviteClassmate, CampusInviteProfessor;
@@ -246,6 +247,20 @@ class CampusDashboardPeople {
     bool showProfessors = true,
   }) async {
     if (_busy || _weekSession.weekendPromptScheduled) return;
+    if (showProfessors && !showClassmates) {
+      final result = await showCampusFacultyPicker(context, run: run);
+      final key = result?.name;
+      if (!context.mounted || key == null) return;
+      final id = 'professor:$key';
+      final name = run.professorDisplayName(id);
+      invitePersonDirectly(
+        targetId: id,
+        displayName: context.choose(name.$1, name.$2),
+        isProfessor: true,
+        isCrush: false,
+      );
+      return;
+    }
     final classmates = showClassmates
         ? _unlockedClassmates(context)
         : const <CampusInviteClassmate>[];
@@ -276,7 +291,7 @@ class CampusDashboardPeople {
     final professors = classmateOnly
         ? const <CampusInviteProfessor>[]
         : _unlockedProfessors(context);
-    if (classmates.isEmpty && professors.isEmpty) {
+    if (!professorOnly && classmates.isEmpty && professors.isEmpty) {
       return const SizedBox.shrink();
     }
     final totalCount = classmates.length + professors.length;
@@ -485,7 +500,7 @@ class CampusDashboardPeople {
 
   List<({String id, String name, String role, bool canEmail})>
       _unlockedProfessors(BuildContext context) {
-    final known = run.knownProfessors();
+    final known = run.metProfessors();
     final entries = known.entries.toList()
       ..sort((a, b) {
         final aMentor = run.isResearchMentor(a.key);

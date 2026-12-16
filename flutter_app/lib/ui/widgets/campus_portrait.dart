@@ -1,11 +1,13 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_appearance.dart';
+import '../../platform/portrait_io.dart' show File;
+import 'campus_portrait_image.dart'
+    if (dart.library.js_interop) 'campus_portrait_image_web.dart';
 import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
@@ -219,7 +221,7 @@ class CampusPortrait extends StatelessWidget {
     }
 
     final custom = appearance.customPortrait;
-    if (!kIsWeb && custom != null && custom.isValid) {
+    if (custom != null && custom.isValid) {
       final customPath = fullBody
           ? (custom.sourcePath.isNotEmpty && File(custom.sourcePath).existsSync()
               ? custom.sourcePath
@@ -230,8 +232,8 @@ class CampusPortrait extends StatelessWidget {
         if (fullBody) {
           return SizedBox(
             height: resultHeight ?? size,
-            child: Image.file(
-              file,
+            child: Image(
+              image: CampusPortraitImage(file),
               key: ValueKey('custom-full:$customPath'),
               fit: BoxFit.contain,
               alignment: Alignment.bottomCenter,
@@ -252,8 +254,8 @@ class CampusPortrait extends StatelessWidget {
                 height: height,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.file(
-                    file,
+                  child: Image(
+                    image: CampusPortraitImage(file),
                     key: ValueKey('custom-bust:$customPath'),
                     fit: BoxFit.cover,
                     alignment: Alignment.topCenter,
@@ -268,8 +270,8 @@ class CampusPortrait extends StatelessWidget {
           );
         }
         return ClipRect(
-          child: Image.file(
-            file,
+          child: Image(
+            image: CampusPortraitImage(file),
             key: ValueKey('custom-face:$customPath'),
             width: size,
             height: size,

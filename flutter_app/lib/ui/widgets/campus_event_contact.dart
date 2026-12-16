@@ -4,6 +4,7 @@ import '../../domain/engine/campus_catalog.dart';
 import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/engine/campus_fallback_policy.dart';
 import '../../domain/models/campus_dialogue.dart';
+import '../../domain/models/campus_faculty_directory.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../../domain/models/campus_run.dart';
 
@@ -204,6 +205,8 @@ String campusContactDisplayName(
           : (firstIsZh ? split[1] : split[0]);
     }
   }
+  final faculty = CampusFacultyDirectory.find(raw);
+  if (faculty != null) return chinese ? faculty.nameZh : faculty.nameEn;
   final classmate = CampusClassmateRoster.lookup(raw);
   if (classmate != null) {
     return chinese && !classmate.heritage.isInternational

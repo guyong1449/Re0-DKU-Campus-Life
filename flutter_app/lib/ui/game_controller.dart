@@ -219,6 +219,32 @@ class GameController extends ChangeNotifier {
     }
   }
 
+  Future<bool> saveHintPreference(CampusRun expected) async {
+    final committed = save;
+    if (_disposed ||
+        busy ||
+        committed == null ||
+        !identical(committed.campus, expected)) {
+      return false;
+    }
+    busy = true;
+    _writingSave = true;
+    actionError = null;
+    notifyListeners();
+    try {
+      committed.syncActiveCampusSlot();
+      await _measureStorage(() => _repository.save(committed));
+      return true;
+    } catch (_) {
+      actionError = ('Could not save this setting. Try again.', '设置未保存，请重试。');
+      return false;
+    } finally {
+      _writingSave = false;
+      busy = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
   Future<CampusActionMetrics?> dispatchCampusSettlement(
     String taskId,
     CampusRun expectedRun,

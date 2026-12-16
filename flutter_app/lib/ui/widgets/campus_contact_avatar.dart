@@ -33,7 +33,7 @@ class CampusContactPortraitView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final custom = npc?.customPortrait;
-    if (!kIsWeb && custom != null && custom.isValid) {
+    if (custom != null && custom.isValid) {
       final path = preferBust ? custom.bustPath : custom.avatarPath;
       final file = File(path);
       if (file.existsSync()) {
@@ -42,8 +42,8 @@ class CampusContactPortraitView extends StatelessWidget {
           height: size,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(borderRadius),
-            child: Image.file(
-              file,
+            child: Image(
+              image: CampusPortraitImage(file),
               fit: BoxFit.cover,
               alignment: Alignment.topCenter,
               errorBuilder: (_, __, ___) => CampusContactAvatar(

@@ -1,8 +1,6 @@
 import '../../domain/models/campus_run.dart';
-import 'dart:io' show File;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_catalog.dart';
@@ -13,6 +11,9 @@ import '../../domain/models/campus_appearance.dart';
 import '../language.dart';
 import '../../domain/models/campus_relationship.dart';
 
+import '../../platform/portrait_io.dart' show File;
+import 'campus_portrait_image.dart'
+    if (dart.library.js_interop) 'campus_portrait_image_web.dart';
 import 'campus_actor_action_gestures.dart';
 import 'campus_character_fx_palette.dart'
     show campusAppearanceFxTriad, drawCampusFxStar;

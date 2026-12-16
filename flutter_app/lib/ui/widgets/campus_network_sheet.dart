@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_appearance.dart';
@@ -13,6 +12,7 @@ import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_event_scene.dart';
+import 'campus_faculty_picker.dart';
 import 'campus_event_contact.dart';
 import 'campus_character_studio.dart';
 import 'campus_network_clear_dialog.dart';
@@ -308,7 +308,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
 
   List<MapEntry<String, ({RelationshipCopy name, Set<String> courses})>>
       _sortedKnownInstructors() {
-    final instructors = run.knownProfessors();
+    final instructors = run.metProfessors();
     return instructors.entries.toList()
       ..sort((a, b) {
         final aMentor = run.isResearchMentor(a.key);
@@ -545,21 +545,27 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
     }
   }
 
+  Future<void> _findProfessor() async {
+    final result = await showCampusFacultyPicker(context, run: run);
+    final key = result?.name;
+    if (!mounted || key == null || !run.canEmailProfessor(key)) return;
+    final id = 'professor:$key';
+    final name = run.professorDisplayName(id);
+    _sendInvite(context, id, context.choose(name.$1, name.$2), isProfessor: true);
+  }
+
   void _sendInvite(BuildContext context, String id, String name,
       {required bool isProfessor}) {
     if (isProfessor && !run.canEmailProfessor(id)) return;
     CampusAudio.playSoftTap();
-    setState(() => _invitedIds.add(id));
     widget.onInvite?.call(id, name, isProfessor);
-    final msg = isProfessor
-        ? context.choose(
-            'Emailed $name · See Campus',
-            '已邮件邀约 $name · 见校园活动',
-          )
-        : context.choose(
-            'Invited $name · See Campus',
-            '已邀约 $name · 见校园活动',
-          );
+    // Faculty mail is committed only after an activity has been selected.
+    if (isProfessor) return;
+    setState(() => _invitedIds.add(id));
+    final msg = context.choose(
+      'Invited $name · See Campus',
+      '已邀约 $name · 见校园活动',
+    );
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(msg)));
@@ -855,29 +861,48 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
           ),
         ],
       ] else ...[
+        if (!selecting && widget.onInvite != null) ...[
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            key: const ValueKey('campus-find-professor'),
+            onPressed: _savingRelationship ? null : _findProfessor,
+            icon: const Icon(Icons.person_search_outlined, size: 19),
+            label: Text(context.choose('Find faculty & email', '查找教授并发邮件')),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              context.choose(
+                'Professors appear here after you meet them or attend their class.',
+                '这里会列出你认识的教授和教过你的老师。',
+              ),
+              style: const TextStyle(fontSize: 12, color: softInk),
+            ),
+          ),
+        ],
         if (!selecting && widget.onSocialAction != null) ...[
           Wrap(
             spacing: 8,
             runSpacing: 6,
             children: [
-              if (!kIsWeb)
-                OutlinedButton.icon(
-                  key: const ValueKey('campus-map-professors-pack-btn'),
-                  onPressed: _savingRelationship ? null : _mapProfessorsFromPack,
-                  icon: const Icon(Icons.auto_fix_high_outlined, size: 16),
-                  label: Text(
-                    context.choose('Map from Pack', '按专业包映射教授'),
-                  ),
-                ),
               OutlinedButton.icon(
-                key: const ValueKey('campus-clear-all-contacts-btn'),
-                onPressed:
-                    _savingRelationship ? null : _openSelectiveClearDialog,
-                icon: const Icon(Icons.delete_sweep_outlined, size: 16),
+                key: const ValueKey('campus-map-professors-pack-btn'),
+                onPressed: _savingRelationship ? null : _mapProfessorsFromPack,
+                icon: const Icon(Icons.auto_fix_high_outlined, size: 16),
                 label: Text(
-                  context.choose('Select to Clear', '自选删除'),
+                  context.choose('Map from Pack', '按专业包映射教授'),
                 ),
               ),
+              if (sortedInstructors.isNotEmpty)
+                OutlinedButton.icon(
+                  key: const ValueKey('campus-clear-all-contacts-btn'),
+                  onPressed:
+                      _savingRelationship ? null : _openSelectiveClearDialog,
+                  icon: const Icon(Icons.delete_sweep_outlined, size: 16),
+                  label: Text(
+                    context.choose('Select to Clear', '自选删除'),
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 8),
@@ -919,7 +944,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                 displayName,
                 currentLook: profStyle.namedPortrait,
                 currentNpcStyle: profStyle,
-                currentSprite: run.customSpriteFor(profId),
+                currentSprite: profStyle.spriteOverride ?? run.customSpriteFor(profId),
                 currentPortrait: run.customPortraitFor(profId),
                 onReset: widget.onSocialAction != null
                     ? () => widget.onSocialAction!(
@@ -935,9 +960,11 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                   : null,
               inviteLocked: !canEmail,
               inviteLockTooltip: inviteLockTooltip,
-              detail: entry.value.courses.isEmpty
-                  ? context.choose('Academic mentor', '学术导师')
-                  : entry.value.courses.join(' · '),
+              detail: entry.value.courses.isNotEmpty
+                  ? entry.value.courses.join(' · ')
+                  : isMentor
+                      ? context.choose('Academic mentor', '学术导师')
+                      : _interactionCount(context, professorHistory[entry.key]?.length ?? 0),
               history: professorHistory[entry.key] ?? const [],
               networkNode: run.socialNetwork[profId],
               expandable: true,

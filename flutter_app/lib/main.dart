@@ -10,6 +10,7 @@ import 'domain/engine/campus_weekly_rewards.dart'
 import 'domain/engine/game_engine.dart';
 import 'domain/models/campus_run.dart';
 import 'domain/models/game.dart';
+import 'platform/portrait_io.dart' show initializePortraitStorage;
 import 'ui/campus_audio.dart';
 import 'ui/campus_onboarding_flow.dart';
 import 'ui/campus_pages.dart';
@@ -19,7 +20,7 @@ import 'ui/theme.dart';
 import 'ui/widgets/campus_profile_editor.dart';
 import 'ui/widgets/campus_save_backup_controls.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
@@ -28,6 +29,14 @@ void main() {
     debugPrint('Unhandled platform error: $error\n$stack');
     return true;
   };
+  if (kIsWeb) {
+    try {
+      await initializePortraitStorage();
+    } catch (error) {
+      // A blocked portrait database must not keep the game from opening.
+      debugPrint('Cannot open the local portrait library: $error');
+    }
+  }
   runApp(kIsWeb
       ? Listener(
           onPointerDown: (_) => unawaited(CampusAudio.ensureBgmStarted()),
@@ -362,6 +371,7 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
               onHome: _showHome,
               onNewRun: _startNewRoguelike,
               onSettleAction: _controller.dispatchCampusSettlement,
+              onSaveHintPreference: _controller.saveHintPreference,
               onDiscoverScene: (id, source, event, key, week) =>
                   _campusAction('roguelikeDiscoverScene', {'actionId': id,
                     'source': source, 'eventId': event, 'sceneKey': key, 'week': week}),

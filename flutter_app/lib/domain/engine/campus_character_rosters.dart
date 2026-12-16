@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../models/campus_faculty_directory.dart';
+
 import 'campus_fallback_policy.dart';
 
 import 'campus_metadata.g.dart'
@@ -64,6 +66,8 @@ class CampusFacultyRoster {
   static (String, String) bilingualName(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return (trimmed, trimmed);
+    final faculty = CampusFacultyDirectory.find(trimmed);
+    if (faculty != null) return (faculty.nameEn, faculty.nameZh);
     var base = trimmed;
     var suffix = '';
     final suffixMatch = RegExp(r'^(.+?)(\s+\([^)]+\))$').firstMatch(trimmed);

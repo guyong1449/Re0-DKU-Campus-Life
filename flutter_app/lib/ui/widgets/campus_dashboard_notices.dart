@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'campus_dashboard_activity_areas.dart' show lowEnergyHintDismissedKey;
+
 import '../../domain/engine/campus_achievement_engine.dart';
 import 'campus_activity_tab_presentation.dart';
 import '../../domain/engine/campus_social.dart'
@@ -519,6 +521,7 @@ class _RecapStatusTag extends StatelessWidget {
 
 class CampusDashboardNotices {
   const CampusDashboardNotices({
+    required this.dismissLowEnergyHint,
     required ValueGetter<int> actionSlot,
     ValueGetter<String?>? activeCampusSlot,
     required ValueGetter<bool> busy,
@@ -551,6 +554,7 @@ class CampusDashboardNotices {
         _weekSession = weekSession,
         _saveRecapAcknowledgement = acknowledgeRecap;
 
+  final VoidCallback dismissLowEnergyHint;
   final ValueGetter<int> _getActionSlot;
   final ValueGetter<String?>? _getActiveCampusSlot;
   final ValueGetter<bool> _getBusy;
@@ -983,7 +987,8 @@ class CampusDashboardNotices {
 
   void maybeShowLowEnergyNotice(CampusRun current) {
     if (!context.mounted) return;
-    if (current.energy <= 0 ||
+    if (current.roguelikeCounters[lowEnergyHintDismissedKey] == 1 ||
+        current.energy <= 0 ||
         current.energy > CampusActionRules.mealRecoveryHintThreshold) {
       return;
     }
@@ -992,6 +997,7 @@ class CampusDashboardNotices {
     final quote = campusRecoveryQuote(current.totalWeekPlayed, _actionSlot);
     unawaited(_weekNotices.lowEnergyReminder(
       context,
+      onDismiss: dismissLowEnergyHint,
       speaker: context.choose(quote.$1, quote.$2),
       line: context.choose(quote.$3, quote.$4),
       detail: null,

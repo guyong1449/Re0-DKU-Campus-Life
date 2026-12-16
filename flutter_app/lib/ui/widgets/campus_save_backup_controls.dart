@@ -72,12 +72,8 @@ class _CampusSaveBackupControlsState extends State<CampusSaveBackupControls> {
         builder: (dialog) => AlertDialog(
           title: Text(dialog.choose('Restore backup?', '覆盖本机存档？')),
           content: Text(dialog.choose(
-            'Replace local saves with $count saves${name.isEmpty ? '' : ' · $name'}?',
-            '导入含 $count 个存档${name.isEmpty ? '' : ' · $name'}，会覆盖当前本机存档。',
-            // 1
-            //
-            //
-            //
+            'Replace local saves with $count saves${name.isEmpty ? '' : ' · $name'}? Reapply custom portraits from your library after importing.',
+            '将用这 $count 个存档${name.isEmpty ? '' : ' · $name'} 覆盖本机进度。导入后需在图库重新选择自定义立绘。',
           )),
           actions: [
             TextButton(
@@ -156,8 +152,8 @@ class _CampusSaveBackupControlsState extends State<CampusSaveBackupControls> {
       children: [
         Text(
           context.choose(
-            'Saves stay in this browser. Export a backup to switch devices.',
-            '进度只保存在当前浏览器。换设备前请导出存档。',
+            'Saves stay in this browser. To switch devices, export your save and pack custom portraits separately.',
+            '进度保存在当前浏览器。换设备前请导出存档，自定义立绘另存为角色包。',
           ),
           style: Theme.of(context).textTheme.bodySmall,
         ),

@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -8,6 +7,9 @@ import '../../domain/models/campus_appearance.dart';
 import '../../domain/services/campus_custom_portrait_service.dart';
 import '../../domain/services/campus_photo_white_balance.dart';
 import '../../domain/services/campus_portrait_pack.dart';
+import '../../platform/portrait_io.dart' show File;
+import 'campus_portrait_image.dart'
+    if (dart.library.js_interop) 'campus_portrait_image_web.dart';
 import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
@@ -1287,7 +1289,7 @@ class _CampusCustomPortraitCropperPageState
                     minimumSize: const Size(0, 40),
                     backgroundColor: seafoam,
                   ),
-                  onPressed: _loading || _saving || _image == null
+                  onPressed: _loading || _saving || _error != null || _image == null
                       ? null
                       : _confirmAndSave,
                   child: _saving
@@ -2711,8 +2713,10 @@ class _CampusBatchPortraitLibraryPageState
                                               child: ClipRRect(
                                                 borderRadius:
                                                     BorderRadius.circular(10),
-                                                child: Image.file(
-                                                  File(item.avatarPath),
+                                                child: Image(
+                                                  image: CampusPortraitImage(
+                                                    File(item.avatarPath),
+                                                  ),
                                                   fit: BoxFit.cover,
                                                   height: double.infinity,
                                                   errorBuilder: (_, __, ___) =>
@@ -2871,6 +2875,9 @@ class _PortraitPackDialogState extends State<_PortraitPackDialog> {
   late final _selected = <int>{if (widget.current != null) 0};
   String _name = '';
 
+  String _defaultLabel(int index) => widget.choices[index].label ??
+      context.choose('Character ${index + 1}', '角色 ${index + 1}');
+
   @override
   Widget build(BuildContext context) => AlertDialog(
         title: Text(context.choose('Create Portrait Pack', '制作角色包')),
@@ -2897,9 +2904,7 @@ class _PortraitPackDialogState extends State<_PortraitPackDialog> {
                   itemBuilder: (context, index) {
                     final item = widget.choices[index];
                     final selected = _selected.contains(index);
-                    final label = item.label ??
-                        context.choose(
-                            'Character ${index + 1}', '角色 ${index + 1}');
+                    final label = _defaultLabel(index);
                     return Row(
                       children: [
                         Checkbox(
@@ -2917,8 +2922,8 @@ class _PortraitPackDialogState extends State<_PortraitPackDialog> {
                                     }
                                   }),
                         ),
-                        Image.file(
-                          File(item.avatarPath),
+                        Image(
+                          image: CampusPortraitImage(File(item.avatarPath)),
                           width: 36,
                           height: 36,
                           errorBuilder: (_, __, ___) => const SizedBox(
@@ -2972,7 +2977,7 @@ class _PortraitPackDialogState extends State<_PortraitPackDialog> {
                           widget.choices[i].copyWith(
                             label: _names[i]?.isNotEmpty == true
                                 ? _names[i]
-                                : null,
+                                : _defaultLabel(i),
                           ),
                       ],
                     )),

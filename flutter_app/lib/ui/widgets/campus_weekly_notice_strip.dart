@@ -10,12 +10,14 @@ Widget buildCampusWeekNoticeStrip({
   required String label,
   required List<CampusWeekNoticeLine> lines,
   required VoidCallback onFinished,
+  VoidCallback? onDismiss,
 }) =>
     _NoticeStrip(
       key: key,
       label: label,
       lines: lines,
       onFinished: onFinished,
+      onDismiss: onDismiss,
     );
 
 class _NoticeStrip extends StatefulWidget {
@@ -24,11 +26,13 @@ class _NoticeStrip extends StatefulWidget {
     required this.label,
     required this.lines,
     required this.onFinished,
+    this.onDismiss,
   });
 
   final String label;
   final List<CampusWeekNoticeLine> lines;
   final VoidCallback onFinished;
+  final VoidCallback? onDismiss;
 
   @override
   State<_NoticeStrip> createState() => _NoticeStripState();
@@ -120,7 +124,7 @@ class _NoticeStripState extends State<_NoticeStrip>
       context,
       label: widget.label,
       lines: widget.lines,
-      onFinished: widget.onFinished,
+      onFinished: widget.onDismiss ?? widget.onFinished,
       isCelebration: isCelebration,
       isAchievementBar: isAchievementBar,
       barAccent: barAccent,

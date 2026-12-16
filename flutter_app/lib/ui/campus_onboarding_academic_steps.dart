@@ -198,9 +198,8 @@ extension _OnboardingAcademicSteps on _CampusOnboardingFlowState {
             instructorLabelForCourse: (id) {
               final key = _courseProgress.assignedFacultyKey(id);
               if (key == null) return null;
-              return _courseProgress
-                  .professorDisplayName('professor:$key')
-                  .$1;
+              final name = _courseProgress.professorDisplayName('professor:$key');
+              return context.choose(name.$1, name.$2);
             },
             onAssignInstructor: _pickCourseInstructor,
           ),

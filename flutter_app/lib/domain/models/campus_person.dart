@@ -5,6 +5,7 @@ import '../engine/campus_social.dart'
     show campusPeers, campusRecurringContacts;
 import 'campus_appearance.dart';
 import 'campus_relationship.dart';
+import 'campus_faculty_directory.dart';
 import 'campus_run.dart';
 
 enum CampusPersonKind { classmate, crush, professor }
@@ -414,7 +415,9 @@ class CampusPersonRegistry {
     final rawPair = entry?.name ?? CampusFacultyRoster.bilingualName(profKey);
     final pair = isCustomName
         ? (customName, customName)
-        : (rawPair.$1, rawPair.$1);
+        : CampusFacultyDirectory.find(profKey) == null
+            ? (rawPair.$1, rawPair.$1)
+            : rawPair;
     final episodes = List<CampusRelationshipEpisode>.unmodifiable(
       run.studentHistory[canonical] ?? const [],
     );
@@ -431,7 +434,7 @@ class CampusPersonRegistry {
       isWoman: run.contactIsWoman(canonical),
       genderOverride: run.contactGenderOverride(canonical),
       customLook: run.customLookFor(canonical),
-      customSprite: run.customSpriteFor(canonical),
+      customSprite: run.contactSprites[canonical],
       customPortrait: run.customPortraitFor(canonical),
       familiarityPoints: familiarityPoints,
       familiarityLevel: 0,

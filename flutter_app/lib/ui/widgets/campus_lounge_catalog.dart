@@ -108,7 +108,9 @@ List<CampusPerson> buildCampusLoungeRoster(CampusRun run) {
     }
   }
 
-  final list = byId.values.toList();
+  final met = run.metProfessors();
+  final list = byId.values.where((person) =>
+      !person.isProfessor || met.containsKey(person.id.substring('professor:'.length))).toList();
   list.sort((a, b) {
     final byPoints = b.familiarityPoints.compareTo(a.familiarityPoints);
     if (byPoints != 0) return byPoints;

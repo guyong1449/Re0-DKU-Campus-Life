@@ -10,6 +10,8 @@ import '../language.dart';
 import '../theme.dart';
 import 'campus_activity_tab_presentation.dart';
 
+const lowEnergyHintDismissedKey = 'lowEnergyHintDismissed';
+
 String normalizeCampusActivityAreaId(String areaId) => switch (areaId) {
       'meal' => CampusActivityTab.food,
       'research-academic' => CampusActivityTab.study,
@@ -27,6 +29,7 @@ class CampusDashboardActivityAreas {
     required Widget Function(BuildContext, {String? areaId})
         campusPeopleInvitePanel,
     required this.context,
+    required this.dismissLowEnergyHint,
     required Widget Function(
       CampusDashboardActionOption, {
       List<CampusDashboardActionOption> extraOptions,
@@ -50,6 +53,7 @@ class CampusDashboardActivityAreas {
   final Widget Function(BuildContext, {String? areaId})
       _campusPeopleInvitePanel;
   final BuildContext context;
+  final VoidCallback dismissLowEnergyHint;
   final Widget Function(
     CampusDashboardActionOption, {
     List<CampusDashboardActionOption> extraOptions,
@@ -62,99 +66,90 @@ class CampusDashboardActivityAreas {
   final ValueChanged<String> _selectActivityArea;
   final ValueGetter<String> _getSelectedActivityArea;
   final _recoveryPanelKey = GlobalKey();
-  final _recoveryShortcutDismissed = ValueNotifier<(int, int)?>(null);
 
   CampusRun get run => _getRun();
   String get _selectedActivityArea => _getSelectedActivityArea();
-
-  void dispose() {
-    _recoveryShortcutDismissed.dispose();
-  }
 
   bool get _mealsExhausted =>
       CampusActionRules.recoveryMealsUsed(run) >=
       CampusActionRules.weeklyRecoveryMeals;
 
   Widget? recoveryShortcut() {
-    if (run.energy > CampusBalanceConfig.mealRecoveryHintThreshold) {
+    if (run.roguelikeCounters[lowEnergyHintDismissedKey] == 1 ||
+        run.energy > CampusBalanceConfig.mealRecoveryHintThreshold) {
       return null;
     }
     final mealsExhausted = _mealsExhausted;
-    final turnKey = (run.totalWeekPlayed, run.counters.actionSlot);
 
-    return ValueListenableBuilder<(int, int)?>(
-      valueListenable: _recoveryShortcutDismissed,
-      builder: (context, dismissedKey, _) {
-        if (dismissedKey == turnKey) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Material(
-            color: Color.lerp(panelInk, recoveryOrangeAccent, .18),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: BorderSide(
-                color: recoveryOrangeAccent.withValues(alpha: .78),
-                width: 1.35,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: Color.lerp(panelInk, recoveryOrangeAccent, .18),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(
+            color: recoveryOrangeAccent.withValues(alpha: .78),
+            width: 1.35,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                key: const ValueKey('activity-low-energy-jump'),
+                onTap: _openRecoveryArea,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(36, 10, 8, 10),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        mealsExhausted
+                            ? Icons.bedtime_outlined
+                            : Icons.bolt_rounded,
+                        size: 16,
+                        color: recoveryOrangeInk,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          mealsExhausted
+                              ? context.choose('Rest & Recovery', '去睡觉休整补精力')
+                              : context.choose('Food & Recovery', '去吃饭补精力'),
+                          style: const TextStyle(
+                            color: recoveryOrangeInk,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-            clipBehavior: Clip.antiAlias,
-            child: Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    key: const ValueKey('activity-low-energy-jump'),
-                    onTap: _openRecoveryArea,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(36, 10, 8, 10),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            mealsExhausted
-                                ? Icons.bedtime_outlined
-                                : Icons.bolt_rounded,
-                            size: 16,
-                            color: recoveryOrangeInk,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            mealsExhausted
-                                ? context.choose('Rest & Recovery', '去睡觉休整补精力')
-                                : context.choose('Food & Recovery', '去吃饭补精力'),
-                            style: const TextStyle(
-                              color: recoveryOrangeInk,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  key: const ValueKey('activity-low-energy-dismiss'),
-                  onPressed: () {
-                    CampusAudio.feedbackForTabSwitch();
-                    _recoveryShortcutDismissed.value = turnKey;
-                  },
-                  icon: Icon(
-                    Icons.close_rounded,
-                    size: 16,
-                    color: recoveryOrangeInk.withValues(alpha: .82),
-                  ),
-                  tooltip: context.choose('Dismiss', '关闭提示'),
-                  visualDensity: VisualDensity.compact,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  constraints:
-                      const BoxConstraints(minWidth: 36, minHeight: 36),
-                ),
-              ],
+            IconButton(
+              key: const ValueKey('activity-low-energy-dismiss'),
+              onPressed: () {
+                CampusAudio.feedbackForTabSwitch();
+                dismissLowEnergyHint();
+              },
+              icon: Icon(
+                Icons.close_rounded,
+                size: 16,
+                color: recoveryOrangeInk.withValues(alpha: .82),
+              ),
+              tooltip: context.choose('Hide for this run', '本局不再提醒'),
+              visualDensity: VisualDensity.compact,
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              constraints:
+                  const BoxConstraints(minWidth: 36, minHeight: 36),
             ),
-          ),
-        );
-      },
+          ],
+        ),
+      ),
     );
   }
 

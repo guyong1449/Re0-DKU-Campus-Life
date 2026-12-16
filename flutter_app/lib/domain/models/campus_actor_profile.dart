@@ -596,6 +596,7 @@ int _defaultNpcHairHex({
 
 String canonicalCampusActorKey(String key) {
   if (isCampusSceneOnlyActorKey(key)) return key;
+  if (key.startsWith('professor:')) return CampusRun.canonicalContactId(key);
   if (key == 'contact-romance') {
     return 'contact-${CampusClassmateRoster.primaryCrushSlot}';
   }

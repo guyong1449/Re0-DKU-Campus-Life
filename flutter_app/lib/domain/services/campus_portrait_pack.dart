@@ -1,11 +1,11 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:crypto/crypto.dart';
 
+import '../../platform/portrait_io.dart';
 import '../models/campus_appearance.dart';
 
 /// A portable snapshot of the crops and the selected chibi appearance.

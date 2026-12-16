@@ -74,11 +74,30 @@ extension _CampusRunFaculty on CampusRun {
       _facultyNames.addAll({
         for (final entry in names.entries)
           if (entry.key is String && entry.value is String)
-            entry.key as String: entry.value as String
+            entry.key as String:
+                CampusFacultyDirectory.find(entry.value as String)?.nameZh ??
+                    entry.value as String
       });
+    }
+    final attended = json['attendedFacultyCourses'];
+    if (attended is Map) {
+      for (final entry in attended.entries) {
+        if (entry.key is! String) continue;
+        final key = _normalizeProfessorKey(entry.key as String);
+        final ids = _restoredStringList(entry.value);
+        if (key.isNotEmpty && ids.isNotEmpty) {
+          _attendedFacultyCourses.putIfAbsent(key, () => <String>{}).addAll(ids);
+        }
+      }
     }
     for (final course in {...transcript.keys, ...courses}) {
       instructor(course);
+    }
+    if (attended == null) {
+      // Older saves tracked completed courses, but not individual attendance.
+      for (final course in {...transcript.keys, ...completedCourseIds}) {
+        recordClassAttendance(course);
+      }
     }
     completedCustomInvites.updateAll((_, e) => _restoreEpisode(e)!);
     final saved = json['professorEncounters'];

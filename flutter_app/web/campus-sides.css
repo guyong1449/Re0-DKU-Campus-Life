@@ -1,0 +1,89 @@
+.campus-side {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(50% - 380px);
+  overflow: hidden;
+  pointer-events: none;
+}
+.campus-side.east { left: auto; right: 0 }
+body:not(.ready) .campus-side {
+  mask-image: linear-gradient(to right, black 68%, transparent);
+}
+body:not(.ready) .east {
+  mask-image: linear-gradient(to left, black 68%, transparent);
+}
+.campus-side svg { display: block; width: 100% }
+.campus-side > svg { position: absolute }
+.campus-side .sky { height: 50%; width: max(100%, 235px) }
+.east .sky { right: 0 }
+.campus-side:not(.east)::before {
+  content: "";
+  position: absolute;
+  width: min(22%, 9vh);
+  aspect-ratio: 1;
+  top: 19%;
+  left: 64%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #fff9d9;
+}
+.campus-side .horizon {
+  bottom: 50%;
+  left: 50%;
+  width: max(100%, 290px);
+  max-height: 39%;
+  transform: translateX(-50%);
+}
+.campus-side .reflection {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, 62%) scaleY(-.62);
+  transform-origin: top;
+  opacity: .32;
+  mask-image: linear-gradient(transparent 12%, black);
+}
+.campus-side .pond { top: 50%; height: 50% }
+.campus-side .willow { width: max(95%, 185px); max-height: 32% }
+.east .willow { right: 0; transform: scaleX(-1) }
+.campus-side .bank { bottom: 0; width: max(100%, 250px); max-height: 25% }
+.east .bank { right: 0; transform: scaleX(-1) }
+.campus-side button {
+  position: absolute;
+  left: 50%;
+  border: none;
+  padding: 0;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+.campus-side button:focus-visible { outline: 2px dashed #386353 }
+.campus-side button:hover { filter: brightness(1.07) }
+.campus-side .duck { top: 64%; width: min(22vh, clamp(55px, 6vw, 100px)) }
+.campus-side .cat { bottom: 21%; width: min(24vh, clamp(61px, 7vw, 112px)) }
+.campus-side .pier { bottom: 17%; height: 5%; width: 75%; right: 0 }
+.campus-side .love, .campus-side .splash { opacity: 0 }
+.campus-side .eye-shut { display: none }
+.cat.playing .eye-shut { display: block }
+.cat.playing .eye { display: none }
+.playing .love, .playing .splash { opacity: 1 }
+@media (prefers-reduced-motion: no-preference) {
+  .duck { animation: drift 13s ease-in-out infinite alternate }
+  .playing .bird { animation: dabble .78s ease-in-out }
+  .playing .splash, .playing .love { animation: float-up 1.1s ease-out forwards }
+  .cat.playing .kitten { animation: pounce .5s ease-in-out }
+  .cat .tail { transform-origin: 68px 75px; animation: swish 3s ease-in-out infinite alternate }
+  @keyframes drift { from { transform: translateX(calc(-50% - min(5vw, 7vw - 54px))) }
+    to { transform: translateX(calc(-50% + min(5vw, 7vw - 54px))) } }
+  @keyframes dabble {
+    40%, 58% { transform: translate(28px, -21px) rotate(36deg) }
+  }
+  @keyframes float-up {
+    from { opacity: 0; transform: translateY(14px) }
+    30%, 65% { opacity: 1 }
+    to { opacity: 0; transform: translateY(-4px) }
+  }
+  @keyframes pounce { 50% { transform: translateY(-8px) } }
+  @keyframes swish { to { transform: rotate(-21deg) } }
+}

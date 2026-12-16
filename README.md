@@ -1,6 +1,6 @@
 # Re:DKU · 从零开始的 DKU 生活 · DKU Life from Zero
 
-[中文](#中文) · [English](#english) · [GitHub Releases](https://github.com/guyong1449/Re0-DKU-Campus-Life/releases) · [教授角色包仓库](https://github.com/guyong1449/dku-faculty-campuspacks)
+[**网页版即玩 · Play online**](https://re-dku.guyong.site/) · [中文](#中文) · [English](#english) · [GitHub Releases](https://github.com/guyong1449/Re0-DKU-Campus-Life/releases) · [教授角色包仓库](https://github.com/guyong1449/dku-faculty-campuspacks)
 
 <p align="center">
   <img src="docs/images/campus-home.png" width="340" alt="游戏首页与图书馆场景">
@@ -24,7 +24,9 @@
 
 ### 下载与运行
 
-去 [Releases](https://github.com/guyong1449/Re0-DKU-Campus-Life/releases) 下最新的 Android APK 就能直接玩；如果想自己跑源码，用 Flutter 3.32.8 拉下来运行就行：
+[打开网页版](https://re-dku.guyong.site/)就能玩，手机和电脑都可以。存档和图库保存在当前浏览器里。换设备前记得导出存档，自定义立绘另存为 `.campuspack`。
+
+Android 版可以从 [Releases](https://github.com/guyong1449/Re0-DKU-Campus-Life/releases) 下载 APK。也可以用 Flutter 3.32.8 运行源码。
 
 ```sh
 cd flutter_app
@@ -34,9 +36,11 @@ flutter run
 
 ### 捏人、照片识别与教授角色包
 
+网页版内置 27 个学科的 239 位教授。选课时点「指定教授」就能搜姓名或学科。也可以去「人物 → 教授」查找老师，发一封游戏内邮件。等你们认识或上过课，老师才会出现在人物列表里。
+
 开局或者玩到一半，随时都能进捏人工作室。发色、肤色、眼睛、上衣、领口、书包 6 个部位可以分开调色，发型、胡须、眼镜和穿搭随便换，角色卡的「主色 / 辅色 / 高光」三色板也能用 360° 色环自己挑。
 
-懒得手调或者想整活，直接导入真人照片或二次元立绘就行。本地人脸识别会自动框好 `1:1` 头像和 `3:4` 半身像，顺带提取肤色、发色、瞳色、衣着和眼镜特征，一键生成配套的 Q 版小人；要是原图偏黄或太暗，工作室里还带了自动白平衡、灰白吸管和曝光微调，可以先校色再生成。
+也可以导入照片或立绘，裁出 `1:1` 头像和 `3:4` 半身像。网页版在本地分析图片，用游戏里的发型、衣服和配色绘制小人。Android 还支持人脸定位和特征检测。原图偏黄或太暗时，可以先用自动白平衡、灰白吸管和曝光微调校色。
 
 人物簿里的同学和教授全都能改，改好的角色也能打包成 `.campuspack` 分享给朋友。
 
@@ -89,7 +93,9 @@ In short, it's **life sim + light roguelike build-stacking + branching endings**
 
 ### Download & Run
 
-Grab the latest Android APK from [Releases](https://github.com/guyong1449/Re0-DKU-Campus-Life/releases), or run from source with Flutter 3.32.8:
+[Play in your browser](https://re-dku.guyong.site/) on desktop or mobile. Saves and portraits stay in this browser. Before switching devices, export your save and keep a separate `.campuspack` for custom portraits.
+
+Download the latest Android APK from [Releases](https://github.com/guyong1449/Re0-DKU-Campus-Life/releases), or run the source with Flutter 3.32.8.
 
 ```sh
 cd flutter_app
@@ -99,9 +105,11 @@ flutter run
 
 ### Character Studio, Photo Import & Faculty Packs
 
+The web edition includes 239 faculty members across 27 disciplines. Search by name or subject when assigning a course instructor, or open **People → Faculty** to send an in-game email. Professors join your contacts once you meet them or attend their class.
+
 Open the Character Studio at the start or anytime mid-run to tune hair, skin, eyes, top, collar, and bag colors independently alongside hairstyles, facial hair, glasses, outfits, and a 3-color card theme (`Primary / Accent / Glow`) with a 360° color wheel.
 
-If you'd rather import real photos or anime portraits, local face detection frames `1:1` avatar and `3:4` bust crops, extracts skin, hair, eyes, clothing, and glasses, and generates a matching chibi sprite automatically. If the source photo is too warm or dark, you can fix it first with Auto White Balance, a gray/white eyedropper, and exposure tuning.
+Import a photo or illustration and crop a `1:1` avatar and a `3:4` bust. The web edition analyzes the image locally and draws a sprite using the game's hairstyles, outfits, and colors. Android also supports automatic face and feature detection. If the source photo is too warm or dark, you can fix it first with Auto White Balance, a gray/white eyedropper, and exposure tuning.
 
 Every classmate and professor in the roster can be customized or exported as a `.campuspack` bundle. We also put together a separate faculty pack repo at [dku-faculty-campuspacks](https://github.com/guyong1449/dku-faculty-campuspacks) covering 239 DKU faculty members across 27 disciplines as ready-to-import `.campuspack` files, loadable via **Contacts → Portrait Library → Import Portrait Pack**.
 

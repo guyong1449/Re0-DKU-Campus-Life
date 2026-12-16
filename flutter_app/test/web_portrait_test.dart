@@ -1,13 +1,17 @@
 import 'package:dku_amcs_os_simulator/domain/models/campus_actor_profile.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
-import 'package:dku_amcs_os_simulator/domain/services/campus_custom_portrait_service.dart';
+import 'package:dku_amcs_os_simulator/platform/portrait_io.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_character_studio.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_custom_portrait_cropper.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait_image.dart'
+    if (dart.library.js_interop) 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait_image_web.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 
 void main() {
   test('Every built-in look has an actor palette', () {
@@ -43,8 +47,14 @@ void main() {
         ),
       ));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byType(CampusCustomPortraitActionBar),
-          kIsWeb ? findsNothing : findsOneWidget);
+      expect(find.byType(CampusCustomPortraitActionBar), findsOneWidget);
+      for (final key in [
+        'custom-portrait-import-btn',
+        'custom-portrait-batch-btn',
+        'sprite-mode-portrait'
+      ]) {
+        expect(find.byKey(ValueKey(key)), findsOneWidget);
+      }
       await tester.dragUntilVisible(
         find.byType(CampusStudioLookPicker),
         find.byType(ListView).first,
@@ -71,11 +81,43 @@ void main() {
           findsOneWidget);
     });
   }
-  if (kIsWeb) {
-    test('Browser library never opens a native file picker', () async {
-      expect(await CampusCustomPortraitService.loadPortraitLibrary(), isEmpty);
-      expect(await CampusCustomPortraitService.pickAndImportPortraitPack(),
-          isNull);
+  testWidgets(
+      'Custom portraits load from storage and absent files use built-in art',
+      (tester) async {
+    final dir = await tester
+        .runAsync(() => Directory.systemTemp.createTemp('portrait_test_'));
+    final file = File('${dir!.path}${Platform.pathSeparator}test.png');
+    addTearDown(() => dir.delete(recursive: true));
+    final appearance = CampusAppearance(
+      portraitLook: CampusPortraitLook.f03,
+      customPortrait: CampusCustomPortrait(
+        avatarPath: file.path,
+        bustPath: file.path,
+        sourcePath: '',
+        paletteColors: const [],
+      ),
+    );
+    Future<void> buildPortrait() => tester.pumpWidget(MaterialApp(
+          home: CampusPortrait(size: 120, appearance: appearance),
+        ));
+    await buildPortrait();
+    expect(find.byKey(const ValueKey('wata-face:f03')), findsOneWidget);
+    final context = tester.element(find.byType(CampusPortrait));
+    await tester.runAsync(() async {
+      await file.writeAsBytes(img.encodePng(img.Image(width: 3, height: 2)));
+      if (!context.mounted) fail('Portrait was disposed during decoding');
+      await precacheImage(
+        CampusPortraitImage(file),
+        context,
+        onError: (error, stack) => fail('Portrait decode failed: $error'),
+      ).timeout(const Duration(seconds: 10));
     });
-  }
+    await buildPortrait();
+    final portrait = find.byKey(ValueKey('custom-face:${file.path}'));
+    await tester.pump();
+    final raw = tester.widget<RawImage>(
+        find.descendant(of: portrait, matching: find.byType(RawImage)));
+    expect(raw.image?.width, 3);
+    expect(raw.image?.height, 2);
+  });
 }

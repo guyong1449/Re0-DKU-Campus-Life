@@ -1,7 +1,11 @@
 part of 'campus_run.dart';
 
 CampusRun _campusRunFromJson(Map<String, dynamic> json) {
-  final mentor = relationshipText(json['mentorName'], 24);
+  final rawMentor = json['mentorName'];
+  final mentor = rawMentor is String
+      ? CampusFacultyDirectory.find(rawMentor)?.nameZh ??
+          relationshipText(rawMentor, 24)
+      : null;
   final run = CampusRun(
       json['seed'] as int,
       demo: json['demo'] as bool? ?? false,
@@ -404,6 +408,14 @@ extension _CampusRunCodec on CampusRun {
         if (researchMentorKeys.isNotEmpty)
           'researchMentorKeys': List<String>.of(researchMentorKeys),
         'facultyNames': Map<String, String>.of(_facultyNames),
+        // An empty record distinguishes skipped courses from legacy saves.
+        if (_attendedFacultyCourses.isNotEmpty ||
+            completedCourseIds.isNotEmpty ||
+            transcript.isNotEmpty)
+          'attendedFacultyCourses': {
+            for (final entry in _attendedFacultyCourses.entries)
+              entry.key: entry.value.toList(),
+          },
         if (contactNames.isNotEmpty) 'contactNames': Map.of(contactNames),
         if (contactRoles.isNotEmpty) 'contactRoles': Map.of(contactRoles),
         if (contactLooks.isNotEmpty) 'contactLooks': Map.of(contactLooks),

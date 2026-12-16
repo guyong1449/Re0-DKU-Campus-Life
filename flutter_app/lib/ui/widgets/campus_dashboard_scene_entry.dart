@@ -200,12 +200,8 @@ class CampusDashboardSceneEntry {
     final target = effectiveTargetContactId == null
         ? null
         : campusContactById(run, effectiveTargetContactId);
-    final targetEn = target == null
-        ? null
-        : campusContactDisplayName(target.name, false);
-    final targetZh = target == null
-        ? null
-        : campusContactDisplayName(target.name, true);
+    final targetEn = target?.displayName(false);
+    final targetZh = target?.displayName(true);
     final usesRoommateDefault =
         selected.sceneSource == 'peerMeal' || selected.sceneSource == 'dormCoop';
     final roommateDefault =

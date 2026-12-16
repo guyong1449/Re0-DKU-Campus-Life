@@ -151,6 +151,7 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
 
   Future<void> lowEnergyReminder(
     BuildContext context, {
+    required VoidCallback onDismiss,
     required String speaker,
     required String line,
     String? detail,
@@ -163,7 +164,7 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
           detail: detail,
           detailWidget: null,
         ),
-      ]);
+      ], onDismiss: onDismiss);
 
   Future<void> nextWeek(BuildContext context, int week,
       {bool interSchoolUnlocked = false}) {
@@ -200,15 +201,30 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
         ),
       ]);
 
-  Future<void> _show(String label, List<CampusWeekNoticeLine> lines) {
+  bool _showingLowEnergy = false;
+
+  void dismissLowEnergy() {
+    if (_showingLowEnergy) dismiss();
+  }
+
+  Future<void> _show(String label, List<CampusWeekNoticeLine> lines,
+      {VoidCallback? onDismiss}) {
     if (_disposed) return Future.value();
     dismiss();
     final done = Completer<void>();
     _finished = done;
+    _showingLowEnergy = onDismiss != null;
     value = buildCampusWeekNoticeStrip(
       key: UniqueKey(),
       label: label,
       lines: lines,
+      onDismiss: onDismiss == null
+          ? null
+          : () {
+              if (!identical(_finished, done)) return;
+              dismiss();
+              onDismiss();
+            },
       onFinished: () {
         if (identical(_finished, done)) dismiss();
       },
@@ -220,6 +236,7 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
     final finished = _finished;
     if (finished == null) return;
     _finished = null;
+    _showingLowEnergy = false;
     value = null;
     finished.complete();
   }

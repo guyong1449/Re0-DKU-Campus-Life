@@ -1,11 +1,9 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_actor_profile.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/services/campus_custom_portrait_service.dart';
+import '../../platform/portrait_io.dart' show File;
 import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
@@ -189,17 +187,15 @@ class CampusPlayerSpriteModeBar extends StatelessWidget {
                       onTap: selectDefault,
                     ),
                   ),
-                  if (!kIsWeb) ...[
-                    Expanded(
-                      child: _SpriteModePill(
-                        key: const ValueKey('sprite-mode-portrait'),
-                        label: context.choose('Portrait', '立绘'),
-                        selected: mode == CampusPlayerSpriteMode.fromPortrait,
-                        accent: accent,
-                        onTap: () => _selectFromPortrait(context),
-                      ),
+                  Expanded(
+                    child: _SpriteModePill(
+                      key: const ValueKey('sprite-mode-portrait'),
+                      label: context.choose('Portrait', '立绘'),
+                      selected: mode == CampusPlayerSpriteMode.fromPortrait,
+                      accent: accent,
+                      onTap: () => _selectFromPortrait(context),
                     ),
-                  ],
+                  ),
                   Expanded(
                     child: _SpriteModePill(
                       key: const ValueKey('sprite-mode-custom'),
@@ -647,126 +643,122 @@ class _CampusPlayerSpriteEditorPageState
                                   ),
                                 ),
                               ),
-                              if (!kIsWeb) ...[
-                                Container(
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: BoxDecoration(
-                                    color: surfacePanel,
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: borderSubtle),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      _SpriteModePill(
-                                        label: context.choose('Art', '立绘'),
-                                        selected: !_photoMode,
-                                        accent: seafoam,
-                                        onTap: () {
-                                          CampusAudio.playSoftTap();
-                                          setState(() => _photoMode = false);
-                                        },
-                                      ),
-                                      _SpriteModePill(
-                                        label: context.choose('Photo', '真人'),
-                                        selected: _photoMode,
-                                        accent: seafoam,
-                                        onTap: () {
-                                          CampusAudio.playSoftTap();
-                                          setState(() => _photoMode = true);
-                                        },
-                                      ),
-                                    ],
-                                  ),
+                              Container(
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  color: surfacePanel,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: borderSubtle),
                                 ),
-                              ],
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _SpriteModePill(
+                                      label: context.choose('Art', '立绘'),
+                                      selected: !_photoMode,
+                                      accent: seafoam,
+                                      onTap: () {
+                                        CampusAudio.playSoftTap();
+                                        setState(() => _photoMode = false);
+                                      },
+                                    ),
+                                    _SpriteModePill(
+                                      label: context.choose('Photo', '真人'),
+                                      selected: _photoMode,
+                                      accent: seafoam,
+                                      onTap: () {
+                                        CampusAudio.playSoftTap();
+                                        setState(() => _photoMode = true);
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ],
                           ),
-                          if (!kIsWeb) ...[
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                if (hasCurrentPortrait)
-                                  OutlinedButton.icon(
-                                    key: const ValueKey('sprite-gen-current-portrait'),
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: seafoam,
-                                      side: BorderSide(
-                                        color: seafoam.withValues(alpha: 0.5),
-                                      ),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 9,
-                                        vertical: 5,
-                                      ),
-                                      minimumSize: const Size(0, 30),
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    onPressed: _extracting
-                                        ? null
-                                        : _generateFromCurrentOrPickedPortrait,
-                                    icon: const Icon(
-                                      Icons.auto_awesome_outlined,
-                                      size: 14,
-                                    ),
-                                    label: Text(
-                                      context.choose('Match Portrait', '从当前图生成'),
-                                      style: const TextStyle(fontSize: 11.5),
-                                    ),
-                                  ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              if (hasCurrentPortrait)
                                 OutlinedButton.icon(
-                                  key: const ValueKey('sprite-gen-pick-portrait'),
+                                  key: const ValueKey('sprite-gen-current-portrait'),
                                   style: OutlinedButton.styleFrom(
-                                    foregroundColor: gameInk,
-                                    side: const BorderSide(color: borderDefault),
+                                    foregroundColor: seafoam,
+                                    side: BorderSide(
+                                      color: seafoam.withValues(alpha: 0.5),
+                                    ),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 9,
                                       vertical: 5,
                                     ),
                                     minimumSize: const Size(0, 30),
-                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
                                   ),
                                   onPressed: _extracting
                                       ? null
-                                      : _pickNewPortraitForChibi,
+                                      : _generateFromCurrentOrPickedPortrait,
                                   icon: const Icon(
-                                    Icons.image_search_outlined,
+                                    Icons.auto_awesome_outlined,
                                     size: 14,
                                   ),
                                   label: Text(
-                                    context.choose('Pick Image', '选图生成'),
+                                    context.choose('Match Portrait', '从当前图生成'),
                                     style: const TextStyle(fontSize: 11.5),
                                   ),
                                 ),
-                                OutlinedButton.icon(
-                                  key: const ValueKey('sprite-match-colors-btn'),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: gameInk,
-                                    side: const BorderSide(color: borderDefault),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 5,
-                                    ),
-                                    minimumSize: const Size(0, 30),
-                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              OutlinedButton.icon(
+                                key: const ValueKey('sprite-gen-pick-portrait'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: gameInk,
+                                  side: const BorderSide(color: borderDefault),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 5,
                                   ),
-                                  onPressed: _extracting
-                                      ? null
-                                      : _extractColorsOnlyFromPortrait,
-                                  icon: const Icon(
-                                    Icons.colorize_outlined,
-                                    size: 14,
-                                  ),
-                                  label: Text(
-                                    context.choose('Match Colors', '仅抽配色'),
-                                    style: const TextStyle(fontSize: 11.5),
-                                  ),
+                                  minimumSize: const Size(0, 30),
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                 ),
-                              ],
-                            ),
-                          ],
+                                onPressed: _extracting
+                                    ? null
+                                    : _pickNewPortraitForChibi,
+                                icon: const Icon(
+                                  Icons.image_search_outlined,
+                                  size: 14,
+                                ),
+                                label: Text(
+                                  context.choose('Pick Image', '选图生成'),
+                                  style: const TextStyle(fontSize: 11.5),
+                                ),
+                              ),
+                              OutlinedButton.icon(
+                                key: const ValueKey('sprite-match-colors-btn'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: gameInk,
+                                  side: const BorderSide(color: borderDefault),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 5,
+                                  ),
+                                  minimumSize: const Size(0, 30),
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                onPressed: _extracting
+                                    ? null
+                                    : _extractColorsOnlyFromPortrait,
+                                icon: const Icon(
+                                  Icons.colorize_outlined,
+                                  size: 14,
+                                ),
+                                label: Text(
+                                  context.choose('Match Colors', '仅抽配色'),
+                                  style: const TextStyle(fontSize: 11.5),
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),

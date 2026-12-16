@@ -4,7 +4,7 @@
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fff5ea">
+  <meta name="theme-color" content="#c6e4db">
   <meta name="description" content="从零开始的 DKU CS 生活。选课、交朋友、解锁校园故事，体验 7 周快局或 24 周长线模式。">
   <link rel="preload" href="flutter_bootstrap.js" as="script" fetchpriority="high">
   <link rel="preload" href="main.dart.js" as="script">
@@ -13,45 +13,178 @@
   <link rel="preload" href="assets/assets/curriculum.json" as="fetch" crossorigin>
   <link rel="preload" href="assets/assets/events.json" as="fetch" crossorigin>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="campus-sides.css" media="(min-width:960px)">
   <title>Re:DKU · 从零开始的 DKU CS 生活</title>
   <style>
-    * { box-sizing: border-box }
+    * { box-sizing:border-box }
     html, body { height:100%; margin:0; overflow:hidden }
-    body { background:#e1e9df; color:#23332a; font:15px system-ui,sans-serif }
-    #game { position:relative; height:100%; width:min(100%, 760px); margin:auto;
-      background:#fff5ea; box-shadow:0 0 60px #1e483613 }
-    #loading { position:absolute; inset:0; margin:auto; height:fit-content;
-      z-index:10; text-align:center; pointer-events:none }
-    strong { font:bold 56px Georgia,serif; color:#17131b; letter-spacing:-3px }
-    strong span { color:#7765a9 }
-    p { margin:14px auto; color:#4f5a4d }
-    progress:not([hidden]) { display:block; width:170px; height:6px; margin:auto; accent-color:#1e6b47 }
-    #loading button { pointer-events:auto; padding:10px 18px; border:0; border-radius:24px;
-      background:#1e6b47; color:white; font:inherit; cursor:pointer }
+    body {
+      --lake:linear-gradient(#c6e4db, #ecf3de 34%, #fff3cf 49.98%, #accfc2 50%, #d9ebce 71%, #a2cdb4);
+      position:relative;
+      height:100dvh;
+      background:var(--lake);
+      color:#284a40;
+      font:15px system-ui,sans-serif;
+    }
+    #game, #loading {
+      position:absolute;
+      inset:0;
+      margin:auto;
+      width:100%;
+    }
+    #game { opacity:0; pointer-events:none; background:#fff5ea; z-index:2 }
+    .ready #game { opacity:1; pointer-events:auto }
+    #loading {
+      z-index:1;
+      text-align:center;
+      pointer-events:none;
+    }
+    .ready #loading { opacity:0 }
+    @media (min-width:960px) {
+      #game, #loading { width:760px }
+      #game {
+        inset:clamp(8px, 1.8vh, 22px) 0;
+        border-radius:clamp(16px, 2.8vh, 28px);
+        overflow:hidden;
+        box-shadow:0 0 0 3px #fff9e6b3, 0 7px 25px #345d502b, 0 2px 4px #345d502b;
+      }
+    }
+    @media (max-height:540px) {
+      #game { inset:0; border-radius:0 }
+    }
+    #logo {
+      position:absolute;
+      bottom:55%;
+      width:100%;
+      font:bold min(19vw, 12vh, 94px)/1 Georgia,serif;
+      letter-spacing:-.064em;
+      color:#241f2a;
+    }
+    #logo span { color:#7765a9 }
+    #logo svg { display:block; width:2.1em; margin:0 auto .11em }
+    #logo small {
+      display:block;
+      margin:.8em 0 0 .25em;
+      font:600 min(3vw, 1.68vh, 13px)/1.25 system-ui,sans-serif;
+      letter-spacing:.25em;
+      color:#51685a;
+    }
+    #shore {
+      position:absolute;
+      bottom:50%;
+      left:50%;
+      transform:translateX(-50%);
+      width:min(100vw, 920px);
+      height:10%;
+    }
+    @media (min-width:960px) {
+      #shore { mask-image:linear-gradient(to right, transparent, black 8%, black 92%, transparent) }
+    }
+    #ripples { position:absolute; width:100%; left:0; top:50%; height:42% }
+    #flock {
+      display:block;
+      margin:0 auto;
+      width:min(68vw, 34vh, 270px);
+    }
+    #arrival { position:absolute; width:100%; top:54% }
+    #status { margin:clamp(6px, 2vh, 20px) 0; font-size:14px; letter-spacing:.07em }
+    #loading button {
+      pointer-events:auto;
+      padding:12px 24px;
+      border:0;
+      border-radius:24px;
+      background:#1e6b47;
+      color:white;
+      font:inherit;
+      cursor:pointer;
+    }
+    @media (max-height:320px) {
+      #arrival:has(button:not([hidden])) #flock { display:none }
+    }
+    #loading button:hover { background:#18583c }
+    @media (prefers-reduced-motion:no-preference) {
+      #game, #loading { transition:opacity .22s ease-out }
+      #flock { animation:sail 5s ease-in-out infinite alternate }
+      #flock use { animation:bob 1.8s ease-in-out infinite alternate }
+      #flock use:last-child { animation-delay:-1s }
+      @keyframes sail { from { transform:translateX(-8%) } to { transform:translateX(8%) } }
+      @keyframes bob { to { translate:0 -3px } }
+    }
   </style>
 </head>
 <body>
   <main id="game"></main>
   <div id="loading" role="status">
-    <strong><span>Re</span>:DKU</strong>
-    <p id="status">正在加载校园…</p>
-    <progress aria-label="加载游戏"></progress>
-    <button hidden onclick="location.reload()">重新加载</button>
-    <noscript>请打开 JavaScript 后重新加载游戏。</noscript>
+    <div id="logo">
+      <svg viewBox="0 0 210 88" aria-hidden="true">
+        <circle fill="#ffde92" cx="106" cy="45" r="40"/>
+        <path fill="#fffdf1" d="M3 53Q14 47 26 48C32 30 51 30 60 41Q75 39 80 50L106 53ZM109 34L136 31Q146 13 162 24Q173 22 180 31L201 34Z"/>
+        <path fill="none" stroke="#508373" stroke-width="2.5" stroke-linecap="round" d="M54 14q7 0 11 5 3-7 10-8m2 17q5-1 9 4 1-5 7-7"/>
+        <g fill="#588971">
+          <path d="M7 78q0-9 13-9 0-21 18-13 10-1 15 10 11-3 15 12zm134 0q-2-15 14-14 8-23 26-10 10 0 10 14 12 0 12 10z"/>
+        </g>
+        <path fill="#78a69d" d="M49 54h116v24H49z"/>
+        <path fill="#fff6e0" d="M51 52h6v26h-6zm13 0h6v26h-6zm13 0h6v26h-6zm53 0h6v26h-6zm13 0h6v26h-6zm13 0h6v26h-6z"/>
+        <path fill="#4a796e" d="M40 49h133l-5 6H45z"/>
+        <path fill="#fffbea" d="M38 46h137v4H38zm50-11h37v43H88z"/>
+        <path fill="#427266" d="M98 78V53a9 9 0 0 1 18 0v25z"/>
+        <path fill="#8db281" d="M3 78q10-12 22-4 16-21 34-6 14-3 22 10zm130 0q9-12 24-9 12-11 24 0 16-1 27 9z"/>
+        <path stroke="#719985" stroke-width="3" stroke-linecap="round" d="M4 79h202m-167 6h39m40 0h42"/>
+      </svg>
+      <span>Re</span>:DKU
+      <small>DUKE KUNSHAN UNIVERSITY</small>
+    </div>
+    <svg id="shore" viewBox="0 0 920 100" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="#c6d9b9" d="M0 24Q61 10 143 41T250 68Q310 84 385 84Q515 66 555 78Q683 82 757 51T920 20V100H0Z"/>
+      <path fill="#a7c7ad" d="M0 49Q42 26 113 61T264 81Q308 86 373 93H553Q602 88 655 89Q697 69 732 74Q758 59 782 66Q854 20 920 46V100H0Z"/>
+      <path fill="#86ae92" d="M0 61Q74 37 141 87Q201 85 221 100H0ZM662 100Q703 91 721 95Q750 77 791 85Q867 39 920 62V100Z"/>
+    </svg>
+    <svg id="ripples" viewBox="0 0 760 350" preserveAspectRatio="none" aria-hidden="true">
+      <g fill="#fffde4" opacity=".78">
+        <path d="M8 21l83-2 84 2-105 2zm154 24 34-2 55 2-52 2zM462 19l109-2 85 2-77 2zM574 79l47-2 42 2-44 2zM93 205l61-2 39 2-37 2zm413 57 67-2 74 2-70 2z"/>
+        <path d="M133 108q0 10 10 10-10 0-10 10 0-10-10-10 10 0 10-10m425 41q0 8 8 8-8 0-8 8 0-8-8-8 8 0 8-8"/>
+      </g>
+    </svg>
+    <div id="arrival">
+      <svg id="flock" viewBox="0 0 270 80" aria-hidden="true">
+        <defs>
+          <g id="duckling">
+            <ellipse cx="33" cy="42" rx="31" ry="4" fill="#73ab96"/>
+            <path fill="currentColor" stroke="#987956" stroke-width="1.6" d="M8 27q-4-8 5-5 14 6 22-1C30-2 62-5 59 20Q55 46 23 40Q12 37 8 27Z"/>
+            <path fill="#e9c580" d="M16 26q10 4 20 0c7 4-14 14-20 0"/>
+            <path fill="#ed9f42" d="M58 16l11 3q-4 5-12 2Z"/>
+            <circle cx="51" cy="15" r="2" fill="#51483d"/>
+            <ellipse cx="47" cy="20" rx="3" ry="1.6" fill="#f6b79b"/>
+            <path stroke="#fffce0" stroke-width="2.5" stroke-linecap="round" d="M2 40h18m17 0h25M20 47h30"/>
+          </g>
+        </defs>
+        <use href="#duckling" x="11" y="55" color="#ffdf8d" transform="scale(.54)"/>
+        <use href="#duckling" x="89" y="45" color="#ffe39b" transform="scale(.6)"/>
+        <use href="#duckling" x="157" y="42" color="#ffdf8d" transform="scale(.64)"/>
+        <use href="#duckling" x="151" y="8" color="#fff9e4" transform="scale(1.13)"/>
+      </svg>
+      <p id="status">正在加载校园…</p>
+      <button hidden onclick="location.reload()">重新加载</button>
+      <noscript>请打开 JavaScript 后重新加载游戏。</noscript>
+    </div>
   </div>
   <script>
     const loading = document.getElementById("loading");
+    const retry = loading.querySelector("button");
     function loadFailed() {
-      document.getElementById("status").textContent = "加载超时，请检查网络后重试。";
-      loading.querySelector("progress").hidden = true;
-      loading.querySelector("button").hidden = false;
+      if (document.body.classList.contains("ready")) return;
+      document.getElementById("status").textContent = "校园加载失败，请检查网络后重试。";
+      retry.hidden = false;
     }
     const timeout = setTimeout(loadFailed, 60000);
     window.addEventListener("flutter-first-frame", () => {
       clearTimeout(timeout);
-      loading.remove();
+      retry.hidden = true;
+      document.body.classList.add("ready");
+      setTimeout(() => loading.remove(), 250);
     }, { once:true });
   </script>
   <script src="flutter_bootstrap.js" async onerror="loadFailed()"></script>
+  <script defer src="campus-sides.js" fetchpriority="low"></script>
 </body>
 </html>

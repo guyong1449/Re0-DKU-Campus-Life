@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_stat_preview.dart';
+import '../../domain/engine/campus_week_settlement.dart';
 import '../../domain/engine/campus_gameplay_models.dart';
 import '../../domain/engine/campus_task_board.dart';
 import '../../domain/models/campus_run.dart';
@@ -98,6 +99,9 @@ class CampusDashboardRecoveryPanel {
       {required VoidCallback onChoose}) {
     final isRest = option.actionId == 'rest';
     final endsRun = isRest && run.totalWeekPlayed == run.campaignWeeks;
+    final nextEnergy = isRest && !endsRun
+        ? CampusWeekSettlement.restEnergyPreview(run)
+        : null;
     final deltas = CampusStatPreviewEngine.previewBaseActionDeltas(
       run,
       option.actionId,
@@ -165,6 +169,31 @@ class CampusDashboardRecoveryPanel {
                           fontSize: 11.5,
                           fontWeight: FontWeight.w400),
                     ),
+                  if (nextEnergy != null) ...[
+                    Text(
+                      context.choose(
+                        'Next week · $nextEnergy energy (+${nextEnergy - run.energy})',
+                        '下周精力 $nextEnergy（+${nextEnergy - run.energy}）',
+                      ),
+                      key: const ValueKey('rest-energy-preview'),
+                      style: const TextStyle(
+                          color: energyAccent,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      CampusWeekSettlement.isDeepRestEligible(run)
+                          ? context.choose(
+                              'Deep rest fully restores your energy.',
+                              '这次是深度休整，精力回满。',
+                            )
+                          : context.choose(
+                              'More energy left usually means a bigger recovery, up to your cap.',
+                              '剩余精力越多，通常恢复得越多，最多回满。',
+                            ),
+                      style: const TextStyle(color: softInk, fontSize: 11.5),
+                    ),
+                  ],
                   if (energyLabel != null)
                     Semantics(
                       label: context.choose(

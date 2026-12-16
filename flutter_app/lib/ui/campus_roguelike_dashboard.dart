@@ -22,6 +22,7 @@ import 'campus_ending_page.dart';
 import '../domain/engine/campus_gameplay_action_rules.dart';
 import '../domain/engine/campus_gameplay_week_progression.dart';
 import 'widgets/campus_weekly_rewards_toast.dart';
+import 'widgets/campus_dashboard_activity_areas.dart' show lowEnergyHintDismissedKey;
 
 class CampusRoguelikeDashboard extends StatefulWidget {
   const CampusRoguelikeDashboard({
@@ -47,9 +48,11 @@ class CampusRoguelikeDashboard extends StatefulWidget {
     this.onCourses,
     this.onSaveCoursesAndRoommate,
     this.onShopAction,
+    this.onSaveHintPreference,
   });
 
   final CampusRun run;
+  final Future<bool> Function(CampusRun)? onSaveHintPreference;
   final CampusTab? initialTab;
   final bool editCoursesOnOpen;
   final VoidCallback? onEditProfile;
@@ -105,7 +108,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   void dispose() {
     CampusAudio.setScene(CampusBgmScene.daily);
 
-    _modulesInstance?.dispose();
     _weekNotices.dispose();
     super.dispose();
   }
@@ -391,8 +393,23 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     startCourseEditor: _startCourseEditor,
     mealPrice: _mealPrice,
     mealRecoveryPreview: () => _mealRecoveryPreview,
+    dismissLowEnergyHint: _dismissLowEnergyHint,
     onDismissSparkIntro: _dismissSparkIntro,
   );
+
+  Future<void> _dismissLowEnergyHint() async {
+    final current = widget.readSettledRun?.call() ?? run;
+    if (current.roguelikeCounters[lowEnergyHintDismissedKey] == 1) return;
+    _weekNotices.dismissLowEnergy();
+    _updateDashboard(() {
+      current.roguelikeCounters[lowEnergyHintDismissedKey] = 1;
+    });
+    final save = widget.onSaveHintPreference;
+    if (save != null && !await save(current)) {
+      current.roguelikeCounters.remove(lowEnergyHintDismissedKey);
+      if (mounted) setState(() {});
+    }
+  }
 
   void _dismissSparkIntro() {
     if (run.roguelikeCounters['sparkIntroSeen'] == 1) return;
