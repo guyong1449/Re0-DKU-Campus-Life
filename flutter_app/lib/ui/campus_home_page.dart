@@ -43,6 +43,14 @@ class CampusHome extends StatefulWidget {
 
 class _CampusHomeState extends State<CampusHome> {
   _CampusMode? _pickedMode;
+  final _homeScroll = ScrollController();
+
+  @override
+  void dispose() {
+    _homeScroll.dispose();
+    super.dispose();
+  }
+
   bool _hasPendingLoungeResidents = false;
   bool _hasPendingLoungeScene = false;
   bool _hasPendingLoungeActivity = false;
@@ -237,9 +245,11 @@ class _CampusHomeState extends State<CampusHome> {
     final ok = await showCampusConfirmDialog(
       context,
       dialogKey: const ValueKey('campus-restart-slot-confirmation'),
-      title: 'Restart slot $index?',
-      message: 'Starting a new run will overwrite this save.',
-      confirmLabel: 'Restart',
+      title: context.choose('Restart slot $index?', '重开存档 $index？'),
+      message: context.choose(
+          'Starting a new run will overwrite this save.', '开始新游戏会覆盖这个存档。'),
+      cancelLabel: context.choose('Cancel', '取消'),
+      confirmLabel: context.choose('Restart', '重开'),
     );
     if (!ok || !mounted) return;
     await _startRoguelike(
@@ -267,12 +277,28 @@ class _CampusHomeState extends State<CampusHome> {
         run?.phase == CampusPhase.finale;
     final continuing = run?.campaignWeeks == selectedCampaignWeeks &&
         (run?.phase != CampusPhase.finale || viewingFinale);
-    return ListView(padding: semesterPadding, children: [
+    final children = <Widget>[
       CampusPaper(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            widget.onToggleLanguage == null ? 20 : 4,
+            16,
+            16,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (widget.onToggleLanguage != null)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(
+                    key: const ValueKey('campus-language-toggle'),
+                    onPressed: controller.busy ? null : widget.onToggleLanguage,
+                    style: TextButton.styleFrom(foregroundColor: softInk),
+                    icon: const Icon(Icons.language_rounded, size: 17),
+                    label: Text(context.choose('中文', 'English')),
+                  ),
+                ),
               const CampusTitleMark(),
               if (!save.seenAiNotice) ...const [
                 SizedBox(height: 8),
@@ -309,27 +335,6 @@ class _CampusHomeState extends State<CampusHome> {
           onEditCourses: controller.busy || !run.canEditCurrentCourses
               ? null
               : widget.onEditCourses,
-        ),
-        const SizedBox(height: 12),
-        CampusLoungeCard(
-          run: run,
-          appearance: save.appearance,
-          savedResidentIds: _hasPendingLoungeResidents
-              ? _pendingLoungeResidentIds
-              : save.loungeResidentIds,
-          savedSceneId: _hasPendingLoungeScene
-              ? _pendingLoungeSceneId
-              : save.loungeBackdropId,
-          savedActivityOverride: _hasPendingLoungeActivity
-              ? _pendingLoungeActivityOverride
-              : save.loungeActivityOverride,
-          savedExpressionOverride: _hasPendingLoungeExpression
-              ? _pendingLoungeExpressionOverride
-              : save.loungeExpressionOverride,
-          savedFxOverride: _hasPendingLoungeFx
-              ? _pendingLoungeFxOverride
-              : save.loungeFxOverride,
-          onLoungeChanged: _saveLoungePreferences,
         ),
       ],
       const SizedBox(height: 16),
@@ -372,18 +377,21 @@ class _CampusHomeState extends State<CampusHome> {
                   : () => _startRoguelike(
                         context,
                         campaignWeeks: selectedCampaignWeeks,
-                        slotId: !save.campusSlots.containsKey(save.activeCampusSlot) ? save.activeCampusSlot : save.nextAvailableCampusSlotId(),
+                        slotId:
+                            !save.campusSlots.containsKey(save.activeCampusSlot)
+                                ? save.activeCampusSlot
+                                : save.nextAvailableCampusSlotId(),
                       ),
           icon: Icon(viewingFinale
               ? Icons.auto_stories_outlined
               : continuing
-              ? Icons.play_arrow_rounded
-              : Icons.arrow_forward_rounded),
+                  ? Icons.play_arrow_rounded
+                  : Icons.arrow_forward_rounded),
           label: Text(viewingFinale
               ? context.choose('View ending report', '查看结算界面')
               : continuing
-              ? context.choose('Continue game', '继续游戏')
-              : context.choose('Start game', '开始游戏'))),
+                  ? context.choose('Continue game', '继续游戏')
+                  : context.choose('Start game', '开始游戏'))),
       if (viewingFinale) ...[
         const SizedBox(height: 10),
         OutlinedButton.icon(
@@ -410,10 +418,36 @@ class _CampusHomeState extends State<CampusHome> {
         ),
       ],
       const SizedBox(height: 12),
+      CampusIsolateMonitorCard(controller: controller),
+      if (run != null) ...[
+        const SizedBox(height: 12),
+        CampusLoungeCard(
+          run: run,
+          appearance: save.appearance,
+          savedResidentIds: _hasPendingLoungeResidents
+              ? _pendingLoungeResidentIds
+              : save.loungeResidentIds,
+          savedSceneId: _hasPendingLoungeScene
+              ? _pendingLoungeSceneId
+              : save.loungeBackdropId,
+          savedActivityOverride: _hasPendingLoungeActivity
+              ? _pendingLoungeActivityOverride
+              : save.loungeActivityOverride,
+          savedExpressionOverride: _hasPendingLoungeExpression
+              ? _pendingLoungeExpressionOverride
+              : save.loungeExpressionOverride,
+          savedFxOverride: _hasPendingLoungeFx
+              ? _pendingLoungeFxOverride
+              : save.loungeFxOverride,
+          onLoungeChanged: _saveLoungePreferences,
+        ),
+      ],
+      const SizedBox(height: 12),
       CampusSaveSlotsCard(
-        backupControls: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-            ? CampusSaveBackupControls(controller: controller)
-            : null,
+        backupControls:
+            !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+                ? CampusSaveBackupControls(controller: controller)
+                : null,
         onViewEnding: (slotId) async {
           if (controller.save?.activeCampusSlot != slotId) {
             final ok = await controller.dispatch(
@@ -433,7 +467,16 @@ class _CampusHomeState extends State<CampusHome> {
           );
           if (!ok || !mounted) return;
           final nextRun = controller.save?.campus;
-          if (nextRun != null) {
+          if (nextRun == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted || !_homeScroll.hasClients) return;
+              _homeScroll.animateTo(
+                0,
+                duration: const Duration(milliseconds: 280),
+                curve: Curves.easeOutCubic,
+              );
+            });
+          } else {
             setState(() {
               _pickedMode = nextRun.campaignWeeks <= 7
                   ? _CampusMode.quick
@@ -464,10 +507,13 @@ class _CampusHomeState extends State<CampusHome> {
           final idx = GameSave.campusSlotNumber(slotId);
           final ok = await showCampusConfirmDialog(
             context,
-            title: 'Delete slot $idx?',
-            message:
-                'This clears the run in this slot. Achievements and collection data are kept.',
-            confirmLabel: 'Delete',
+            title: context.choose('Delete slot $idx?', '删除存档 $idx？'),
+            message: context.choose(
+              'This clears the run in this slot. Achievements and collection data are kept.',
+              '本局进度将被删除。成就和收藏会保留。',
+            ),
+            cancelLabel: context.choose('Cancel', '取消'),
+            confirmLabel: context.choose('Delete', '删除'),
             destructive: true,
           );
           if (ok && mounted) {
@@ -478,26 +524,11 @@ class _CampusHomeState extends State<CampusHome> {
           }
         },
       ),
-      const SizedBox(height: 12),
-      CampusIsolateMonitorCard(controller: controller),
-      if (widget.onToggleLanguage != null) ...[
-        const SizedBox(height: 16),
-        Center(
-          child: TextButton.icon(
-            key: const ValueKey('campus-language-toggle'),
-            onPressed: controller.busy ? null : widget.onToggleLanguage,
-            style: TextButton.styleFrom(
-              foregroundColor: softInk,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            ),
-            icon: const Icon(Icons.language_rounded, size: 17),
-            label: const Text(
-              'EN / ZH',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-      ],
-    ]);
+    ];
+    return ListView(
+      controller: _homeScroll,
+      padding: semesterPadding,
+      children: children,
+    );
   }
 }

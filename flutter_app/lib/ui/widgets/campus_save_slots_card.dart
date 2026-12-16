@@ -218,7 +218,9 @@ class _CampusSaveSlotsCardState extends State<CampusSaveSlotsCard> {
     final expanded = _expandedSlotId == slotId && slotRun != null;
     final slotNumber = GameSave.campusSlotNumber(slotId);
     final statusText = slotRun == null
-        ? context.choose('Tap to start a new run', '点击开启新存档')
+        ? selected
+            ? context.choose('Selected · Use Start game', '已选中，点上方“开始游戏”')
+            : context.choose('Tap to select', '点击选择')
         : slotRun.phase == CampusPhase.finale
             ? context.choose(
                 'S${slotRun.sessionIndex} · ${slotRun.campaignWeeks}w · Finished',
@@ -351,8 +353,12 @@ class _CampusSaveSlotsCardState extends State<CampusSaveSlotsCard> {
                   const SizedBox(width: 9),
                   Expanded(
                     child: Semantics(
-                      label:
-                          'Slot $slotNumber$nameSuffix, $statusText${endingLine == null ? '' : ', $endingLine'}',
+                      label: [
+                        context.choose('Slot $slotNumber', '存档 $slotNumber') +
+                            nameSuffix,
+                        statusText,
+                        if (endingLine != null) endingLine,
+                      ].join(', '),
                       excludeSemantics: true,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -371,7 +377,7 @@ class _CampusSaveSlotsCardState extends State<CampusSaveSlotsCard> {
                           const SizedBox(height: 2),
                           Text(
                             statusText,
-                            maxLines: 1,
+                            maxLines: slotRun == null ? null : 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: softInk,

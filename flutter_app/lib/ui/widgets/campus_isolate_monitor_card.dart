@@ -4,12 +4,8 @@ import '../game_controller.dart';
 import '../language.dart';
 import '../theme.dart';
 
-/// Collapsible 4-isolate runtime monitor card displayed on the home screen.
 class CampusIsolateMonitorCard extends StatefulWidget {
-  const CampusIsolateMonitorCard({
-    super.key,
-    required this.controller,
-  });
+  const CampusIsolateMonitorCard({super.key, required this.controller});
 
   final GameController controller;
 
@@ -18,186 +14,202 @@ class CampusIsolateMonitorCard extends StatefulWidget {
       _CampusIsolateMonitorCardState();
 }
 
-class _CampusIsolateMonitorCardState extends State<CampusIsolateMonitorCard> {
+class _CampusIsolateMonitorCardState extends State<CampusIsolateMonitorCard>
+    with SingleTickerProviderStateMixin {
   bool _expanded = false;
-
+  bool _reveal = false;
+  late final AnimationController _pulse;
   GameController get _controller => widget.controller;
 
-  String _formatShortDuration(int totalSeconds) {
-    final hours = totalSeconds ~/ 3600;
-    final minutes = (totalSeconds % 3600) ~/ 60;
-    final seconds = totalSeconds % 60;
-    if (hours > 0) {
-      return '$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+  @override
+  void initState() {
+    super.initState();
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
+    _controller.clock.addListener(_onTick);
+  }
+
+  void _onTick() => _pulse.forward(from: 0);
+
+  @override
+  void didUpdateWidget(CampusIsolateMonitorCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.controller != oldWidget.controller) {
+      oldWidget.controller.clock.removeListener(_onTick);
+      _controller.clock.addListener(_onTick);
+      _pulse.reset();
     }
-    return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  void dispose() {
+    _controller.clock.removeListener(_onTick);
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  void _showDetails() {
+    if (!_reveal) return;
+    _reveal = false;
+    Scrollable.ensureVisible(
+      context,
+      alignment: .12,
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  String _timing(int calls, double ms) {
+    if (calls == 0) return context.choose('No calls yet', '尚无调用记录');
+    final duration = ms.toStringAsFixed(1);
+    return context.choose(
+      '$calls successful · Last $duration ms',
+      '成功 $calls 次 · 最近 $duration ms',
+    );
+  }
+
+  String _playTime(int total) {
+    String pad(int n) => n.toString().padLeft(2, '0');
+    final hours = total ~/ 3600;
+    return '${hours > 0 ? "$hours:" : ""}${pad(total ~/ 60 % 60)}:${pad(total % 60)}';
   }
 
   @override
   Widget build(BuildContext context) {
-    final activeCount = _controller.clockRunning ? 4 : 3;
-    return Container(
+    final running = _controller.clockRunning;
+    return Material(
       key: const ValueKey('campus-isolate-monitor-card'),
-      decoration: BoxDecoration(
-        color: surfacePanel,
+      color: surfacePanel,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: borderDefault),
+        side: const BorderSide(color: borderDefault),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          InkWell(
-            key: const ValueKey('campus-isolate-monitor-toggle'),
-            borderRadius: BorderRadius.circular(18),
-            onTap: () => setState(() => _expanded = !_expanded),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.memory_outlined,
-                    size: 18,
-                    color: sky,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      context.choose('Live Isolate Monitor', '实时线程监视器'),
-                      style: campusHeading.copyWith(
-                        fontSize: 14,
-                        color: gameInk,
+      clipBehavior: Clip.antiAlias,
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        onEnd: _showDetails,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              expanded: _expanded,
+              child: InkWell(
+                key: const ValueKey('campus-isolate-monitor-toggle'),
+                onTap: () => setState(() {
+                  _expanded = !_expanded;
+                  _reveal = _expanded;
+                }),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.memory_outlined, size: 20, color: sky),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          context.choose('Isolate monitor', '运行监视器'),
+                          style: campusHeading.copyWith(
+                              fontSize: 14, color: gameInk),
+                        ),
                       ),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _controller.clockRunning
-                          ? academicMist
-                          : energyMist,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.circle,
-                          size: 7,
-                          color: _controller.clockRunning
-                              ? seafoam
-                              : energyAccent,
+                      ScaleTransition(
+                        key: const ValueKey('campus-clock-pulse'),
+                        scale: TweenSequence<double>([
+                          TweenSequenceItem(
+                              tween: Tween(begin: 1.0, end: 1.45), weight: 30),
+                          TweenSequenceItem(
+                              tween: Tween(begin: 1.45, end: 1.0), weight: 70),
+                        ]).animate(_pulse),
+                        child: Icon(
+                          running
+                              ? Icons.monitor_heart_outlined
+                              : Icons.pause_circle_outline,
+                          color: running ? seafoam : softInk,
+                          size: 18,
                         ),
-                        const SizedBox(width: 5),
-                        Text(
-                          '$activeCount/4 Isolates',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: _controller.clockRunning
-                                ? seafoam
-                                : energyAccent,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 12),
+                      AnimatedRotation(
+                        turns: _expanded ? .5 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: const Icon(Icons.expand_more_rounded,
+                            size: 20, color: softInk),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    _expanded
-                        ? Icons.expand_less_rounded
-                        : Icons.expand_more_rounded,
-                    size: 20,
-                    color: softInk,
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-          if (_expanded)
-            ValueListenableBuilder<int>(
-              valueListenable: _controller.clock,
-              builder: (context, _, __) => Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            if (_expanded)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _IsolateRow(
-                      rowKey: const ValueKey('isolate-row-main'),
+                      key: const ValueKey('isolate-row-main'),
                       icon: Icons.touch_app_outlined,
                       accent: seafoam,
                       tint: academicMist,
-                      title: 'Main UI Isolate',
-                      subtitle: context.choose(
-                        'Root · Rendering, input & audio',
-                        'Root · 界面渲染、交互与音频',
-                      ),
+                      title: context.choose('Root · UI', 'Root · 主界面'),
                       metric: _controller.foreground
-                          ? context.choose('Foreground', '前台')
+                          ? context.choose(
+                              'Foreground · Input & rendering', '前台 · 交互与渲染')
                           : context.choose('Background', '后台'),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     _IsolateRow(
-                      rowKey: const ValueKey('isolate-row-scheduler'),
+                      key: const ValueKey('isolate-row-scheduler'),
                       icon: Icons.account_tree_outlined,
                       accent: sky,
                       tint: professionalMist,
-                      title: 'Scheduler Isolate',
-                      subtitle: context.choose(
-                        'Worker · Scheduling, turns & rules',
-                        'Worker · 调度、周结算与规则引擎',
-                      ),
-                      metric: context.choose(
-                        '${_controller.schedulerCalls} calls · ${_controller.schedulerMs.toStringAsFixed(1)} ms',
-                        '${_controller.schedulerCalls} 次 · ${_controller.schedulerMs.toStringAsFixed(1)} ms',
-                      ),
+                      title:
+                          context.choose('Scheduler · On demand', '调度 · 按需启动'),
+                      metric: _timing(
+                          _controller.schedulerCalls, _controller.schedulerMs),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     _IsolateRow(
-                      rowKey: const ValueKey('isolate-row-storage'),
+                      key: const ValueKey('isolate-row-storage'),
                       icon: Icons.save_outlined,
                       accent: moneyAccent,
                       tint: moneyMist,
-                      title: 'Storage Isolate',
-                      subtitle: context.choose(
-                        'Worker · Atomic save I/O & .bak recovery',
-                        'Worker · JSON 原子落盘与备份恢复',
-                      ),
-                      metric: context.choose(
-                        '${_controller.storageCalls} calls · ${_controller.storageMs.toStringAsFixed(1)} ms',
-                        '${_controller.storageCalls} 次 · ${_controller.storageMs.toStringAsFixed(1)} ms',
-                      ),
+                      title: context.choose('Storage · On demand', '存储 · 按需启动'),
+                      metric: _timing(
+                          _controller.storageCalls, _controller.storageMs),
                     ),
-                    const SizedBox(height: 8),
-                    _IsolateRow(
-                      rowKey: const ValueKey('isolate-row-clock'),
-                      icon: Icons.schedule_rounded,
-                      accent: energyAccent,
-                      tint: energyMist,
-                      title: 'Clock IRQ Isolate',
-                      subtitle: context.choose(
-                        'Resident · 1 Hz heartbeat & run timer',
-                        'Resident · 1 Hz 系统心跳与对局计时',
-                      ),
-                      metric: _controller.clockRunning
-                          ? (_controller.campusPlaySeconds > 0
-                              ? context.choose(
-                                  '${_controller.irqCalls} ticks · ${_formatShortDuration(_controller.campusPlaySeconds)}',
-                                  '${_controller.irqCalls} 次 · ${_formatShortDuration(_controller.campusPlaySeconds)}',
-                                )
-                              : context.choose(
-                                  '${_controller.irqCalls} ticks',
-                                  '${_controller.irqCalls} 次心跳',
-                                ))
-                          : context.choose('Waiting', '等待启动'),
+                    const SizedBox(height: 6),
+                    ValueListenableBuilder<int>(
+                      valueListenable: _controller.clock,
+                      builder: (context, _, __) {
+                        final ticks = _controller.irqCalls;
+                        final playTime =
+                            _playTime(_controller.campusPlaySeconds);
+                        return _IsolateRow(
+                          key: const ValueKey('isolate-row-clock'),
+                          icon: Icons.schedule_rounded,
+                          accent: energyAccent,
+                          tint: energyMist,
+                          title: running
+                              ? context.choose('Clock · Resident', '时钟 · 常驻')
+                              : context.choose('Clock', '时钟'),
+                          metric: running
+                              ? context.choose('Ticks $ticks · Play $playTime',
+                                  '心跳 $ticks 次 · 游戏 $playTime')
+                              : context.choose('Clock not running', '时钟未启动'),
+                        );
+                      },
                     ),
                   ],
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -205,79 +217,59 @@ class _CampusIsolateMonitorCardState extends State<CampusIsolateMonitorCard> {
 
 class _IsolateRow extends StatelessWidget {
   const _IsolateRow({
-    required this.rowKey,
+    super.key,
     required this.icon,
     required this.accent,
     required this.tint,
     required this.title,
-    required this.subtitle,
     required this.metric,
   });
 
-  final Key rowKey;
   final IconData icon;
   final Color accent;
   final Color tint;
   final String title;
-  final String subtitle;
   final String metric;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: rowKey,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      decoration: BoxDecoration(
-        color: surfaceCard,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderSubtle),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: tint,
-              borderRadius: BorderRadius.circular(9),
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          color: surfaceCard,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: borderSubtle),
+        ),
+        child: Row(
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                  color: tint, borderRadius: BorderRadius.circular(9)),
+              child: Padding(
+                padding: const EdgeInsets.all(7),
+                child: Icon(icon, size: 17, color: accent),
+              ),
             ),
-            child: Icon(icon, size: 17, color: accent),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: gameInk,
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: softInk,
-                  ),
-                ),
-              ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: gameInk)),
+                  const SizedBox(height: 2),
+                  Text(metric,
+                      style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: softInk,
+                          fontFeatures: [FontFeature.tabularFigures()])),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            metric,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: accent,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+          ],
+        ),
+      );
 }
