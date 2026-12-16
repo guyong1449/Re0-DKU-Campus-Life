@@ -76,20 +76,22 @@ class StorageWorker {
         await file.parent.create(recursive: true);
         try {
           await temporary.writeAsString(snapshot, flush: true);
+          var validPrimary = false;
           if (await file.exists()) {
             try {
               // Decode separately so invalid UTF-8 is treated as corrupt save data.
               final raw = utf8.decode(await file.readAsBytes());
               _decode(raw);
-              // The validated primary is already durable. Rotate it instead of
-              // rewriting it; if promotion is interrupted, load can use .bak.
-              await file.rename(backup.path);
+              validPrimary = true;
             } on FormatException {
-              // Keep the last readable backup when the primary snapshot is corrupt.
-            } on UnsupportedError {
-              // Do not block writing a fresh save when the existing file is from a newer schema.
+              // Keep the last readable backup when the primary is corrupt.
             }
           }
+          // A future backup may be the only recoverable save. Never rotate
+          // over it or hide it behind a fresh save after a failed load.
+          final newerBackup = await _isNewerBackup(backup);
+          if (!validPrimary && newerBackup) throw SaveFromNewerVersionError();
+          if (validPrimary && !newerBackup) await file.rename(backup.path);
           await temporary.rename(file.path);
         } catch (_) {
           if (await temporary.exists()) {
@@ -101,11 +103,24 @@ class StorageWorker {
         }
       }, debugName: 'Storage write');
 
+  static Future<bool> _isNewerBackup(File backup) async {
+    if (!await backup.exists()) return false;
+    try {
+      final data = jsonDecode(utf8.decode(await backup.readAsBytes()));
+      return data is Json && _isNewerVersion(data['schemaVersion']);
+    } on FormatException {
+      return false;
+    }
+  }
+
+  static bool _isNewerVersion(Object? version) =>
+      version is int && version > schemaVersion;
+
   static GameSave _decode(String raw, {bool importing = false}) {
     try {
       final data = jsonDecode(raw) as Json;
       final version = data['schemaVersion'];
-      if (version is int && version > schemaVersion) {
+      if (_isNewerVersion(version)) {
         throw SaveFromNewerVersionError();
       }
       if (version != schemaVersion) {
@@ -134,7 +149,8 @@ class StorageWorker {
     } on TypeError {
       throw const FormatException('Invalid save contents.');
     } on ArgumentError catch (error) {
-      throw FormatException('Invalid save value: ${error.message ?? error.name}');
+      throw FormatException(
+          'Invalid save value: ${error.message ?? error.name}');
     } on StateError catch (error) {
       throw FormatException('Invalid save state: ${error.message}');
     }

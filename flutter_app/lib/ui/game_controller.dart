@@ -46,6 +46,16 @@ class GameController extends ChangeNotifier {
       (save?.campus?.roguelikeCounters['playSeconds'] ?? 0) +
       _pendingCampusPlaySeconds;
 
+  // Measure each successful repository operation separately, including
+  // queueing and isolate transfer but excluding controller-side migrations.
+  Future<T> _measureStorage<T>(Future<T> Function() operation) async {
+    final timer = Stopwatch()..start();
+    final result = await operation();
+    storageMs = timer.elapsedMicroseconds / 1000;
+    storageCalls++;
+    return result;
+  }
+
   Future<void> boot() async {
     if (_disposed || busy) return;
     busy = true;
@@ -58,8 +68,7 @@ class GameController extends ChangeNotifier {
       ]);
       catalog = GameCatalog(content[0], content[1]);
       _catalogReady = true;
-      final timer = Stopwatch()..start();
-      final loaded = await _repository.load();
+      final loaded = await _measureStorage(_repository.load);
       if (_disposed) return;
       final loungeUpdated = _normalizeLoungeSelections(loaded);
       _scheduleMissingEvents(loaded);
@@ -68,8 +77,7 @@ class GameController extends ChangeNotifier {
       if (loungeUpdated ||
           jsonEncode(loaded.campusAchievementState) != previousAchievements) {
         try {
-          await _repository.save(loaded);
-          storageCalls++;
+          await _measureStorage(() => _repository.save(loaded));
         } catch (e, st) {
           debugPrint('Failed to persist migrated save during boot: $e\n$st');
           actionError = (
@@ -80,8 +88,6 @@ class GameController extends ChangeNotifier {
       }
       if (_disposed) return;
       save = loaded;
-      storageMs = timer.elapsedMicroseconds / 1000;
-      storageCalls++;
       await _startClock();
     } catch (e) {
       loadError = e is SaveFromNewerVersionError
@@ -140,10 +146,14 @@ class GameController extends ChangeNotifier {
     }
   }
 
-  bool get canRestoreBackup => save != null ||
+  bool get canRestoreBackup =>
+      save != null ||
       (_catalogReady && loadError == GameLoadFailure.unreadableData);
 
-  bool get canStartFreshSave => _catalogReady && save == null;
+  bool get canStartFreshSave =>
+      _catalogReady &&
+      save == null &&
+      loadError == GameLoadFailure.unreadableData;
 
   Future<bool> startFreshSave() async {
     if (_disposed || busy || !canStartFreshSave) return false;
@@ -152,13 +162,10 @@ class GameController extends ChangeNotifier {
     actionError = null;
     notifyListeners();
     try {
-      final timer = Stopwatch()..start();
       final fresh = GameSave();
       _normalizeLoungeSelections(fresh);
       reconcileSavedAchievements(fresh, catalog);
-      await _repository.save(fresh);
-      storageCalls++;
-      storageMs = timer.elapsedMicroseconds / 1000;
+      await _measureStorage(() => _repository.save(fresh));
       if (_disposed) return false;
       save = fresh;
       loadError = null;
@@ -166,7 +173,8 @@ class GameController extends ChangeNotifier {
       await _startClock();
       return true;
     } catch (_) {
-      actionError = ('Could not write the new save. Try again.', '新存档写入失败，请重试。');
+      actionError =
+          ('Could not write the new save. Try again.', '新存档写入失败，请重试。');
       return false;
     } finally {
       _writingSave = false;
@@ -188,13 +196,10 @@ class GameController extends ChangeNotifier {
     actionError = null;
     notifyListeners();
     try {
-      final timer = Stopwatch()..start();
       _normalizeLoungeSelections(incoming);
       _scheduleMissingEvents(incoming);
       reconcileSavedAchievements(incoming, catalog);
-      await _repository.save(incoming);
-      storageCalls++;
-      storageMs = timer.elapsedMicroseconds / 1000;
+      await _measureStorage(() => _repository.save(incoming));
       if (_disposed) return false;
       save = incoming;
       loadError = null;
@@ -248,43 +253,38 @@ class GameController extends ChangeNotifier {
     busy = true;
     actionError = null;
     notifyListeners();
-    var playSecondsInSnapshot = 0;
     try {
       final timer = Stopwatch()..start();
-      if (draft != null && !draft.demo) {
-        final committedSeconds =
-            committed.campus?.roguelikeCounters['playSeconds'] ?? 0;
-        final draftSeconds = draft.roguelikeCounters['playSeconds'] ?? 0;
-        if (committedSeconds > draftSeconds) {
-          draft.roguelikeCounters['playSeconds'] = committedSeconds;
-        }
-      }
       final result = await SchedulerWorker.execute(
-        catalog, committed, action, args, DateTime.now().millisecondsSinceEpoch,
+        catalog,
+        committed,
+        action,
+        args,
+        DateTime.now().millisecondsSinceEpoch,
         campusDraft: draft,
       );
+      schedulerMs = timer.elapsedMicroseconds / 1000;
+      schedulerCalls++;
       if (_disposed) return null;
       final next = result.save;
       if (action == GameAction.lounge) _normalizeLoungeSelections(next);
-      schedulerMs = timer.elapsedMicroseconds / 1000;
-      schedulerCalls++;
-      timer.reset();
-      playSecondsInSnapshot = _pendingCampusPlaySeconds;
-      _pendingCampusPlaySeconds = 0;
       final oldSlot = committed.activeCampusSlot;
-      final isFreshStart = action == GameAction.campus && args['action'] == 'start';
+      final isFreshStart =
+          action == GameAction.campus && args['action'] == 'start';
       final countedRun = next.activeCampusSlot != oldSlot
           ? next.campusSlots[oldSlot]
           : (isFreshStart ? null : next.campus);
-      if (countedRun != null) _addPlaySeconds(countedRun, playSecondsInSnapshot);
+      if (countedRun != null) {
+        _addPlaySeconds(countedRun, _pendingCampusPlaySeconds);
+      }
       // Saving is a blocking transition, not player time. Include ticks from
       // scheduling in this write, then suspend counting until it completes.
       _writingSave = true;
-      await _repository.save(next);
+      // Keep pending ticks visible against the old save until publication.
+      await _measureStorage(() => _repository.save(next));
       if (_disposed) return null;
-      storageMs = timer.elapsedMicroseconds / 1000;
-      storageCalls++;
       save = next;
+      _pendingCampusPlaySeconds = 0;
       final settlement = args['settlement'] as CampusActionSettlement?;
       final sparkContext = settlement?.performance?.sparkContext;
       final settledSpark = result.sparkContext;
@@ -298,7 +298,7 @@ class GameController extends ChangeNotifier {
       );
     } catch (e) {
       if (committed.campus case final run?) {
-        _addPlaySeconds(run, playSecondsInSnapshot + _pendingCampusPlaySeconds);
+        _addPlaySeconds(run, _pendingCampusPlaySeconds);
       }
       _pendingCampusPlaySeconds = 0;
       actionError = switch (e) {
@@ -319,8 +319,8 @@ class GameController extends ChangeNotifier {
 
   static void _addPlaySeconds(CampusRun run, int seconds) {
     if (seconds <= 0 || run.demo) return;
-    run.roguelikeCounters.update('playSeconds', (v) => v + seconds,
-        ifAbsent: () => seconds);
+    run.roguelikeCounters
+        .update('playSeconds', (v) => v + seconds, ifAbsent: () => seconds);
   }
 
   @visibleForTesting
@@ -329,7 +329,6 @@ class GameController extends ChangeNotifier {
   void _tick(int now) {
     if (_disposed) return;
     irqCalls++;
-    clock.value = now;
     final campus = save?.campus;
     if (playVisible &&
         foreground &&
@@ -344,6 +343,7 @@ class GameController extends ChangeNotifier {
         _addPlaySeconds(campus, 1);
       }
     }
+    clock.value = now;
   }
 
   @override
