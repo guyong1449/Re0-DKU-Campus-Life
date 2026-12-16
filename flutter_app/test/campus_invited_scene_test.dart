@@ -52,17 +52,21 @@ void main() {
       await tap(
           find.byKey(ValueKey('weekly-action-card-social-peerInvite:$slot')));
       final enter = find.widgetWithText(FilledButton, 'Enter');
-      if (enter.evaluate().isNotEmpty) await tap(enter);
+      expect(enter, findsOneWidget);
+      // The 150 ms double-tap guard uses DateTime.now(), not the pump clock.
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 175)));
+      await tap(enter);
       await tester.pump(const Duration(milliseconds: 350));
 
-      final viewport = tester.widget<CampusLiveEventViewport>(
-        find
-            .descendant(
-              of: find.byKey(const ValueKey('campus-active-event')),
-              matching: find.byType(CampusLiveEventViewport),
-            )
-            .first,
+      final event = find.byKey(const ValueKey('campus-active-event'));
+      expect(event, findsOneWidget);
+      final scene = find.descendant(
+        of: event,
+        matching: find.byType(CampusLiveEventViewport),
       );
+      expect(scene, findsOneWidget);
+      final viewport = tester.widget<CampusLiveEventViewport>(scene);
       expect(viewport.task.visualKey, key);
       expect(viewport.spec?.setting, setting);
       expect(viewport.npc, isNotNull);
