@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,6 +10,7 @@ import '../../domain/engine/campus_requirements.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_run.dart';
 import '../../domain/models/game.dart';
+import '../../platform/browser_files.dart';
 import '../campus_audio.dart';
 import '../campus_keepsake_copy.dart';
 import '../language.dart';
@@ -148,9 +151,12 @@ class _CampusEndingBatchExportDialogState
     OverlayEntry? entry;
 
     try {
-      temporary = await Directory.systemTemp.createTemp(
-        singleMode ? 'cs306-ending-' : 'cs306-ending-batch-',
-      );
+      final webFiles = <String, Uint8List>{};
+      if (!kIsWeb) {
+        temporary = await Directory.systemTemp.createTemp(
+          singleMode ? 'cs306-ending-' : 'cs306-ending-batch-',
+        );
+      }
       final preparedFiles = <Map<String, String>>[];
 
       for (var i = 0; i < orderedIds.length; i++) {
@@ -234,8 +240,7 @@ class _CampusEndingBatchExportDialogState
 
           if (!mounted || _cancelled) break;
           if (sheet.mounted) {
-            var boundary =
-                sheet.findRenderObject()! as CampusEndingExportLayer;
+            var boundary = sheet.findRenderObject()! as CampusEndingExportLayer;
             if (!boundary.hasCaptureLayer) {
               await WidgetsBinding.instance.endOfFrame;
               if (!mounted || _cancelled || !sheet.mounted) break;
@@ -259,11 +264,16 @@ class _CampusEndingBatchExportDialogState
             final exportName = singleMode
                 ? '${_safeFileName(endingTitle)}-$suffix.png'
                 : '${indexTag}_${_safeFileName(endingTitle)}-$suffix.png';
-            final tempFileName =
-                singleMode ? 'ending.png' : 'ending_$indexTag.png';
-            final file = File('${temporary.path}/$tempFileName');
-            await writeCampusEndingPng(boundary, height, file);
-            preparedFiles.add({'path': file.path, 'name': exportName});
+            if (kIsWeb) {
+              webFiles[exportName] =
+                  await encodeCampusEndingPng(boundary, height);
+            } else {
+              final tempFileName =
+                  singleMode ? 'ending.png' : 'ending_$indexTag.png';
+              final file = File('${temporary!.path}/$tempFileName');
+              await writeCampusEndingPng(boundary, height, file);
+              preparedFiles.add({'path': file.path, 'name': exportName});
+            }
           }
         }
 
@@ -271,7 +281,9 @@ class _CampusEndingBatchExportDialogState
         entry = null;
       }
 
-      if (!mounted || _cancelled || preparedFiles.isEmpty) {
+      if (!mounted ||
+          _cancelled ||
+          (preparedFiles.isEmpty && webFiles.isEmpty)) {
         if (mounted) {
           setState(() => _exporting = false);
         }
@@ -287,7 +299,16 @@ class _CampusEndingBatchExportDialogState
 
       var savedCount = 0;
       try {
-        if (singleMode) {
+        if (kIsWeb) {
+          if (singleMode) {
+            downloadBrowserFile(
+                webFiles.values.single, webFiles.keys.single, 'image/png');
+          } else {
+            downloadBrowserFile(encodeCampusEndingZip(webFiles),
+                'DKU-Endings.zip', 'application/zip');
+          }
+          savedCount = webFiles.length;
+        } else if (singleMode) {
           final saved = await campusEndingExportChannel.invokeMethod<bool>(
             'savePng',
             preparedFiles.first,
@@ -301,8 +322,8 @@ class _CampusEndingBatchExportDialogState
           savedCount = count ?? 0;
         }
       } on MissingPluginException {
-        final home = Platform.environment['USERPROFILE'] ??
-            Platform.environment['HOME'];
+        final home =
+            Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
         if (home != null && home.isNotEmpty) {
           final stamp = DateTime.now().millisecondsSinceEpoch;
           final outDir = Directory('$home/Downloads/DKU-Endings-$stamp')
@@ -450,7 +471,8 @@ class _CampusEndingBatchExportDialogState
                           children: [
                             Expanded(
                               child: _minimalToggle(
-                                key: const ValueKey('batch-export-toggle-quote'),
+                                key:
+                                    const ValueKey('batch-export-toggle-quote'),
                                 label: tr('Epigraph', '外部引文'),
                                 selected: _includeQuote,
                                 showCheck: true,
@@ -854,4 +876,14 @@ class _CampusEndingBatchExportDialogState
       ),
     );
   }
+}
+
+// One download avoids browsers blocking successive automatic downloads.
+Uint8List encodeCampusEndingZip(Map<String, Uint8List> files) {
+  final archive = Archive();
+  for (final file in files.entries) {
+    archive.addFile(ArchiveFile.bytes(file.key, file.value)
+      ..compression = CompressionType.none);
+  }
+  return ZipEncoder().encodeBytes(archive);
 }

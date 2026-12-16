@@ -445,7 +445,7 @@ class _CampusHomeState extends State<CampusHome> {
       const SizedBox(height: 12),
       CampusSaveSlotsCard(
         backupControls:
-            !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+            kIsWeb || defaultTargetPlatform == TargetPlatform.android
                 ? CampusSaveBackupControls(controller: controller)
                 : null,
         onViewEnding: (slotId) async {

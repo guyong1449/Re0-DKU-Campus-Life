@@ -1,5 +1,6 @@
 import 'dart:io' show File;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_copy_config.dart';
@@ -80,7 +81,10 @@ class CampusStudioScaffold extends StatelessWidget {
               shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.all(Radius.circular(8)),
               ),
-              textStyle: const TextStyle(fontWeight: FontWeight.w500),
+              textStyle: const TextStyle(
+                fontFamilyFallback: campusFontFallback,
+                fontWeight: FontWeight.w500,
+              ),
             ),
             icon: saving
                 ? const SizedBox.square(
@@ -794,15 +798,17 @@ class CampusProfileStudioEditorState extends State<CampusProfileStudioEditor> {
                 ListView(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
                   children: [
-                    CampusCollapsibleSection(
-                      title: context.choose('Custom Portrait', '导入立绘 / 真人照'),
-                      child: CampusCustomPortraitActionBar(
-                        appearance: widget.appearance,
-                        compact: true,
-                        onChanged: widget.onAppearanceChanged,
+                    if (!kIsWeb) ...[
+                      CampusCollapsibleSection(
+                        title: context.choose('Custom Portrait', '导入立绘 / 真人照'),
+                        child: CampusCustomPortraitActionBar(
+                          appearance: widget.appearance,
+                          compact: true,
+                          onChanged: widget.onAppearanceChanged,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
+                      const SizedBox(height: 10),
+                    ],
                     CampusCollapsibleSection(
                       title: context.choose('Built-in Looks', '内置立绘'),
                       child: CampusStudioLookPicker(
@@ -810,7 +816,7 @@ class CampusProfileStudioEditorState extends State<CampusProfileStudioEditor> {
                         onSelected: widget.onLookSelected,
                       ),
                     ),
-                    if (!widget.appearance.hasCustomPortrait) ...[
+                    if (kIsWeb || !widget.appearance.hasCustomPortrait) ...[
                       const SizedBox(height: 10),
                       CampusCollapsibleSection(
                         title: context.choose('Expression', '默认表情'),
@@ -1117,7 +1123,8 @@ class _CampusContactSpritePreviewCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (customPortrait != null &&
+          if (!kIsWeb &&
+              customPortrait != null &&
               customPortrait!.isValid &&
               File(customPortrait!.avatarPath).existsSync()) ...[
             ClipRRect(
@@ -1475,49 +1482,51 @@ class _CampusContactStudioPageState extends State<CampusContactStudioPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            OutlinedButton.icon(
-              key: const ValueKey('campus-contact-pick-portrait'),
-              onPressed: _saving ? null : _pickPortraitFromLibrary,
-              icon: const Icon(Icons.photo_library_outlined, size: 17),
-              label: Text(context.choose('Portrait Library', '从立绘图库替换')),
-            ),
-            OutlinedButton.icon(
-              key: const ValueKey('contact-sprite-from-portrait-btn'),
-              onPressed: _saving || _generating ? null : _generateFromPortrait,
-              icon: _generating
-                  ? const SizedBox(
-                      width: 12,
-                      height: 12,
-                      child: CircularProgressIndicator(strokeWidth: 1.8),
-                    )
-                  : const Icon(Icons.auto_awesome_outlined, size: 16),
-              label: Text(context.choose('From Portrait', '从立绘生成')),
-            ),
-            if (!_clearPortrait &&
-                _customPortrait != null &&
-                _customPortrait!.isValid)
+        if (!kIsWeb) ...[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
               OutlinedButton.icon(
-                key: const ValueKey('campus-contact-clear-portrait'),
-                onPressed: _saving
-                    ? null
-                    : () {
-                        CampusAudio.playSoftTap();
-                        setState(() {
-                          _customPortrait = null;
-                          _clearPortrait = true;
-                          _portraitChanged = true;
-                        });
-                      },
-                icon: const Icon(Icons.hide_image_outlined, size: 17),
-                label: Text(context.choose('Remove', '移除立绘')),
+                key: const ValueKey('campus-contact-pick-portrait'),
+                onPressed: _saving ? null : _pickPortraitFromLibrary,
+                icon: const Icon(Icons.photo_library_outlined, size: 17),
+                label: Text(context.choose('Portrait Library', '从立绘图库替换')),
               ),
-          ],
-        ),
-        const SizedBox(height: 12),
+              OutlinedButton.icon(
+                key: const ValueKey('contact-sprite-from-portrait-btn'),
+                onPressed: _saving || _generating ? null : _generateFromPortrait,
+                icon: _generating
+                    ? const SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(strokeWidth: 1.8),
+                      )
+                    : const Icon(Icons.auto_awesome_outlined, size: 16),
+                label: Text(context.choose('From Portrait', '从立绘生成')),
+              ),
+              if (!_clearPortrait &&
+                  _customPortrait != null &&
+                  _customPortrait!.isValid)
+                OutlinedButton.icon(
+                  key: const ValueKey('campus-contact-clear-portrait'),
+                  onPressed: _saving
+                      ? null
+                      : () {
+                          CampusAudio.playSoftTap();
+                          setState(() {
+                            _customPortrait = null;
+                            _clearPortrait = true;
+                            _portraitChanged = true;
+                          });
+                        },
+                  icon: const Icon(Icons.hide_image_outlined, size: 17),
+                  label: Text(context.choose('Remove', '移除立绘')),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
         TextField(
           key: const ValueKey('campus-contact-name-field'),
           controller: _name,

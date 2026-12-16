@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../domain/models/game.dart';
@@ -15,6 +16,7 @@ class LocalFileSaveRepository implements SaveRepository {
   String? _path;
 
   Future<String> _resolvePath() async {
+    if (kIsWeb) return 'amcs-save.json';
     if (_path case final path?) return path;
     final directory = await _storage.invokeMethod<String>('filesDirectory');
     if (directory == null) {

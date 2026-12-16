@@ -165,7 +165,7 @@ class CampusAudio {
     if (_foreground == foreground) return _bgmCommands;
     _foreground = foreground;
     if (_bgmRequested) return _queueBgm();
-    return ensureBgmStarted();
+    return kIsWeb ? Future<void>.value() : ensureBgmStarted();
   }
 
   static Future<void> toggleMute() async {

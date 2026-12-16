@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff5ea">
+  <meta name="description" content="从零开始的 DKU CS 生活。选课、交朋友、解锁校园故事，体验 7 周快局或 24 周长线模式。">
+  <link rel="preload" href="flutter_bootstrap.js" as="script" fetchpriority="high">
+  <link rel="preload" href="main.dart.js" as="script">
+  <link rel="preload" href="assets/FontManifest.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/fonts/CampusTitle-Black.otf" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/curriculum.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/events.json" as="fetch" crossorigin>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>Re:DKU · 从零开始的 DKU CS 生活</title>
+  <style>
+    * { box-sizing: border-box }
+    html, body { height:100%; margin:0; overflow:hidden }
+    body { background:#e1e9df; color:#23332a; font:15px system-ui,sans-serif }
+    #game { position:relative; height:100%; width:min(100%, 760px); margin:auto;
+      background:#fff5ea; box-shadow:0 0 60px #1e483613 }
+    #loading { position:absolute; inset:0; margin:auto; height:fit-content;
+      z-index:10; text-align:center; pointer-events:none }
+    strong { font:bold 56px Georgia,serif; color:#17131b; letter-spacing:-3px }
+    strong span { color:#7765a9 }
+    p { margin:14px auto; color:#4f5a4d }
+    progress:not([hidden]) { display:block; width:170px; height:6px; margin:auto; accent-color:#1e6b47 }
+    #loading button { pointer-events:auto; padding:10px 18px; border:0; border-radius:24px;
+      background:#1e6b47; color:white; font:inherit; cursor:pointer }
+  </style>
+</head>
+<body>
+  <main id="game"></main>
+  <div id="loading" role="status">
+    <strong><span>Re</span>:DKU</strong>
+    <p id="status">正在加载校园…</p>
+    <progress aria-label="加载游戏"></progress>
+    <button hidden onclick="location.reload()">重新加载</button>
+    <noscript>请打开 JavaScript 后重新加载游戏。</noscript>
+  </div>
+  <script>
+    const loading = document.getElementById("loading");
+    function loadFailed() {
+      document.getElementById("status").textContent = "加载超时，请检查网络后重试。";
+      loading.querySelector("progress").hidden = true;
+      loading.querySelector("button").hidden = false;
+    }
+    const timeout = setTimeout(loadFailed, 60000);
+    window.addEventListener("flutter-first-frame", () => {
+      clearTimeout(timeout);
+      loading.remove();
+    }, { once:true });
+  </script>
+  <script src="flutter_bootstrap.js" async onerror="loadFailed()"></script>
+</body>
+</html>

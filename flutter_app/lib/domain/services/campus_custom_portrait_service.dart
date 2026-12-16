@@ -87,6 +87,9 @@ class CampusCustomPortraitService {
 
   /// Resolves a persistent directory for storing imported and cropped portraits.
   static Future<Directory> resolveStorageDirectory() async {
+    if (kIsWeb) {
+      throw UnsupportedError('Local portraits require a file system.');
+    }
     final testOverride = testStorageDirectoryOverride;
     if (testOverride != null) {
       if (!testOverride.existsSync()) {
@@ -269,6 +272,7 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
   }
 
   static Future<int?> pickAndImportPortraitPack() async {
+    if (kIsWeb) return null;
     if (Platform.isWindows) {
       final path = await _pickPackWindows(save: false);
       return path == null ? null : importPortraitPack(File(path));
@@ -292,7 +296,7 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     required String name,
     required List<CampusCustomPortrait> portraits,
   }) async {
-    if (!Platform.isWindows && !Platform.isAndroid) {
+    if (kIsWeb || (!Platform.isWindows && !Platform.isAndroid)) {
       throw UnsupportedError(
           'Portrait packs are supported on Android and Windows.');
     }
@@ -1574,6 +1578,7 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
 
   /// Loads previously imported custom portraits & auto-generated chibis.
   static Future<List<CampusCustomPortrait>> loadPortraitLibrary() async {
+    if (kIsWeb) return const [];
     try {
       return await _readPortraitLibraryStrict();
     } catch (_) {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_fallback_policy.dart';
@@ -295,6 +296,10 @@ class CampusChoiceChip extends StatelessWidget {
       );
 }
 
+// Explicit button styles bypass the Material text theme. Give CanvasKit
+// the bundled CJK family there too, avoiding fallback downloads on each tap.
+const campusFontFallback = kIsWeb ? ['Roboto'] : null;
+
 ButtonStyle campusSegmentedButtonStyle({
   Color accent = seafoam,
   Color selectedFill = academicMist,
@@ -318,6 +323,7 @@ ButtonStyle campusSegmentedButtonStyle({
       ),
       textStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
+          fontFamilyFallback: campusFontFallback,
           fontSize: 13,
           fontWeight: states.contains(WidgetState.selected)
               ? FontWeight.w800
@@ -346,6 +352,7 @@ const campusAction = TextStyle(
 );
 
 final appTheme = ThemeData(
+  fontFamilyFallback: campusFontFallback,
   brightness: Brightness.light,
   textTheme: TextTheme(
     titleLarge: campusHeading.copyWith(fontSize: 22),

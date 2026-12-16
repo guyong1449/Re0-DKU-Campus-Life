@@ -1,9 +1,9 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import '../domain/models/game.dart';
+import 'storage_native.dart' if (dart.library.js_interop) 'storage_web.dart'
+    as backend;
 
 class SaveFromNewerVersionError extends UnsupportedError {
   SaveFromNewerVersionError() : super('Save schema is newer than supported.');
@@ -21,30 +21,28 @@ class StorageWorker {
   }
 
   static Future<Uint8List> exportBackup(GameSave save) =>
-      Isolate.run(() => utf8.encode(_encode(save)), debugName: 'Export save');
+      backend.run(() => utf8.encode(_encode(save)), debugName: 'Export save');
 
-  static Future<GameSave> readBackup(Uint8List bytes) => Isolate.run(() {
+  static Future<GameSave> readBackup(Uint8List bytes) => backend.run(() {
         return _decode(utf8.decode(bytes), importing: true);
       }, debugName: 'Import save');
 
-  static Future<GameSave> load(String path) => Isolate.run(() {
-        final file = File(path);
-        final backup = File('$path.bak');
-        if (!file.existsSync() && !backup.existsSync()) return GameSave();
-        Object? error;
-        for (final candidate in [file, backup]) {
-          if (!candidate.existsSync()) continue;
-          try {
-            return _decode(candidate.readAsStringSync());
-          } on UnsupportedError {
-            rethrow;
-          } catch (e) {
-            error = e;
-          }
-        }
-        if (error == null) return GameSave();
-        throw FormatException('Could not decode a local save: $error');
-      }, debugName: 'Storage read');
+  static Future<GameSave> load(String path) => backend.run(
+      () => backend.read(path, (candidates) {
+            var found = false;
+            for (final raw in candidates) {
+              if (raw == null) continue;
+              found = true;
+              try {
+                return _decode(raw);
+              } on FormatException {
+                // Try the backup only for corrupt data. A newer schema must surface.
+              }
+            }
+            if (!found) return GameSave();
+            throw const FormatException('Could not decode a local save.');
+          }),
+      debugName: 'Storage read');
 
   static final Map<String, Future<void>> _writeQueues = {};
   static int _writeNonce = 0;
@@ -66,51 +64,34 @@ class StorageWorker {
   }
 
   static Future<void> _writeSnapshot(String path, GameSave save, int nonce) =>
-      Isolate.run(() async {
-        final file = File(path);
-        final backup = File('$path.bak');
-        final temporary = File(
-          '$path.${DateTime.now().microsecondsSinceEpoch}.$nonce.tmp',
-        );
-        final snapshot = _encode(save);
-        await file.parent.create(recursive: true);
-        try {
-          await temporary.writeAsString(snapshot, flush: true);
-          var validPrimary = false;
-          if (await file.exists()) {
-            try {
-              // Decode separately so invalid UTF-8 is treated as corrupt save data.
-              final raw = utf8.decode(await file.readAsBytes());
-              _decode(raw);
-              validPrimary = true;
-            } on FormatException {
-              // Keep the last readable backup when the primary is corrupt.
-            }
-          }
-          // A future backup may be the only recoverable save. Never rotate
-          // over it or hide it behind a fresh save after a failed load.
-          final newerBackup = await _isNewerBackup(backup);
-          if (!validPrimary && newerBackup) throw SaveFromNewerVersionError();
-          if (validPrimary && !newerBackup) await file.rename(backup.path);
-          await temporary.rename(file.path);
-        } catch (_) {
-          if (await temporary.exists()) {
-            try {
-              await temporary.delete();
-            } catch (_) {}
-          }
-          rethrow;
-        }
-      }, debugName: 'Storage write');
+      backend.run(
+          () => backend.write(path, _encode(save), nonce, _shouldRotate),
+          debugName: 'Storage write');
 
-  static Future<bool> _isNewerBackup(File backup) async {
-    if (!await backup.exists()) return false;
-    try {
-      final data = jsonDecode(utf8.decode(await backup.readAsBytes()));
-      return data is Json && _isNewerVersion(data['schemaVersion']);
-    } on FormatException {
-      return false;
+  // Never rotate over a newer backup, or hide it behind a fresh save
+  // when the primary cannot be recovered.
+  static bool _shouldRotate(String? primary, String? backup) {
+    var validPrimary = false;
+    if (primary != null) {
+      try {
+        _decode(primary);
+        validPrimary = true;
+      } on FormatException {
+        // Keep the last readable backup.
+      }
     }
+    if (backup != null) {
+      try {
+        final data = jsonDecode(backup);
+        if (data is Json && _isNewerVersion(data['schemaVersion'])) {
+          if (!validPrimary) throw SaveFromNewerVersionError();
+          return false;
+        }
+      } on FormatException {
+        // A corrupt backup may be replaced by a valid primary.
+      }
+    }
+    return validPrimary;
   }
 
   static bool _isNewerVersion(Object? version) =>

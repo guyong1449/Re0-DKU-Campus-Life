@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../game_controller.dart';
@@ -113,7 +114,9 @@ class _CampusIsolateMonitorCardState extends State<CampusIsolateMonitorCard>
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          context.choose('Isolate monitor', '运行监视器'),
+                          context.choose(
+                              kIsWeb ? 'Runtime monitor' : 'Isolate monitor',
+                              '运行监视器'),
                           style: campusHeading.copyWith(
                               fontSize: 14, color: gameInk),
                         ),
@@ -179,7 +182,9 @@ class _CampusIsolateMonitorCardState extends State<CampusIsolateMonitorCard>
                       icon: Icons.save_outlined,
                       accent: moneyAccent,
                       tint: moneyMist,
-                      title: context.choose('Storage · On demand', '存储 · 按需启动'),
+                      title: kIsWeb
+                          ? context.choose('Storage · Browser', '存储 · 当前浏览器')
+                          : context.choose('Storage · On demand', '存储 · 按需启动'),
                       metric: _timing(
                           _controller.storageCalls, _controller.storageMs),
                     ),

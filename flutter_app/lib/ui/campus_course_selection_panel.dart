@@ -89,10 +89,12 @@ Future<({bool clear, String? name, CampusCustomPortrait? pack})?>
                   decoration: InputDecoration(
                     isDense: true,
                     prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                    hintText: context.choose(
-                      'Search faculty or portrait pack...',
-                      '搜索内置教授或角色包教授...',
-                    ),
+                    hintText: packItems.isEmpty
+                        ? context.choose('Search faculty', '搜索教授')
+                        : context.choose(
+                            'Search faculty or portrait pack...',
+                            '搜索内置教授或角色包教授...',
+                          ),
                   ),
                 ),
                 const SizedBox(height: 8),

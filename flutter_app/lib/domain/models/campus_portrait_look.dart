@@ -111,60 +111,60 @@ class CampusPortraitFrameSet {
 }
 
 enum CampusPortraitLook {
-  f03('White dress', '白连衣裙', CampusPortraitFrameSet('cabhfecd'), (198, 132)),
-  f04('Red scarf', '红围巾', CampusPortraitFrameSet('eghhfddb'), (192, 132)),
-  f20('Hoodie dress', '连帽衫女生', CampusPortraitFrameSet('cafghcde'), (177, 150)),
-  m03('Black hoodie', '黑色连帽衫', CampusPortraitFrameSet('aghhefcd'), (201, 123)),
-  m09('Parka', '工装外套', CampusPortraitFrameSet('gcddeafh'), (195, 129)),
-  m14('Suspenders', '背带装', CampusPortraitFrameSet('agbbhdcf'), (204, 144)),
-  m16('Cardigan', '针织开衫', CampusPortraitFrameSet('bfgghcde'), (219, 123)),
-  f01('Knit uniform', '针织校服', CampusPortraitFrameSet('eabhfecd'), (183, 126),
+  f03('White dress', '白连衣裙', CampusPortraitFrameSet('cabhfecd'), 198, 132),
+  f04('Red scarf', '红围巾', CampusPortraitFrameSet('eghhfddb'), 192, 132),
+  f20('Hoodie dress', '连帽衫女生', CampusPortraitFrameSet('cafghcde'), 177, 150),
+  m03('Black hoodie', '黑色连帽衫', CampusPortraitFrameSet('aghhefcd'), 201, 123),
+  m09('Parka', '工装外套', CampusPortraitFrameSet('gcddeafh'), 195, 129),
+  m14('Suspenders', '背带装', CampusPortraitFrameSet('agbbhdcf'), 204, 144),
+  m16('Cardigan', '针织开衫', CampusPortraitFrameSet('bfgghcde'), 219, 123),
+  f01('Knit uniform', '针织校服', CampusPortraitFrameSet('eabhfecd'), 183, 126,
       CampusPortraitTheme.school),
   f06('Sailor uniform', '水手服 · 女性06', CampusPortraitFrameSet('cabhfced'),
-      (174, 144), CampusPortraitTheme.school),
+      174, 144, CampusPortraitTheme.school),
   f07('Sailor uniform', '水手服 · 女性07', CampusPortraitFrameSet('eabhfecd'),
-      (222, 135), CampusPortraitTheme.school),
-  m01('School shirt', '衬衫校服', CampusPortraitFrameSet('eabhfecd'), (207, 132),
+      222, 135, CampusPortraitTheme.school),
+  m01('School shirt', '衬衫校服', CampusPortraitFrameSet('eabhfecd'), 207, 132,
       CampusPortraitTheme.school),
   m05('Stand-collar uniform', '立领制服 · 男性05', CampusPortraitFrameSet('cghhfaed'),
-      (177, 174), CampusPortraitTheme.school),
+      177, 174, CampusPortraitTheme.school),
   m06('Stand-collar uniform', '立领制服 · 男性06', CampusPortraitFrameSet('agddeecf'),
-      (180, 141), CampusPortraitTheme.school),
-  f11('Hospital wear', '病号服', CampusPortraitFrameSet('cabhefeg'), (198, 147),
+      180, 141, CampusPortraitTheme.school),
+  f11('Hospital wear', '病号服', CampusPortraitFrameSet('cabhefeg'), 198, 147,
       CampusPortraitTheme.other),
-  m15('Loop tie', '环扣领带', CampusPortraitFrameSet('fabgdfec'), (192, 144),
+  m15('Loop tie', '环扣领带', CampusPortraitFrameSet('fabgdfec'), 192, 144,
       CampusPortraitTheme.other),
-  f05('Kimono', '和风女生', CampusPortraitFrameSet('eabhfecd'), (183, 126),
+  f05('Kimono', '和风女生', CampusPortraitFrameSet('eabhfecd'), 183, 126,
       CampusPortraitTheme.japanese),
-  m04('Kimono', '和风男生', CampusPortraitFrameSet('deahfdcf'), (174, 135),
+  m04('Kimono', '和风男生', CampusPortraitFrameSet('deahfdcf'), 174, 135,
       CampusPortraitTheme.japanese),
   m07Black(
       'Yukata · dark hair',
       '浴衣男生 · 黑发',
       CampusPortraitFrameSet('eabbfcdg'),
-      (192, 153),
+      192, 153,
       CampusPortraitTheme.japanese),
   m07White(
       'Yukata · white hair',
       '浴衣男生 · 白发',
       CampusPortraitFrameSet('eabbfcdg'),
-      (180, 156),
+      180, 156,
       CampusPortraitTheme.japanese),
   f09Black(
       'Yukata · dark hair',
       '浴衣女生 · 黑发',
       CampusPortraitFrameSet('chabfedg'),
-      (186, 156),
+      186, 156,
       CampusPortraitTheme.japanese),
   f09White(
       'Yukata · white hair',
       '浴衣女生 · 白发',
       CampusPortraitFrameSet('chabfedg'),
-      (198, 153),
+      198, 153,
       CampusPortraitTheme.japanese);
 
   const CampusPortraitLook(
-      this.english, this.chinese, this.frames, this.faceCenter,
+      this.english, this.chinese, this.frames, this._faceX, this._faceY,
       [this.theme = CampusPortraitTheme.casual]);
 
   final String english, chinese;
@@ -173,7 +173,9 @@ enum CampusPortraitLook {
   static const sourceSide = 384.0;
 
   // Midface coordinates in the source PNG, shared across A–H.
-  final (int, int) faceCenter;
+  // Store primitives so DDC canonicalizes enum constants across modules.
+  final int _faceX, _faceY;
+  (int, int) get faceCenter => (_faceX, _faceY);
 
   final CampusPortraitFrameSet frames;
 

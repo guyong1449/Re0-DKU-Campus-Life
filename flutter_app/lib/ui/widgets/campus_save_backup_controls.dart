@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../platform/browser_files.dart';
 import '../../workers/storage_isolate.dart';
 import '../game_controller.dart';
 import '../language.dart';
+import '../theme.dart' show campusFontFallback;
 
 class CampusSaveBackupControls extends StatefulWidget {
   const CampusSaveBackupControls({super.key, required this.controller});
@@ -40,14 +43,25 @@ class _CampusSaveBackupControlsState extends State<CampusSaveBackupControls> {
         if (current == null) return;
         final bytes = await StorageWorker.exportBackup(current);
         final date = DateTime.now().toIso8601String().substring(0, 10);
+        final name = 'AMCS-save-$date.json';
+        if (kIsWeb) {
+          downloadBrowserFile(bytes, name, 'application/json');
+          _feedback('Download requested.', '已请求下载。');
+          return;
+        }
         final saved = await _storage.invokeMethod<bool>('exportBackup', {
           'bytes': bytes,
-          'name': 'AMCS-save-$date.json',
+          'name': name,
         });
         if (saved == true) _feedback('Exported.', '已导出。');
         return;
       }
-      final bytes = await _storage.invokeMethod<Uint8List>('importBackup');
+      final bytes = kIsWeb
+          ? await pickBrowserFile(
+              accept: '.json,application/json',
+              maxBytes: 32 * 1024 * 1024,
+            )
+          : await _storage.invokeMethod<Uint8List>('importBackup');
       if (bytes == null || !mounted) return;
       final incoming = await StorageWorker.readBackup(bytes);
       if (!mounted) return;
@@ -104,26 +118,51 @@ class _CampusSaveBackupControlsState extends State<CampusSaveBackupControls> {
   @override
   Widget build(BuildContext context) {
     final enabled = !_working && !widget.controller.busy;
-    final style = OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, minimumSize: const Size(0, 32), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)));
-    return Wrap(
+    final style = OutlinedButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        minimumSize: const Size(0, 32),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        textStyle: const TextStyle(
+            fontFamilyFallback: campusFontFallback,
+            fontSize: 12,
+            fontWeight: FontWeight.w500),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)));
+    final controls = Wrap(
       spacing: 8,
       runSpacing: 4,
       children: [
         if (widget.controller.save != null)
           OutlinedButton.icon(
-            key: const ValueKey('campus-save-export'), style: style,
+            key: const ValueKey('campus-save-export'),
+            style: style,
             onPressed: enabled ? () => _transfer(importing: false) : null,
             icon: const Icon(Icons.upload_file_outlined, size: 15),
             label: Text(context.choose('Export', '导出')),
           ),
         OutlinedButton.icon(
-          key: const ValueKey('campus-save-import'), style: style,
+          key: const ValueKey('campus-save-import'),
+          style: style,
           onPressed: enabled && widget.controller.canRestoreBackup
               ? () => _transfer(importing: true)
               : null,
           icon: const Icon(Icons.download_outlined, size: 15),
           label: Text(context.choose('Import', '导入')),
         ),
+      ],
+    );
+    if (!kIsWeb || widget.controller.save == null) return controls;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.choose(
+            'Saves stay in this browser. Export a backup to switch devices.',
+            '进度只保存在当前浏览器。换设备前请导出存档。',
+          ),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 6),
+        controls,
       ],
     );
   }

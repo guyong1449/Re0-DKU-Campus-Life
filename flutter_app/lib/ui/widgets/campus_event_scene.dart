@@ -2,6 +2,7 @@ import '../../domain/models/campus_run.dart';
 import 'dart:io' show File;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_catalog.dart';

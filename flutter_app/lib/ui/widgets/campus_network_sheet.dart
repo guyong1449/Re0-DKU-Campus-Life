@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_appearance.dart';
@@ -859,14 +860,15 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
             spacing: 8,
             runSpacing: 6,
             children: [
-              OutlinedButton.icon(
-                key: const ValueKey('campus-map-professors-pack-btn'),
-                onPressed: _savingRelationship ? null : _mapProfessorsFromPack,
-                icon: const Icon(Icons.auto_fix_high_outlined, size: 16),
-                label: Text(
-                  context.choose('Map from Pack', '按专业包映射教授'),
+              if (!kIsWeb)
+                OutlinedButton.icon(
+                  key: const ValueKey('campus-map-professors-pack-btn'),
+                  onPressed: _savingRelationship ? null : _mapProfessorsFromPack,
+                  icon: const Icon(Icons.auto_fix_high_outlined, size: 16),
+                  label: Text(
+                    context.choose('Map from Pack', '按专业包映射教授'),
+                  ),
                 ),
-              ),
               OutlinedButton.icon(
                 key: const ValueKey('campus-clear-all-contacts-btn'),
                 onPressed:

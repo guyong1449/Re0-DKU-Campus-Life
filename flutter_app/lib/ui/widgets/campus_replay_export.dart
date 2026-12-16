@@ -10,6 +10,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:image/image.dart' as img;
 
+import '../../platform/browser_files.dart';
 import '../language.dart';
 import 'campus_ending_export.dart' show campusEndingExportChannel;
 
@@ -80,6 +81,10 @@ class _CampusReplayExportState extends State<CampusReplayExport> {
       final safeTitle =
           widget.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), ' ').trim();
       final name = safeTitle.isEmpty ? 'replay' : safeTitle;
+      if (kIsWeb) {
+        downloadBrowserFile(bytes, '$name.$extension', 'image/$extension');
+        return;
+      }
       temporary = await Directory.systemTemp.createTemp('cs306-replay-');
       final file = File('${temporary.path}/replay.$extension');
       await file.writeAsBytes(bytes);
@@ -134,13 +139,13 @@ class _CampusReplayExportState extends State<CampusReplayExport> {
                 image.height != frames.first.height)) {
           throw StateError('The replay viewport resized during capture');
         }
+        final pixels =
+            data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
         frames.add((
           width: image.width,
           height: image.height,
           micros: math.min(elapsed, duration),
-          bytes: TransferableTypedData.fromList([
-            data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-          ]),
+          pixels: kIsWeb ? pixels : TransferableTypedData.fromList([pixels]),
         ));
       } finally {
         image.dispose();
@@ -222,13 +227,16 @@ typedef _ReplayFrame = ({
   int width,
   int height,
   int micros,
-  TransferableTypedData bytes,
+  Object pixels,
 });
 
-Uint8List _encodeGif(List<_ReplayFrame> frames) {
+Future<Uint8List> _encodeGif(List<_ReplayFrame> frames) async {
   final encoder = img.GifEncoder(dither: img.DitherKernel.none);
   for (var i = 0; i < frames.length; i++) {
+    // Web compute runs on the UI thread. Yield between frames.
+    if (kIsWeb && i > 0) await Future<void>.delayed(Duration.zero);
     final frame = frames[i];
+    final pixels = frame.pixels;
     final time = (frame.micros / 10000).round();
     final nextTime = i + 1 < frames.length
         ? (frames[i + 1].micros / 10000).round()
@@ -237,7 +245,10 @@ Uint8List _encodeGif(List<_ReplayFrame> frames) {
       img.Image.fromBytes(
         width: frame.width,
         height: frame.height,
-        bytes: frame.bytes.materialize(),
+        bytes: pixels is Uint8List
+            ? pixels.buffer
+            : (pixels as TransferableTypedData).materialize(),
+        bytesOffset: pixels is Uint8List ? pixels.offsetInBytes : 0,
         numChannels: 4,
       ),
       duration: math.max(2, nextTime - time),

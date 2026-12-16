@@ -52,3 +52,6 @@ app.*.map.json
 *.jks
 *.keystore
 *.p12
+
+# Cloudflare CLI state
+/.wrangler/

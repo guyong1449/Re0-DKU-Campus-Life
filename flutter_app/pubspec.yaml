@@ -11,6 +11,8 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  archive: ^4.7.1
+  web: ^1.1.1
   audioplayers: ^6.1.0
   crypto: ^3.0.8
   image: ^4.5.4

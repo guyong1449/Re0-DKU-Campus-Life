@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
 import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_appearance.dart';
@@ -219,7 +219,7 @@ class CampusPortrait extends StatelessWidget {
     }
 
     final custom = appearance.customPortrait;
-    if (custom != null && custom.isValid) {
+    if (!kIsWeb && custom != null && custom.isValid) {
       final customPath = fullBody
           ? (custom.sourcePath.isNotEmpty && File(custom.sourcePath).existsSync()
               ? custom.sourcePath

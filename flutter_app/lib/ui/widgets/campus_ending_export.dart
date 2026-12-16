@@ -1,12 +1,16 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data' show BytesBuilder;
 import 'dart:ui' as ui;
 
+import 'package:archive/archive.dart' as archive;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../../domain/models/campus_appearance.dart';
+import '../../platform/browser_files.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_career_report_colors.dart';
@@ -384,6 +388,11 @@ class _CampusEndingExportViewState extends State<CampusEndingExportView> {
           ? context.choose('Card', '卡片')
           : context.choose('Full report', '长图');
       final name = '${widget.title}-$label.png';
+      if (kIsWeb) {
+        final bytes = await encodeCampusEndingPng(boundary, height);
+        if (mounted) downloadBrowserFile(bytes, name, 'image/png');
+        return;
+      }
       temporary = await Directory.systemTemp.createTemp('cs306-ending-');
       final file = File('${temporary.path}/ending.png');
       await writeCampusEndingPng(boundary, height, file);
@@ -553,57 +562,84 @@ class CampusEndingExportLayer extends RenderRepaintBoundary {
 // Render one strip at a time: a full career can exceed the GPU texture limit.
 Future<void> writeCampusEndingPng(
     CampusEndingExportLayer boundary, double height, File file) async {
-  // An integer scale keeps adjacent strips on the same pixel grid.
-  final scale = boundary.size.width <= 600 ? 2.0 : 1.0;
-  final width = math.max(1, (boundary.size.width * scale).floor());
-  final rows = math.max(1, (height * scale).floor());
   final output = file.openWrite();
   try {
-    output.add(const [137, 80, 78, 71, 13, 10, 26, 10]);
-    final header = ByteData(13)
-      ..setUint32(0, width)
-      ..setUint32(4, rows)
-      ..setUint8(8, 8)
-      ..setUint8(9, 6);
-    _chunk(output, 'IHDR', header.buffer.asUint8List());
-    final compressed = zlib.encoder.startChunkedConversion(_ImageData(output));
-    for (var top = 0; top < rows; top += 512) {
-      final count = math.min(512, rows - top);
-      final area = Rect.fromLTWH(0, top / scale, width / scale, count / scale);
-      final image = await boundary.capture(area, scale);
-      try {
-        final data =
-            await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
-        if (data == null) throw StateError('No pixel data');
-        final pixels =
-            data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-        final stride = width * 4;
-        final srcStride = image.width * 4;
-        final copyBytes = math.min(stride, srcStride);
-        final copyRows = math.min(count, image.height);
-        final scanlines = Uint8List((stride + 1) * count);
-        for (var row = 0; row < copyRows; row++) {
-          final start =
-              row * (stride + 1) + 1; // Zero filter byte precedes each PNG row.
-          scanlines.setRange(
-              start, start + copyBytes, pixels, row * srcStride);
-        }
-        compressed.add(scanlines);
-      } finally {
-        image.dispose();
-      }
-      await output.flush();
-    }
-    compressed.close();
-    _chunk(output, 'IEND', const []);
+    final compressed =
+        zlib.encoder.startChunkedConversion(_ImageData(output.add));
+    await _renderEndingPng(boundary, height, output.add, (strip) {
+      compressed.add(strip);
+      return output.flush();
+    }, compressed.close);
   } finally {
     await output.close();
   }
 }
 
+// Browser downloads need a complete blob and dart:io's streaming zlib is
+// unavailable. Keep the GPU capture tiled, even for very long reports.
+Future<Uint8List> encodeCampusEndingPng(
+    CampusEndingExportLayer boundary, double height) async {
+  final output = BytesBuilder(copy: false);
+  final pixels = BytesBuilder(copy: false);
+  await _renderEndingPng(boundary, height, output.add, (strip) async {
+    pixels.add(strip);
+  }, () {
+    final compressed =
+        const archive.ZLibEncoder().encodeBytes(pixels.takeBytes(), level: 1);
+    _chunk(output.add, 'IDAT', compressed);
+  });
+  return output.takeBytes();
+}
+
+Future<void> _renderEndingPng(
+    CampusEndingExportLayer boundary,
+    double height,
+    void Function(List<int>) output,
+    Future<void> Function(Uint8List) addStrip,
+    VoidCallback finish) async {
+  // An integer scale keeps adjacent strips on the same pixel grid.
+  final scale = boundary.size.width <= 600 ? 2.0 : 1.0;
+  final width = math.max(1, (boundary.size.width * scale).floor());
+  final rows = math.max(1, (height * scale).floor());
+  output(const [137, 80, 78, 71, 13, 10, 26, 10]);
+  final header = ByteData(13)
+    ..setUint32(0, width)
+    ..setUint32(4, rows)
+    ..setUint8(8, 8)
+    ..setUint8(9, 6);
+  _chunk(output, 'IHDR', header.buffer.asUint8List());
+  for (var top = 0; top < rows; top += 512) {
+    final count = math.min(512, rows - top);
+    final area = Rect.fromLTWH(0, top / scale, width / scale, count / scale);
+    final image = await boundary.capture(area, scale);
+    try {
+      final data =
+          await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+      if (data == null) throw StateError('No pixel data');
+      final pixels =
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      final stride = width * 4;
+      final srcStride = image.width * 4;
+      final copyBytes = math.min(stride, srcStride);
+      final copyRows = math.min(count, image.height);
+      final scanlines = Uint8List((stride + 1) * count);
+      for (var row = 0; row < copyRows; row++) {
+        final start =
+            row * (stride + 1) + 1; // Zero filter byte precedes each PNG row.
+        scanlines.setRange(start, start + copyBytes, pixels, row * srcStride);
+      }
+      await addStrip(scanlines);
+    } finally {
+      image.dispose();
+    }
+  }
+  finish();
+  _chunk(output, 'IEND', const []);
+}
+
 class _ImageData implements Sink<List<int>> {
   const _ImageData(this.output);
-  final IOSink output;
+  final void Function(List<int>) output;
   @override
   void add(List<int> bytes) => _chunk(output, 'IDAT', bytes);
   @override
@@ -618,7 +654,7 @@ final _crcTable = List<int>.generate(256, (i) {
   return crc;
 });
 
-void _chunk(IOSink output, String type, List<int> data) {
+void _chunk(void Function(List<int>) output, String type, List<int> data) {
   final tag = type.codeUnits;
   var crc = 0xffffffff;
   for (final b in tag) {
@@ -627,9 +663,8 @@ void _chunk(IOSink output, String type, List<int> data) {
   for (final b in data) {
     crc = (crc >>> 8) ^ _crcTable[(crc ^ b) & 255];
   }
-  output.add((ByteData(4)..setUint32(0, data.length)).buffer.asUint8List());
-  output.add(tag);
-  output.add(data);
-  output
-      .add((ByteData(4)..setUint32(0, crc ^ 0xffffffff)).buffer.asUint8List());
+  output((ByteData(4)..setUint32(0, data.length)).buffer.asUint8List());
+  output(tag);
+  output(data);
+  output((ByteData(4)..setUint32(0, crc ^ 0xffffffff)).buffer.asUint8List());
 }

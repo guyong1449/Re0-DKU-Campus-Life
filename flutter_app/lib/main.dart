@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -27,7 +28,12 @@ void main() {
     debugPrint('Unhandled platform error: $error\n$stack');
     return true;
   };
-  runApp(const DkuAmcsApp());
+  runApp(kIsWeb
+      ? Listener(
+          onPointerDown: (_) => unawaited(CampusAudio.ensureBgmStarted()),
+          child: const DkuAmcsApp(),
+        )
+      : const DkuAmcsApp());
 }
 
 class DkuAmcsApp extends StatefulWidget {
@@ -99,6 +105,7 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
         }
       });
     }
+    if (kIsWeb) return; // Wait for the first user gesture before audio.
     unawaited(
       CampusAudio.ensureBgmStarted().catchError((Object e, StackTrace st) {
         debugPrint('CampusAudio.ensureBgmStarted failed: $e\n$st');

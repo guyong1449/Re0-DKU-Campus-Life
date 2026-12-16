@@ -33,7 +33,7 @@ class CampusContactPortraitView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final custom = npc?.customPortrait;
-    if (custom != null && custom.isValid) {
+    if (!kIsWeb && custom != null && custom.isValid) {
       final path = preferBust ? custom.bustPath : custom.avatarPath;
       final file = File(path);
       if (file.existsSync()) {

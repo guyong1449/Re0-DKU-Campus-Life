@@ -674,6 +674,7 @@ class CampusDashboardActionsTab {
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     textStyle: const TextStyle(
+                      fontFamilyFallback: campusFontFallback,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
@@ -693,6 +694,7 @@ class CampusDashboardActionsTab {
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     textStyle: const TextStyle(
+                      fontFamilyFallback: campusFontFallback,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),

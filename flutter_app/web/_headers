@@ -1,0 +1,9 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+
+/assets/assets/ui/*
+  Cache-Control: public, max-age=86400
+
+/assets/assets/audio/*
+  Cache-Control: public, max-age=86400
