@@ -66,11 +66,13 @@ flutter run
 
 等后期装备和 `Combo` 把 `Spark` 概率堆过 `100%`，多出来的部分会按 `1:1` 转成额外倍率；再配上回精力装备，干一次活返还的精力比扣掉的还多，精力条就直接开始倒转。
 
-### 20 个结局、七条 IF 线与 4-Isolate 内核
+### 20 个结局、七条 IF 线与并发设计
 
 游戏里一共写了 20 个结局，包括 9 条常规路线（GPA、多教授科研、社交、兼职、恋爱等）和 11 条隐藏 IF 与彩蛋路线（涵盖七条 IF 线，以及电竞、直播、旅行、AI 等结局）。每局打完都会生成一张能切表情的结局海报和完整生涯报告，平时也支持本地自动存档和 Android 备份导入导出。
 
-因为本职还是 CS-306 操作系统课程项目，底层用了 **4 个独立 Isolate 并发跑**：`Root` 管界面、`SchedulerWorker` 算每周回合调度、`StorageWorker` 管存档读写、`ClockIrqIsolate` 用独立时钟中断记游玩时间。游戏里还放了一个实时 Isolate 状态监视器，随时能点开看四个 Isolate 各自怎么跑。
+作为 CS-306 操作系统课程项目，游戏把工作分成四类。主 isolate 处理输入和渲染，常驻的 `ClockIrqIsolate` 每秒发来一次计时消息。每次提交操作时，`SchedulerWorker` 在存档副本上计算结果，随后 `StorageWorker` 写入存档。两个 worker 都按需启动，保存成功后界面才显示新结果。
+
+在首页展开「运行监视器」，可以看到调度与存储的成功次数和最近一次耗时。停留在首页时，心跳继续增加，游戏时长暂停。
 
 <a id="english"></a>
 ## English
@@ -117,11 +119,13 @@ Shop weekly for gear, lock items for next week, and trigger synergies. Chaining 
 
 Once gear and `Combo` push Spark chance past `100%`, overflow converts `1:1` into extra multiplier; paired with Energy-refund items, late-game builds give back more Energy than they spend.
 
-### 20 Endings, Seven IF Routes & a 4-Isolate OS Core
+### 20 Endings, Seven IF Routes and Concurrency
 
 The game features 20 endings in total: 9 standard routes (GPA, multi-professor research, social, part-time gigs, romance) and 11 hidden IF and easter-egg routes (all seven IF lines plus esports, streaming, travel, and AI). Each run wraps up with an expression-switchable ending poster and full career report, backed by local auto-save and Android backup import/export.
 
-Under the hood, four independent Isolates run concurrently (`Root` for UI, `SchedulerWorker` for turn scheduling, `StorageWorker` for save reads/writes, and `ClockIrqIsolate` for timer-driven play time), all observable in the in-game Live Isolate Monitor.
+The main Dart isolate handles input and rendering. A resident `ClockIrqIsolate` sends a timer message every second. When you submit a choice, `SchedulerWorker` calculates the outcome on a copy of your game. Then `StorageWorker` saves it. Both workers run on demand. The UI shows the new result once the save succeeds.
+
+Expand **Isolate monitor** on the home screen to see the number of successful operations and the most recent duration for each worker. The clock keeps ticking on the home screen while play time pauses.
 
 ## 美术立绘与开源参考署名 · Credits & References
 
