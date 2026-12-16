@@ -76,10 +76,7 @@ double campusLiveScenePose(CampusScenePlayback mode, double? phase) {
 /// Scripted one-way actions play once, then hold with the ambient clock alive.
 double campusLiveForwardProgress(CampusSceneSpec spec, double seconds) {
   final primarySeconds = spec.primaryMotionMilliseconds / 1000;
-  final duration = spec.motionMilliseconds == null
-      ? math.max(.8, primarySeconds - .4)
-      : primarySeconds;
-  return (seconds / duration).clamp(0.0, 1.0);
+  return (seconds / primarySeconds).clamp(0.0, 1.0);
 }
 
 ({double x, bool paused, double stride, double cameraLift, bool shutter})

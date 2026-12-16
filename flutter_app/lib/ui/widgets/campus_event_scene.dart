@@ -262,7 +262,36 @@ class CampusLiveEventViewport extends StatelessWidget {
       final durationMs = ((spec.primaryMotionMilliseconds * targetSpan) / speed)
           .round()
           .clamp(400, 10000);
-      final periodSec = spec.ambientLoop.period.inMilliseconds / 1000;
+      final periodMs = spec.ambientLoop.period.inMilliseconds;
+      // The frozen export and the last live frame sample the same instant.
+      Widget drawAt(double u) {
+        final elapsedMs = u * durationMs;
+        return _SceneDrawing(
+          spec: spec,
+          motion: motion,
+          task: task,
+          appearance: appearance,
+          npc: hasPartner ? npc : null,
+          guest: hasPartner ? guest : null,
+          catCoat: catCoat,
+          previewLayers: previewLayers,
+          companion: hasPartner ? companion : null,
+          progress: campusEntranceEnd +
+              .01 +
+              u * targetSpan * (_resultStart - campusEntranceEnd - .02),
+          ambientPhase: (elapsedMs % periodMs) / periodMs,
+          reactionVariant: flavor,
+          timelineMilliseconds: elapsedMs,
+          motionSpeed: speed,
+          scoreChange: scoreChange,
+          resultExpression: resultExpression,
+          resultBeat: resultBeat,
+          orientationTravel: orientationTravel,
+          previewInteraction: previewInteraction,
+          friendlyOpening: friendlyOpening && !settled,
+        );
+      }
+
       return Semantics(
         image: true,
         label: context.choose(task.title.$1, task.title.$2),
@@ -276,62 +305,9 @@ class CampusLiveEventViewport extends StatelessWidget {
                 ? CampusSceneClock(
                     key: ValueKey((task.id, occurrence, appearance.look, 'once')),
                     duration: Duration(milliseconds: durationMs),
-                    builder: (u) {
-                      final done = u >= 1.0;
-                      final p = u * targetSpan;
-                      final progress = campusEntranceEnd +
-                          .01 +
-                          p * (_resultStart - campusEntranceEnd - .02);
-                      final elapsedMs = u * durationMs;
-                      final phase = done
-                          ? null
-                          : ((elapsedMs / 1000) % periodSec) / periodSec;
-                      return _SceneDrawing(
-                        spec: spec,
-                        motion: motion,
-                        task: task,
-                        appearance: appearance,
-                        npc: hasPartner ? npc : null,
-                        guest: hasPartner ? guest : null,
-                        catCoat: catCoat,
-                      previewLayers: previewLayers,
-                        companion: hasPartner ? companion : null,
-                        progress: progress,
-                        ambientPhase: phase,
-                        reactionVariant: flavor,
-                        timelineMilliseconds: done ? 0 : elapsedMs,
-                        motionSpeed: speed,
-                        scoreChange: scoreChange,
-                        resultExpression: resultExpression,
-                        resultBeat: resultBeat,
-                        orientationTravel: orientationTravel,
-                        previewInteraction: previewInteraction,
-                        friendlyOpening: friendlyOpening && !settled,
-                      );
-                    },
+                    builder: drawAt,
                   )
-                : _SceneDrawing(
-                    spec: spec,
-                    motion: motion,
-                    task: task,
-                    appearance: appearance,
-                    npc: hasPartner ? npc : null,
-                    guest: hasPartner ? guest : null,
-                    catCoat: catCoat,
-                      previewLayers: previewLayers,
-                    companion: hasPartner ? companion : null,
-                    progress: campusEntranceEnd +
-                        .01 +
-                        targetSpan * (_resultStart - campusEntranceEnd - .02),
-                    reactionVariant: flavor,
-                    motionSpeed: speed,
-                    scoreChange: scoreChange,
-                    resultExpression: resultExpression,
-                    resultBeat: resultBeat,
-                    orientationTravel: orientationTravel,
-                    previewInteraction: previewInteraction,
-                    friendlyOpening: friendlyOpening && !settled,
-                  ),
+                : drawAt(1),
           ),
         ),
       );
