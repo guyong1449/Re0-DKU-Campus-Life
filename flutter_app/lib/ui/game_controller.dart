@@ -141,7 +141,7 @@ class GameController extends ChangeNotifier {
       await _irq.start(_tick);
       if (!_disposed) clockRunning = true;
     } catch (_) {
-      // A clock worker failure is visible in the monitor. Normal play still works.
+      // Normal play can continue without the clock worker.
       clockRunning = false;
     }
   }

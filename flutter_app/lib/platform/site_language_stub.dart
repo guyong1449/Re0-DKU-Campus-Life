@@ -1,0 +1,1 @@
+void setSiteLanguage(String language) {}

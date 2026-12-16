@@ -15,7 +15,6 @@ import 'widgets/campus_lounge_stage.dart';
 import 'widgets/campus_title_mark.dart';
 import 'widgets/campus_save_slots_card.dart';
 import 'widgets/campus_save_backup_controls.dart';
-import 'widgets/campus_isolate_monitor_card.dart';
 
 import 'widgets/campus_paper.dart';
 import 'campus_page_contract.dart';
@@ -268,6 +267,40 @@ class _CampusHomeState extends State<CampusHome> {
     return controller.dispatch(GameAction.aiNotice);
   }
 
+  Widget _buildMasthead() {
+    const title = CampusTitleMark();
+    if (widget.onToggleLanguage == null) return title;
+    final language = Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: TextButton.icon(
+        key: const ValueKey('campus-language-toggle'),
+        onPressed: controller.busy ? null : widget.onToggleLanguage,
+        style: TextButton.styleFrom(foregroundColor: softInk),
+        icon: const Icon(Icons.language_rounded, size: 17),
+        label: Text(context.choose('中文', 'English')),
+      ),
+    );
+    return LayoutBuilder(builder: (context, constraints) {
+      // Reserve equal side columns for both languages. If they don't fit,
+      // the switch gets its own line and the mark keeps the full card width.
+      final sideWidth = MediaQuery.textScalerOf(context).scale(116);
+      if (constraints.maxWidth < CampusTitleMark.maxWidth + 2 * sideWidth) {
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          language,
+          title,
+        ]);
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Spacer(),
+          const SizedBox(width: CampusTitleMark.maxWidth, child: title),
+          Expanded(child: language),
+        ],
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final save = controller.save!;
@@ -279,27 +312,11 @@ class _CampusHomeState extends State<CampusHome> {
         (run?.phase != CampusPhase.finale || viewingFinale);
     final children = <Widget>[
       CampusPaper(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            widget.onToggleLanguage == null ? 20 : 4,
-            16,
-            16,
-          ),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (widget.onToggleLanguage != null)
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: TextButton.icon(
-                    key: const ValueKey('campus-language-toggle'),
-                    onPressed: controller.busy ? null : widget.onToggleLanguage,
-                    style: TextButton.styleFrom(foregroundColor: softInk),
-                    icon: const Icon(Icons.language_rounded, size: 17),
-                    label: Text(context.choose('中文', 'English')),
-                  ),
-                ),
-              const CampusTitleMark(),
+              _buildMasthead(),
               if (!save.seenAiNotice) ...const [
                 SizedBox(height: 8),
                 Text(
@@ -417,8 +434,6 @@ class _CampusHomeState extends State<CampusHome> {
           label: Text(context.choose('Start new game', '开启新局')),
         ),
       ],
-      const SizedBox(height: 12),
-      CampusIsolateMonitorCard(controller: controller),
       if (run != null) ...[
         const SizedBox(height: 12),
         CampusLoungeCard(

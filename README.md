@@ -24,7 +24,7 @@
 
 ### 下载与运行
 
-[打开网页版](https://re-dku.guyong.site/)就能玩，手机和电脑都可以。存档和图库保存在当前浏览器里。换设备前记得导出存档，自定义立绘另存为 `.campuspack`。
+[打开网页版](https://re-dku.guyong.site/)就能玩，手机和电脑都可以。存档和图库保存在当前浏览器里。
 
 Android 版可以从 [Releases](https://github.com/guyong1449/Re0-DKU-Campus-Life/releases) 下载 APK。也可以用 Flutter 3.32.8 运行源码。
 
@@ -76,7 +76,7 @@ flutter run
 
 作为 CS-306 操作系统课程项目，游戏把工作分成四类。主 isolate 处理输入和渲染，常驻的 `ClockIrqIsolate` 每秒发来一次计时消息。每次提交操作时，`SchedulerWorker` 在存档副本上计算结果，随后 `StorageWorker` 写入存档。两个 worker 都按需启动，保存成功后界面才显示新结果。
 
-在首页展开「运行监视器」，可以看到调度与存储的成功次数和最近一次耗时。停留在首页时，心跳继续增加，游戏时长暂停。
+网页版在每次行动结算后自动保存。换设备时，在原设备首页点「导出存档」，把 JSON 文件传到新设备，再点「导入存档」。导入会替换当前浏览器的全部存档和游戏设置。自定义立绘请单独导出为 `.campuspack` 角色包。
 
 <a id="english"></a>
 ## English
@@ -93,7 +93,7 @@ In short, it's **life sim + light roguelike build-stacking + branching endings**
 
 ### Download & Run
 
-[Play in your browser](https://re-dku.guyong.site/) on desktop or mobile. Saves and portraits stay in this browser. Before switching devices, export your save and keep a separate `.campuspack` for custom portraits.
+[Play in your browser](https://re-dku.guyong.site/) on desktop or mobile. Saves and portraits stay in this browser.
 
 Download the latest Android APK from [Releases](https://github.com/guyong1449/Re0-DKU-Campus-Life/releases), or run the source with Flutter 3.32.8.
 
@@ -133,7 +133,7 @@ The game features 20 endings in total: 9 standard routes (GPA, multi-professor r
 
 The main Dart isolate handles input and rendering. A resident `ClockIrqIsolate` sends a timer message every second. When you submit a choice, `SchedulerWorker` calculates the outcome on a copy of your game. Then `StorageWorker` saves it. Both workers run on demand. The UI shows the new result once the save succeeds.
 
-Expand **Isolate monitor** on the home screen to see the number of successful operations and the most recent duration for each worker. The clock keeps ticking on the home screen while play time pauses.
+The web edition saves each action in the current browser. To switch devices, choose **Export saves** on the home screen, transfer the JSON file, then choose **Import saves** on the new device. Importing replaces all saves and game settings in this browser. Export custom portraits separately as a `.campuspack` file.
 
 ## 美术立绘与开源参考署名 · Credits & References
 

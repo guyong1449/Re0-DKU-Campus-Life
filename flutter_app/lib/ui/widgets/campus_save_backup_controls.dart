@@ -46,7 +46,10 @@ class _CampusSaveBackupControlsState extends State<CampusSaveBackupControls> {
         final name = 'AMCS-save-$date.json';
         if (kIsWeb) {
           downloadBrowserFile(bytes, name, 'application/json');
-          _feedback('Download requested.', '已请求下载。');
+          _feedback(
+            'Downloading all saves. Export custom portraits separately.',
+            '正在下载全部存档。自定义立绘请另存为角色包。',
+          );
           return;
         }
         final saved = await _storage.invokeMethod<bool>('exportBackup', {
@@ -70,11 +73,18 @@ class _CampusSaveBackupControlsState extends State<CampusSaveBackupControls> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: Text(dialog.choose('Restore backup?', '覆盖本机存档？')),
-          content: Text(dialog.choose(
-            'Replace local saves with $count saves${name.isEmpty ? '' : ' · $name'}? Reapply custom portraits from your library after importing.',
-            '将用这 $count 个存档${name.isEmpty ? '' : ' · $name'} 覆盖本机进度。导入后需在图库重新选择自定义立绘。',
-          )),
+          title: Text(kIsWeb
+              ? dialog.choose('Import all saves?', '导入全部存档？')
+              : dialog.choose('Restore backup?', '覆盖本机存档？')),
+          content: Text(kIsWeb
+              ? dialog.choose(
+                  'This backup ($count saves${name.isEmpty ? '' : ' · $name'}) will replace all saves and game settings in this browser. Reselect custom portraits in the library after importing.',
+                  '这份备份（$count 个存档${name.isEmpty ? '' : ' · $name'}）会覆盖当前浏览器中的全部存档和游戏设置。导入后请在图库重新选择自定义立绘。',
+                )
+              : dialog.choose(
+                  'Replace local saves with $count saves${name.isEmpty ? '' : ' · $name'}? Reapply custom portraits from your library after importing.',
+                  '将用这 $count 个存档${name.isEmpty ? '' : ' · $name'} 覆盖本机进度。导入后需在图库重新选择自定义立绘。',
+                )),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialog, false),
@@ -132,8 +142,12 @@ class _CampusSaveBackupControlsState extends State<CampusSaveBackupControls> {
             key: const ValueKey('campus-save-export'),
             style: style,
             onPressed: enabled ? () => _transfer(importing: false) : null,
-            icon: const Icon(Icons.upload_file_outlined, size: 15),
-            label: Text(context.choose('Export', '导出')),
+            icon: const Icon(
+                kIsWeb ? Icons.download_outlined : Icons.upload_file_outlined,
+                size: 15),
+            label: Text(kIsWeb
+                ? context.choose('Export saves', '导出存档')
+                : context.choose('Export', '导出')),
           ),
         OutlinedButton.icon(
           key: const ValueKey('campus-save-import'),
@@ -141,8 +155,12 @@ class _CampusSaveBackupControlsState extends State<CampusSaveBackupControls> {
           onPressed: enabled && widget.controller.canRestoreBackup
               ? () => _transfer(importing: true)
               : null,
-          icon: const Icon(Icons.download_outlined, size: 15),
-          label: Text(context.choose('Import', '导入')),
+          icon: const Icon(
+              kIsWeb ? Icons.upload_outlined : Icons.download_outlined,
+              size: 15),
+          label: Text(kIsWeb
+              ? context.choose('Import saves', '导入存档')
+              : context.choose('Import', '导入')),
         ),
       ],
     );
@@ -152,8 +170,8 @@ class _CampusSaveBackupControlsState extends State<CampusSaveBackupControls> {
       children: [
         Text(
           context.choose(
-            'Saves stay in this browser. To switch devices, export your save and pack custom portraits separately.',
-            '进度保存在当前浏览器。换设备前请导出存档，自定义立绘另存为角色包。',
+            'Progress is saved in this browser after each action.',
+            '每次行动后，进度会自动保存在当前浏览器。',
           ),
           style: Theme.of(context).textTheme.bodySmall,
         ),

@@ -11,6 +11,8 @@ import 'domain/engine/game_engine.dart';
 import 'domain/models/campus_run.dart';
 import 'domain/models/game.dart';
 import 'platform/portrait_io.dart' show initializePortraitStorage;
+import 'platform/site_language_stub.dart'
+    if (dart.library.js_interop) 'platform/site_language_web.dart';
 import 'ui/campus_audio.dart';
 import 'ui/campus_onboarding_flow.dart';
 import 'ui/campus_pages.dart';
@@ -61,6 +63,12 @@ class _DkuAmcsAppState extends State<DkuAmcsApp> {
   void initState() {
     super.initState();
     _language = widget.controller?.save?.language ?? GameSave.defaultLanguage;
+    setSiteLanguage(_language);
+  }
+
+  void _changeLanguage(String language) {
+    setSiteLanguage(language);
+    setState(() => _language = language);
   }
 
   @override
@@ -74,7 +82,7 @@ class _DkuAmcsAppState extends State<DkuAmcsApp> {
         home: _CampusApp(
           controller: widget.controller,
           language: _language,
-          onLanguage: (language) => setState(() => _language = language),
+          onLanguage: _changeLanguage,
         ),
       );
 }
