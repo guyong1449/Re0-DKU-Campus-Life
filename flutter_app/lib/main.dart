@@ -10,6 +10,7 @@ import 'domain/engine/campus_weekly_rewards.dart'
 import 'domain/engine/game_engine.dart';
 import 'domain/models/campus_run.dart';
 import 'domain/models/game.dart';
+import 'platform/first_visit.dart';
 import 'platform/portrait_io.dart' show initializePortraitStorage;
 import 'platform/web_fonts.dart';
 import 'platform/site_language_stub.dart'
@@ -35,16 +36,19 @@ Future<void> main() async {
     debugPrint('Unhandled platform error: $error\n$stack');
     return true;
   };
+  final visit = kIsWeb ? await firstVisit() : null;
   runApp(kIsWeb
       ? Listener(
           onPointerDown: (_) => unawaited(CampusAudio.ensureBgmStarted()),
-          child: const DkuAmcsApp(),
+          child: DkuAmcsApp(visit: visit),
         )
       : const DkuAmcsApp());
 }
 
 class DkuAmcsApp extends StatefulWidget {
-  const DkuAmcsApp({super.key, this.controller});
+  const DkuAmcsApp({super.key, this.controller, this.visit});
+
+  final FirstVisit? visit;
 
   final GameController? controller;
 
@@ -58,7 +62,8 @@ class _DkuAmcsAppState extends State<DkuAmcsApp> {
   @override
   void initState() {
     super.initState();
-    _language = widget.controller?.save?.language ?? GameSave.defaultLanguage;
+    _language = widget.controller?.save?.language ??
+        widget.visit?.language ?? GameSave.defaultLanguage;
     setSiteLanguage(_language);
   }
 
@@ -77,6 +82,7 @@ class _DkuAmcsAppState extends State<DkuAmcsApp> {
         debugShowCheckedModeBanner: false,
         home: _CampusApp(
           controller: widget.controller,
+          visit: widget.visit,
           language: _language,
           onLanguage: _changeLanguage,
         ),
@@ -87,11 +93,13 @@ class _CampusApp extends StatefulWidget {
   const _CampusApp({
     required this.language,
     required this.onLanguage,
+    this.visit,
     this.controller,
   });
 
   final GameController? controller;
   final String language;
+  final FirstVisit? visit;
   final ValueChanged<String> onLanguage;
 
   @override
@@ -104,6 +112,7 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
   bool _playing = false;
   bool _openingGame = false;
   bool _startingWeb = kIsWeb;
+  FirstVisit? _initialVisit;
   Future<void>? _playModules;
   (String, String)? _lastError;
 
@@ -136,15 +145,27 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
     final binding = WidgetsBinding.instance;
     binding.deferFirstFrame();
     try {
+      final visit = widget.visit;
       await Future.wait([
         initializePortraitStorage().catchError((Object error) {
           debugPrint('Cannot open the local portrait library: $error');
         }),
-        if (_controller.save == null) _controller.boot(),
+        if (_controller.save == null)
+          _controller.boot(
+            initialProfile: visit?.profile,
+            createIfAbsent: visit?.create,
+          ),
       ]);
       if (!mounted) return;
+      if (visit != null &&
+          visit.play &&
+          identical(_controller.save, visit.profile) &&
+          _controller.loadError == null) {
+        _initialVisit = visit;
+      }
       setState(() => _startingWeb = false);
       binding.addPostFrameCallback((_) {
+        _initialVisit = null;
         if (!mounted || _controller.save == null) return;
         unawaited(ensureGameFonts().catchError((Object _) {}));
         if (_controller.save!.campus != null) _prefetchPlay();
@@ -499,6 +520,7 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
             body: SafeArea(
               child: CampusHome(
                 controller: _controller,
+                initialVisit: _initialVisit,
                 onPlay: (_) => _showGame(),
                 onPreparePlay: kIsWeb ? _prefetchPlay : null,
                 onEditProfile: _editActiveProfile,

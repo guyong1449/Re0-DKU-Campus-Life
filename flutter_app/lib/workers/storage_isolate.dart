@@ -12,7 +12,7 @@ class SaveFromNewerVersionError extends UnsupportedError {
 class StorageWorker {
   static const schemaVersion = 5;
 
-  static String _encode(GameSave save) {
+  static String encodeSnapshot(GameSave save) {
     // toJson synchronizes the active slot and would replace an invalid ID.
     _validateActiveSlot(save.activeCampusSlot);
     final payload = save.toJson();
@@ -21,7 +21,7 @@ class StorageWorker {
   }
 
   static Future<Uint8List> exportBackup(GameSave save) =>
-      backend.run(() => utf8.encode(_encode(save)), debugName: 'Export save');
+      backend.run(() => utf8.encode(encodeSnapshot(save)), debugName: 'Export save');
 
   static Future<GameSave> readBackup(Uint8List bytes) => backend.run(() {
         return _decode(utf8.decode(bytes), importing: true);
@@ -65,7 +65,7 @@ class StorageWorker {
 
   static Future<void> _writeSnapshot(String path, GameSave save, int nonce) =>
       backend.run(
-          () => backend.write(path, _encode(save), nonce, _shouldRotate),
+          () => backend.write(path, encodeSnapshot(save), nonce, _shouldRotate),
           debugName: 'Storage write');
 
   // Never rotate over a newer backup, or hide it behind a fresh save

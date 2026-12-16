@@ -6,6 +6,7 @@ import '../domain/engine/game_engine.dart';
 
 import '../domain/models/campus_run.dart';
 import '../domain/models/game.dart';
+import '../platform/first_visit.dart' show FirstVisit;
 import 'campus_onboarding_flow.dart';
 import 'game_controller.dart';
 import 'language.dart';
@@ -26,6 +27,7 @@ class CampusHome extends StatefulWidget {
       {super.key,
       required this.controller,
       required this.onPlay,
+      this.initialVisit,
       this.onPreparePlay,
       this.onEditProfile,
       this.onEditCourses,
@@ -33,6 +35,7 @@ class CampusHome extends StatefulWidget {
       VoidCallback? onSession});
   final GameController controller;
   final ValueChanged<CampusStart?> onPlay;
+  final FirstVisit? initialVisit;
   final VoidCallback? onPreparePlay;
   final VoidCallback? onEditProfile;
   final VoidCallback? onEditCourses;
@@ -45,6 +48,31 @@ class CampusHome extends StatefulWidget {
 class _CampusHomeState extends State<CampusHome> {
   _CampusMode? _pickedMode;
   final _homeScroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    final visit = widget.initialVisit;
+    if (visit == null) return;
+    _pickedMode = visit.weeks == 24 ? _CampusMode.career : _CampusMode.quick;
+    // The browser already owns the start screen. Build the editor as the
+    // first visible Flutter route, keeping Home underneath for Back.
+    final binding = WidgetsBinding.instance;
+    binding.deferFirstFrame();
+    binding.addPostFrameCallback((_) {
+      try {
+        if (!mounted || controller.busy || !identical(controller.save, visit.profile)) {
+          return;
+        }
+        unawaited(_startRoguelike(context,
+            campaignWeeks: visit.weeks,
+            slotId: visit.profile.activeCampusSlot,
+            visit: visit));
+      } finally {
+        binding.allowFirstFrame();
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -199,14 +227,14 @@ class _CampusHomeState extends State<CampusHome> {
     BuildContext context, {
     required int campaignWeeks,
     String? slotId,
+    FirstVisit? visit,
   }) async {
-    if (!await _showAiNotice()) return;
+    if (visit == null && !await _showAiNotice()) return;
     if (!context.mounted) return;
     widget.onPreparePlay?.call();
-    await Navigator.of(context).push<void>(MaterialPageRoute(
-      builder: (routeContext) => CampusOnboardingFlow(
-        initialStudentName: controller.save!.studentName,
-        initialAppearance: controller.save!.appearance,
+    Widget editor(BuildContext routeContext) => CampusOnboardingFlow(
+        initialStudentName: visit?.name ?? controller.save!.studentName,
+        initialAppearance: visit?.appearance ?? controller.save!.appearance,
         initialPronouns: controller.save!.campus?.pronouns,
         onComplete: (selection) async {
           final saved = await controller.dispatch(GameAction.campus, {
@@ -236,8 +264,16 @@ class _CampusHomeState extends State<CampusHome> {
           if (mounted) widget.onPlay(null);
           if (routeContext.mounted) Navigator.pop(routeContext);
         },
-      ),
-    ));
+      );
+    await Navigator.of(context).push<void>(
+      visit == null
+          ? MaterialPageRoute<void>(builder: editor)
+          : PageRouteBuilder<void>(
+              pageBuilder: (context, _, __) => editor(context),
+              transitionDuration: Duration.zero,
+              reverseTransitionDuration: Duration.zero,
+            ),
+    );
   }
 
   Future<void> _restartSlot(String slotId) async {

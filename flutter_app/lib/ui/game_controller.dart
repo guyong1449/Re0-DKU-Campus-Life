@@ -57,7 +57,10 @@ class GameController extends ChangeNotifier {
     return result;
   }
 
-  Future<void> boot() async {
+  Future<void> boot({
+    GameSave? initialProfile,
+    Future<bool> Function(GameSave)? createIfAbsent,
+  }) async {
     if (_disposed || busy) return;
     busy = true;
     loadError = null;
@@ -74,6 +77,18 @@ class GameController extends ChangeNotifier {
           _catalogReady = true;
         } catch (_) {
           loadError = GameLoadFailure.resources;
+          return;
+        }
+      }
+      // Only claim a new profile after the catalog is ready. Initialize it
+      // once, before storage, so a fresh visit needs no migration or backup.
+      if (initialProfile != null && createIfAbsent != null) {
+        _normalizeLoungeSelections(initialProfile);
+        reconcileSavedAchievements(initialProfile, catalog);
+        if (await _measureStorage(() => createIfAbsent(initialProfile))) {
+          if (_disposed) return;
+          save = initialProfile;
+          await _startClock();
           return;
         }
       }

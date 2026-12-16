@@ -12,11 +12,12 @@ abstract interface class SaveRepository {
 }
 
 class LocalFileSaveRepository implements SaveRepository {
+  static const webPath = 'amcs-save.json';
   static const _storage = MethodChannel('edu.dku.cs306/storage');
   String? _path;
 
   Future<String> _resolvePath() async {
-    if (kIsWeb) return 'amcs-save.json';
+    if (kIsWeb) return webPath;
     if (_path case final path?) return path;
     final directory = await _storage.invokeMethod<String>('filesDirectory');
     if (directory == null) {

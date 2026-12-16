@@ -65,6 +65,14 @@ Future<T> read<T>(String path, T Function(Iterable<String?>) decode) =>
     _transaction(
         path, 'readonly', (_, primary, backup) => decode([primary, backup]));
 
+/// Never replace a save or its recovery copy when two tabs first open together.
+Future<bool> createIfAbsent(String path, String snapshot) =>
+    _transaction(path, 'readwrite', (store, primary, backup) {
+      if (primary != null || backup != null) return false;
+      store.add(snapshot.toJS, path.toJS);
+      return true;
+    });
+
 Future<void> write(String path, String snapshot, int nonce,
         bool Function(String?, String?) shouldRotate) =>
     _transaction<void>(path, 'readwrite', (store, primary, backup) {

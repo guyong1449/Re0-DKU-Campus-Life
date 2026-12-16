@@ -15,11 +15,57 @@
   <link rel="icon" href="re-zero.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" href="re-zero-touch.png">
   <link rel="stylesheet" href="campus-sides.css">
+  <link rel="stylesheet" href="first-visit.css">
   <title>Re:DKU · 从零开始的 DKU CS 生活</title>
 </head>
 <body>
   <div class="campus-layout">
     <main id="game"></main>
+    <form id="welcome" hidden autocomplete="off">
+      <div class="welcome-content">
+        <header>
+          <button id="welcome-language" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6.5q7 2.8 14 0M5 17.5q7-2.8 14 0"/></svg>
+            <span lang="zh">English</span><span lang="en">中文</span>
+          </button>
+          <div class="welcome-mark" aria-hidden="true"><span>Re</span>:DKU</div>
+          <div class="welcome-school">DUKE KUNSHAN UNIVERSITY</div>
+          <h1><span lang="zh">从零开始的 DKU CS 生活</span><span lang="en">DKU CS Life from Zero</span></h1>
+        </header>
+        <fieldset class="welcome-mode">
+          <legend><span lang="zh">游戏模式</span><span lang="en">Game mode</span></legend>
+          <label><input type="radio" name="weeks" value="7" checked><span><span lang="zh">7 周快局</span><span lang="en">7-Week Sprint</span></span></label>
+          <label><input type="radio" name="weeks" value="24"><span><span lang="zh">24 周模式</span><span lang="en">24 weeks</span></span></label>
+        </fieldset>
+        <section class="welcome-profile">
+          <label class="welcome-name">
+            <span lang="zh">名字</span><span lang="en">Name</span>
+            <input name="student" type="text" placeholder="Alex" maxlength="24" spellcheck="false" enterkeyhint="done">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12 4 4-12 12H4zM14 6l4 4"/></svg>
+          </label>
+          <fieldset class="welcome-looks">
+            <legend>
+              <span lang="zh">初始立绘</span><span lang="en">Portrait</span>
+              <small><span lang="zh">下一步可换装或导入立绘</span><span lang="en">Customize or import your own in the next step</span></small>
+            </legend>
+            <div class="welcome-faces"><!-- welcome-portraits --></div>
+          </fieldset>
+        </section>
+        <button id="welcome-start" type="submit" value="play">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-7-7 7 7-7 7"/></svg>
+          <span lang="zh">开始游戏</span><span lang="en">Start game</span>
+        </button>
+        <button id="welcome-saves" type="submit" value="saves">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6v13h16V6M2 3h20v4H2zM9 11h6"/></svg>
+          <span lang="zh">管理或导入存档</span><span lang="en">Manage or import saves</span>
+        </button>
+        <div class="welcome-progress" role="status" hidden>
+          <div class="progress" aria-hidden="true"></div>
+          <span lang="zh">正在打开游戏…</span><span lang="en">Opening game…</span>
+        </div>
+        <footer>DKU CS-306 Final Project <span>·</span> Created with AI assistance</footer>
+      </div>
+    </form>
     <aside class="margin-notes guide" aria-labelledby="guide-title">
       <h2 id="guide-title"><span lang="zh">游玩提示</span><span lang="en">Playing tips</span></h2>
       <details name="campus-tip">
@@ -99,20 +145,26 @@
   </dialog>
   <script>
     const loading = document.getElementById("loading");
+    const welcome = document.getElementById("welcome");
     const retry = loading.querySelector("button");
     function loadFailed() {
       if (document.body.classList.contains("ready")) return;
+      welcome.hidden = true;
+      document.body.classList.remove("welcoming");
       document.getElementById("status").textContent = "校园加载失败，请检查网络后重试。";
       loading.querySelector(".progress").hidden = true;
       retry.hidden = false;
     }
-    const timeout = setTimeout(loadFailed, 60000);
+    let timeout = setTimeout(loadFailed, 60000);
     window.addEventListener("flutter-first-frame", () => {
       clearTimeout(timeout);
+      document.body.classList.remove("welcoming");
       document.body.classList.add("ready");
+      welcome.remove();
       loading.remove();
     }, { once:true });
   </script>
+  <script src="first-visit.js"></script>
   <script id="campus-loader">{{flutter_bootstrap_js}}</script>
   <script defer src="campus-sides.js"></script>
 </body>

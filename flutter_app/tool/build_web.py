@@ -12,6 +12,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 from web_thumbnails import prepare_web_thumbnails
+from web_wordmark import wordmark_url
 
 
 # Sources of heading text on the empty home, save controls, and character step.
@@ -54,19 +55,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sans", type=Path, default=Path("C:/Windows/Fonts/NotoSansSC-VF.ttf"))
     parser.add_argument("--assets-only", action="store_true")
+    parser.add_argument("--output", type=Path, default=Path("build/web"),
+                        help="Flutter Web output folder, relative to the Flutter project")
     args = parser.parse_args()
     if not args.sans.exists():
         parser.error("Pass --sans with the path to NotoSansSC-VF.ttf")
     args.sans = args.sans.resolve()
     os.chdir(Path(__file__).resolve().parents[1])
+    web = args.output
     if not args.assets_only:
         subprocess.run([shutil.which("flutter"), "build", "web", "--release",
-                        "--no-web-resources-cdn", "--pwa-strategy=none"], check=True)
-    prepare_web_fonts(Path("build/web"), args.sans)
-    prepare_web_thumbnails(Path("build/web"))
-    for symbols in Path("build/web/canvaskit").rglob("*.symbols"):
+                        "--no-web-resources-cdn", "--pwa-strategy=none",
+                        "--output", str(web)], check=True)
+    prepare_web_fonts(web, args.sans)
+    prepare_web_thumbnails(web)
+    for symbols in (web / "canvaskit").rglob("*.symbols"):
         symbols.unlink()
-    prepare_web_entrypoint(Path("build/web"))
+    prepare_web_entrypoint(web)
 
 
 def fingerprint_bundle(web, label, base, files):
@@ -91,8 +96,15 @@ def prepare_web_entrypoint(web):
     for tag, asset, element in (
         ('<link rel="stylesheet" href="campus-sides.css">', "campus-sides.css", "style"),
         ('<script defer src="campus-sides.js"></script>', "campus-sides.js", "script"),
+        ('<link rel="stylesheet" href="first-visit.css">', "first-visit.css", "style"),
+        ('<script src="first-visit.js"></script>', "first-visit.js", "script"),
     ):
+        if tag not in html:
+            continue
         content = (web / asset).read_text(encoding="utf-8")
+        if asset == "first-visit.css":
+            content += ('@font-face{font-family:CampusWordmark;font-weight:900;'
+                        f'src:url("{wordmark_url()}") format("woff2")}}')
         html = html.replace(tag, f"<{element}>\n{content}</{element}>")
     loader = '<script id="campus-loader">'
     if loader in html:

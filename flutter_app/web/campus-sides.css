@@ -31,6 +31,7 @@ body {
 }
 
 #game {
+  grid-column: 1;
   position: relative;
   grid-row: 1;
   background: #fff5ea;
@@ -93,7 +94,7 @@ body {
 
 .margin-notes { display: none }
 @media (min-width: 1090px) and (min-height: 530px) {
-  .ready .margin-notes {
+  :is(.ready, .welcoming) .margin-notes {
     display: block;
     grid-row: 1;
     justify-self: center;
@@ -106,8 +107,8 @@ body {
   .transfer { grid-column: 3 }
 }
 
-html[lang^="zh"] :is(.margin-notes, #mobile) [lang="en"],
-html[lang="en"] :is(.margin-notes, #mobile) [lang="zh"] { display: none }
+html[lang^="zh"] :is(.margin-notes, #mobile, #welcome) [lang="en"],
+html[lang="en"] :is(.margin-notes, #mobile, #welcome) [lang="zh"] { display: none }
 
 .margin-notes h2 {
   margin: 0 0 11px;
